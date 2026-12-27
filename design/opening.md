@@ -26,7 +26,7 @@ For now it is only watched. Later one plays Prana in its first part.
 
 **The first rough version of the whole scene, 48 seconds, not yet judged by the owner:** `src/scene/opening.js`, in the yard (`src/yard/`). Menu, Play the opening; or Enter in the yard; or `?place=yard&opening=1`. Space waits, left and right change the shot, Escape ends it. The times of the shots are in `T` and `SHOTS`, what the dogs do in `Cast.wants`.
 
-It already has the real star with bent light, a first version of the light draining out of the sky, leaning fur, clods, dust and embers. Still to do: the long blast of Stage B in `signature-effect-plan.md` (now a flash, a wave and flying hair), light that slides off the house and the lawn piece by piece, livelier play in the first shot (they only trot), real sound (now placeholders).
+It already has the real star with bent light, the light draining out of the sky and off the houses, the street and last the lawn (second pass, 27 December 2026), leaning fur, clods, dust and embers. Still to do: the long blast of Stage B in `signature-effect-plan.md` (now a flash, a wave and flying hair), livelier play in the first shot (they only trot), real sound (now placeholders).
 
 ## What the star looks like
 
