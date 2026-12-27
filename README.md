@@ -93,7 +93,7 @@ On a 4K screen Ultra draws 2560 × 1440 and builds the 4K picture from many fram
 | `src/dog/brain.js` | what each dog wants and how the paws step; `WHO` at the top holds the three temperaments |
 | `src/dog/herd.js`, `dogs.wgsl.js` | bends the dogs, moves and lights every hair. `parts.wgsl.js`: skin, eyes, nose, mouth, collar |
 | `src/dog/film/` | the film's own movement code. **Generated** by `bake/poselib.mjs`, which adds one thing: `arch`, a back that bends up and down, for the gallop |
-| `src/scene/opening.js` | **the opening**, a scene of 48 seconds in the yard: shots, acting, light, placeholder sounds. See `design/opening.md` |
+| `src/scene/opening.js` | **the opening**, a scene of 48 seconds in the yard: shots, acting, light. Its sound is `play/data/opening.ogg`, made by `python3 scripts/sound/opening.py` (numpy, scipy, ffmpeg). See `design/opening.md` |
 | `src/yard/` | **the yard.** `plan.js` heights, paving, planting and where things stand, in house metres; `build.js` the shapes; `yard.js` how they are drawn. The photographs show house numbers, plates and neighbours: never add them |
 | `src/world/` | meadow, trees, flowers, sky, air |
 | `src/engine/` | renderer, shadows, light, lens and colour; `quality.js` holds the settings from Low to Cinematic |

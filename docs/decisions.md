@@ -42,3 +42,5 @@ The game lived in the film project until 27 December 2026. In the entries before
 
 
 
+
+- 27 December 2026, **the sound of the opening:** the owner wants the dogs' own voices from the films (whistle, clarinet, cello), not something new. Pass 3 with his corrections was merged into `main`.
