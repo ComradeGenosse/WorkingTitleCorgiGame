@@ -6,7 +6,7 @@ const { sin, cos, min, max, hypot, atan2, exp, PI, abs } = Math, TAU = 2 * PI, V
 export const T = { shadows: 8, star: 12, land: 18.5, turn: 22.3, lean: 33, hush: 39.4, swell: 40.2, blam: 40.8, face: 43.2, cut: 47.6, end: 50.2 };
 const REST = [C[0], 0.02, C[1]], SUN = [2.15, 0.80], LOW = [1.30, 0.20], BIG = 1.15; // where the star lies | the sun before (direction, height) and after the shadows have swung | how large the star is while it falls
 /* the fall: one size all the way, so it is a speck at first and grows only because it comes closer. It comes in low over the house, winds its way in and then drops steeply. s: seconds until it lands */
-export function falling(s) { const d = 11 * s + 5.2 * s * s, el = mix(1.22, 0.62, soft(0, 3.6, s)), az = -1.70 + 0.10 * sin(s * 1.9 + 0.4) * soft(0, 1.2, s), y = 0.035 * d * sin(s * 2.3); return [REST[0] + cos(az) * cos(el) * d, REST[1] + sin(el) * d + y, REST[2] + sin(az) * cos(el) * d]; }
+export function falling(s) { const d = 11 * s + 2.4 * s * s, el = mix(1.22, 0.62, soft(0, 3.6, s)), az = -1.70 + 0.10 * sin(s * 1.9 + 0.4) * soft(0, 1.2, s), y = 0.035 * d * sin(s * 2.3); return [REST[0] + cos(az) * cos(el) * d, REST[1] + sin(el) * d + y, REST[2] + sin(az) * cos(el) * d]; }
 export function star(t) { // place and radius
   if (t < T.star - 0.6 || t >= T.blam) return null; if (t < T.land) return { p: falling(T.land - t), r: BIG }; const up = soft(T.lean, T.hush, t), r = mix(0.13, BIG, exp(-(t - T.land) * 9)) + 0.035 * up + 0.004 * up * sin(t * 9), k = clamp((t - T.swell) / 0.42); return { p: [REST[0], REST[1] + 0.05 * up, REST[2]], r: mix(r, 2.8, k ** 3) };
 }
