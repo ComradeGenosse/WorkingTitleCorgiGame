@@ -166,7 +166,7 @@ export class Opening {
   /* the small lights: daylight that streams into the falling star, sparks of the two blows, embers over the hole */
   sparkle(t, dt, st, pull, over) {
     const S = this.game.world.yard.sparks, hole = [C[0], -0.36, C[1]]; if (t < T.star || t > T.cut) return;
-    S.day = mix(75, 22, night(t)); if (t > T.star + 0.5 && t < T.land - 0.25) for (let n = S.due('mote', 70 + 480 * soft(T.star + 0.5, T.land - 1.2, t), dt); n > 0; n--) S.mote(st);
+    { /* where the light has already gone, post.js makes everything dim and blue; the motes are the light itself and stay golden */ const k = soft(0.25, 0.75, night(t)); S.day = mix(80, 420, k); S.gold = mix3([1.0, 0.72, 0.32], [1.0, 0.42, 0.085], k); } if (t > T.star + 0.5 && t < T.land - 0.25) for (let n = S.due('mote', 70 + 480 * soft(T.star + 0.5, T.land - 1.2, t), dt); n > 0; n--) S.mote(st);
     if (over(T.land)) { S.list = S.list.filter((q) => q.what !== 'mote'); for (let i = 0; i < 150; i++) S.spark([C[0], 0.05, C[1]], 4.6, 2.2, 4); for (let i = 0; i < 50; i++) S.ember([C[0], 0.1, C[1]], 0.7, 4.5, 0.9); }
     if (t > T.land + 0.8 && t < T.hush) { const more = 1 + 3.5 * soft(T.lean, T.hush, t); for (let n = S.due('ember', 24 * more, dt); n > 0; n--) S.ember(hole, 0.42, 4.2, 0.6); for (let n = S.due('pop', 2.2 * more, dt); n > 0; n--) { const k = 2 + Math.floor(S.rnd() * 5); for (let i = 0; i < k; i++) S.spark(hole, 2.3, 1.0, 1.5); } }
     if (over(T.blam)) { S.list.length = 0; for (let i = 0; i < 620; i++) S.spark([C[0], 0.1, C[1]], 10.5, 1.9, 2.5); for (let i = 0; i < 240; i++) S.ember([C[0], 0.25 + 1.6 * S.rnd() ** 2, C[1]], 1.9, 5.0, 1.1); }
