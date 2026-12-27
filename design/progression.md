@@ -6,7 +6,7 @@
 | 1 | Belly Slide / Squeeze Thru | Prana | **1A** Driveway & Front Yard |
 | 2 | **Koba** | | **1B** The Garage |
 | 3 | Charge | Koba | **1B** The Garage |
-| 4 | Spring Tail | Koba | **1B** The Leaf Blower *(opens path up to Region 2)* |
+| 4 | Spring Tail | Koba | **1B** The Lawnfather *(opens path up to Region 2)* |
 | 5 | **Nara** | | **2A** The Endless Meadow |
 | 6 | Glide | Nara | **2A** The Endless Meadow |
 | 7 | Zoomies | Prana | **2A** The Endless Meadow |

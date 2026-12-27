@@ -17,7 +17,7 @@ START ─── DRIVEWAY ─────── GARAGE ENTRANCE
                               │        │
                           RAFTERS    KOBA
                               │        │
-                         LEAF BLOWER ──┘
+                         LAWNFATHER ───┘
                               │
                          MEADOW EXIT
 ```
@@ -33,7 +33,7 @@ START ─── DRIVEWAY ─────── GARAGE ENTRANCE
 | 5 | Unleash the Beast | find Koba | exploration |
 | 6 | Property Damage | smash a cracked wall | Charge |
 | 7 | High Maintenance | reach the upper workbench | Spring Tail |
-| 8 | Windbreaker | defeat the Leaf Blower | Koba |
+| 8 | Windbreaker | defeat The Lawnfather | Koba |
 | 9 | Special Delivery | return a projectile into a distant switch | Fetch |
 | 10 | Home Stretch | cross the rooftop and enter the attic | Glide, Air Dash *(enters 3A)* |
 
@@ -44,7 +44,7 @@ The draft wants **two** on the first visit and eight as a reason to come back. A
 | When | Bones |
 |---|---|
 | before any power | 1, 2 |
-| on the way to the Leaf Blower | 5, 6, 8 |
+| on the way to The Lawnfather | 5, 6, 8 |
 | right after it, for whoever turns around | 7 |
 | much later | 3 and 4, which then also need Zoomies; 9; 10 |
 
@@ -61,7 +61,7 @@ For that, a press closes behind the car (3), and the last stack of boxes falls t
 5. **Storage (1B).** Koba, on a throne of crates. The living machines have made him their king, and he sees no reason to leave.
 6. **Out again (1B).** The drywall is cracked. He finds Charge right in front of it.
 7. **Workbench, rafters (1B).** Climbing with ordinary jumps, switching dogs for the first time.
-8. **The Leaf Blower (1B).** Spring Tail, then the way up to **2A. The Endless Meadow**.
+8. **The Lawnfather (1B).** Spring Tail, then the way up to **2A. The Endless Meadow**.
 
 ## Before building it
 

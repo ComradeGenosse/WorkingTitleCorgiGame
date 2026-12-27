@@ -20,7 +20,7 @@ This is a concept, not a floor plan. Everything connects inside one cohesive wor
 
 | Region | Time / Mood | Levels | Boss(es) |
 |---|---|---|---|
-| [1. Home](regions/1-home.md) | Morning (grounded) | **1A.** Driveway & Front Yard *(hub)*<br>**1B.** The Garage | The Leaf Blower *(1B)* |
+| [1. Home](regions/1-home.md) | Morning (grounded) | **1A.** Driveway & Front Yard *(hub)*<br>**1B.** The Garage | The Lawnfather *(1B)* |
 | [2. The Floating World](regions/2-the-floating-world.md) | Afternoon (magical) | **2A.** The Endless Meadow *(hub)*<br>**2B.** The Great Oak<br>**2C.** The Garden Canal | The Nutcracker *(2B)*<br>Sir Sprinkles *(2C)* |
 | [3. House & The Past](regions/3-house-and-the-past.md) | Night → Finale | **3A.** Inside the House<br>**3B.** The Hill Before Time *(The Past)*<br>**3C.** The Nadir *(final arena)* | The Hair Dryer *(3A)*<br>The Nadir *(3C)* |
 
@@ -37,7 +37,7 @@ This is a concept, not a floor plan. Everything connects inside one cohesive wor
 | Way | Needs |
 |---|---|
 | 1A Driveway → 1B Garage | Belly Slide / Squeeze Thru |
-| 1B Garage → 2A Meadow | the Leaf Blower beaten (Spring Tail) |
+| 1B Garage → 2A Meadow | The Lawnfather beaten (Spring Tail) |
 | 1A Driveway ↔ 2A Meadow | shortcut opened from the Meadow side |
 | 2A Meadow → 2B Great Oak | Glide |
 | 2A Meadow → 2C Garden Canal | Zoomies, through a gate that falls shut |

@@ -6,7 +6,7 @@ The story ideas that are not agreed, and the questions that go with them, are in
 
 ## Where the ideas contradict each other
 
-1. **Two bones or eight on the first visit?** The table and the text in [levels/driveway-and-garage.md](levels/driveway-and-garage.md) disagree. Proposal there: five (plus #7 right after the Leaf Blower if turning back).
+1. **Two bones or eight on the first visit?** The table and the text in [levels/driveway-and-garage.md](levels/driveway-and-garage.md) disagree. Proposal there: five (plus #7 right after The Lawnfather if turning back).
 
 ## Not decided yet
 
@@ -23,4 +23,4 @@ The story ideas that are not agreed, and the questions that go with them, are in
 
 ## Scope
 
-Trimmed on 27 December 2026 from 7 regions / 14+ map nodes / 7–8 bosses down to **3 regions / 8 levels / 5 bosses** ([world.md](world.md)) so the project stays finishable. To verify it is fun early, **build Region 1 (1A & 1B) completely first**, with the Leaf Blower boss and the first three powers, and tune the rest afterwards.
+Trimmed on 27 December 2026 from 7 regions / 14+ map nodes / 7–8 bosses down to **3 regions / 8 levels / 5 bosses** ([world.md](world.md)) so the project stays finishable. To verify it is fun early, **build Region 1 (1A & 1B) completely first**, with The Lawnfather boss and the first three powers, and tune the rest afterwards.

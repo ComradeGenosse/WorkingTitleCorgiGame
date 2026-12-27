@@ -18,8 +18,8 @@
 - finding a way through shelves full of tools
 - breaking through damaged drywall (Charge)
 
-## Boss: the Leaf Blower *(end of 1B)*
+## Boss: The Lawnfather *(end of 1B)*
 
-A possessed industrial leaf blower. It creates powerful gusts, launches debris and tries to blow the dog off the garage shelves. One hides behind objects until it overheats, then uses Koba's Charge to smash into its exposed battery. **Reward:** Spring Tail.
+Formerly called *the Leaf Blower*. A possessed, mafioso-styled matte-black and neon-green mower/leaf-blower boss with extended handle rails, a molded fedora lid, a smoking cigar, and a side drum-shroud blower nozzle ([concept art](../concept/the-lawnfather.md)). It creates powerful gusts, launches debris and tries to blow the dog off the garage shelves. One hides behind objects until it overheats—when its fedora lid lifts on twin hinges and its front face drops flat to the floor—then uses Koba's Charge to smash into the exposed battery. **Reward:** Spring Tail.
 
 Detailed walkthrough and 10 Golden Bones: [../levels/driveway-and-garage.md](../levels/driveway-and-garage.md).

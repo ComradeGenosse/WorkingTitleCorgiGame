@@ -18,7 +18,7 @@ Trimmed on 27 December 2026: **The Drain King** and **The Washing Machine** were
 
 | Region / Level | Boss | What one has to do | Gives |
 |---|---|---|---|
-| **1B** The Garage | The Leaf Blower | hide until it overheats, Charge into the battery | Spring Tail |
+| **1B** The Garage | The Lawnfather *(formerly The Leaf Blower)* | hide until it overheats and drops its face open, Charge into the battery | Spring Tail |
 | **2B** The Great Oak | The Nutcracker | catch his exploding acorns and return them | Fetch, learned during the fight; an ally |
 | **2C** The Garden Canal | Sir Sprinkles | jump sweeping streams, glide, destroy the pressure valves | Soak & Shake *(opens the Static Cling shrine)* |
 | **3A** Inside the House | The Hair Dryer | open; blows Nara's fluff about | Power Wag |
