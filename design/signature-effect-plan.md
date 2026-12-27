@@ -23,7 +23,7 @@ What follows from that:
 | | |
 |---|---|
 | **The change** | the best of today's great version in about a second: the disc of fur, the bent light, the bright ring, the wave. Cute and squishy. Slow motion, so that a change in mid-air does not spoil the jump. The camera stays the player's. The new dog's moves work the moment one presses |
-| **The opening** | their fur starts to lean, the daylight dies, three coats swirl in one big disc, then a second of total silence, then BLAM, and three boops, one for each dog |
+| **The opening** | their fur starts to lean in the night the star has brought (see [opening.md](opening.md)), three coats swirl in one big disc, then a second of total silence, then BLAM, and three boops, one for each dog |
 | **Still true from before** | the dogs exactly as approved: shape, proportions, markings; one dog at a time; changing never gives back an ability used in the air; no howling; the dogs and the camera matter more than the surroundings |
 
 ## Read first
@@ -198,6 +198,7 @@ Go through "Done when", then `scripts/push.sh "what is different to the eye"`. S
 
 ### Step 9. The light
 
+- In the opening it is already night when this begins ([opening.md](opening.md)); the dimming below is for G in the block room.
 - Until the BLAM the day is dimmed as in today's great version (`dusk`, down to 16 %).
 - After it, the darkness is no longer the exposure of the whole picture but depends on the distance from the wave: `MAGIC` knows the place behind every pixel already (`z0`), and `spare0` and `spare1` in `frame.js` are free for the radius of the light and the darkness beyond it. The sky has no distance, so let it follow over 0.8 s.
 - `start()` gets one more callback, `turn()`, at the moment of the BLAM. The opening will use it to exchange the world behind the wave.
@@ -241,7 +242,7 @@ The silence has to be real: cut the hall as well. No howling. Then as in step 7;
 | File | What to change |
 |---|---|
 | `signature-effect.md` | rewrite: what it is now, lengths, numbers, sound, speed. Then delete this plan and its mention, if there is one |
-| `opening.md` | seconds 22 to 31: the effect is about 11 s long, not 5 |
+| `opening.md` | the beats already allow about 11 s for the effect; check them against what is built |
 | `characters.md`, "Switching dogs" | slow motion; a second press before the pop |
 | `README.md` | the paragraph on `src/fx/`, the row for G, what is not tested, the trap about 0.58 |
 | `AGENTS.md`, row "Changing dogs" | it still says she is drawn hair by hair into the star, and names this plan as the next job |
