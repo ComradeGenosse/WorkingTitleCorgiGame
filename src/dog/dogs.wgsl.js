@@ -156,7 +156,7 @@ export const LONG = (first, C) => `fn hair_long(i: u32, f: FP, T: ptr<uniform, a
    The list of roots is already mixed. Every third copy for Nara is one of her long hairs. */
 export const FUR = (first, most) => `fn hair_fur(i: u32, f: FP, T: ptr<uniform, array<vec4<f32>, 12>>, strand: ${U1}, tri: ${U1}, skin: ${V4}, out: ${U4W}, cnt: ${AT}, D: ${D}) -> void {
   let sample = (*T)[9]; if (f32(i) >= sample.y) { return; }
-  let all = sample.w > 2.5; /* the opening: copies of all three dogs, in turn */ let dog = select(u32(sample.w), i % 3u, all); let n = select(i, i / 3u, all); let b = dog * 128u; let C = (*D)[b + 121u].xyz; let W = (*D)[b + 123u]; let G = (*D)[b + 125u];
+  let all = sample.w > 2.5; /* the opening: copies of Koba and Nara, in turn */ let dog = select(u32(sample.w), 1u + i % 2u, all); let n = select(i, i / 2u, all); let b = dog * 128u; let C = (*D)[b + 121u].xyz; let W = (*D)[b + 123u]; let G = (*D)[b + 125u];
   if (W.x <= W.y || (*D)[b + 124u].w >= 1.0) { return; }
   let long = dog == 2u && n % 3u == 2u;
   let id = select(u32((*T)[dog].y) + n - select(0u, n / 3u, dog == 2u), u32((*T)[8].y) + n / 3u, long);

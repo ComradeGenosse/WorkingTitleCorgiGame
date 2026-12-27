@@ -57,6 +57,8 @@ export class Yard {
   }
   /* before and after the star has landed */
   crater(on = !this.hole) { this.hole = on; this.open(on ? 1 : 0); this.star?.show(on); this.things.length = THINGS.length; if (on) this.things.push([CRATER.x, CRATER.z, CRATER.r * 1.15]); return on; }
+  /* draws the pit, the clods and the dust once, far below the lawn, before anybody looks */
+  warm(on) { if (this.hole) return; this.pit.show(on); this.pit.at.w = 1; this.clods.time(on ? 0.01 : -1); }
   /* how far the crater has opened, 0 … 1 */
   open(k) { if (this.land.hole !== k) this.land.crater(k); if (this.pit) { this.pit.show(k > 0); this.pit.at.w = 1 - k; } }
   get bare() { const k = +this.land.hole; return k > 0 ? CRATER.bare * (0.55 + 0.45 * k) : 0; }
