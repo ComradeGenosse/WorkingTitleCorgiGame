@@ -11,12 +11,14 @@ The story ideas that are not agreed, and the questions that go with them, are in
 ## Not decided yet
 
 2. What the Cloud Kennel is. *Proposal:* the optional last place for those who have everything, a heaven of tennis balls.
-3. What Nara's combined upgrade is (replacing Sustained Glide), how it and Static Spring interact with the once-per-flight air-ability rule, and where the statues for Static Spring and Nara's upgrade are placed.
+3. Name and exact mechanics of Nara's **Speed + Glide** (Zoomies + Glide, Mario-style run/jump/glide unlocked at the end; implement last), how it and Static Spring interact with the once-per-flight air-ability rule, and where the guardian statues for Static Spring and Speed + Glide are placed.
 4. How the fights with the Drain King and the Hair Dryer go.
 5. What the creatures of the Nadir look like, where they first appear, and how one beats something that has no power button.
 6. How the past is reached.
 7. What the shops sell.
 8. "The cat game" that inspired Squirrel City: which one, and what about it?
+9. What the magic does to the dogs (see [proposed.md](proposed.md); TBD).
+10. Modeling **Vladimir**, the leader warrior wolf / pomsky in Dog Valhalla and hidden narrator (see [story.md](story.md)).
 
 ## How big this is
 
