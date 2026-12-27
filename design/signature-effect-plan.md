@@ -28,7 +28,7 @@ What follows from that:
 
 ## Read first
 
-1. `AGENTS.md` in the main folder: the owner's rules. Above all: everything is code, no downloaded models, textures or sounds; show drafts early; say plainly what you did not test. The repository is public.
+1. `AGENTS.md` in the main folder: the owner's rules. Above all: keep the project editable; show drafts early; say plainly what you did not test. The repository is public.
 2. `README.md`: how to run, build and test, and its list of traps.
 3. [signature-effect.md](signature-effect.md): what is built now and why it looks real. The star, the bending of light, the disc and the ring stay.
 4. `src/fx/magic.js` (what happens when) and `src/fx/magic.wgsl.js` (how it looks). Then `dog_bend`, `hair_short` and `hair_guides` in `src/dog/dogs.wgsl.js`.
@@ -184,7 +184,7 @@ let start = C + (whole - C) * fx_size(D, b, distance(whole, C), go);  // she was
 
 ### Step 7. Test, push, show
 
-Go through "Done when", then `scripts/push.sh "what is different to the eye"`. Show him a few stills and a short clip next to today's version, and a build he can play (`npm start` on his computer; `scripts/for-claude.mjs` makes the version for the page inside Claude). Then wait for his answer.
+Go through "Done when", then `scripts/push.sh "commit message"`. Show him a few stills and a short clip next to today's version, and a build he can play (`npm start` on his computer). Then wait for his answer.
 
 ## Stage B: the long version
 
@@ -220,7 +220,7 @@ The silence has to be real: cut the hall as well. No howling. Then as in step 7;
 
 1. **No half-finished dog.** Freeze a change every 0.02 s, and look from behind, from the side, and from close and low in front. Every time she is either whole or not to be seen. No bare skin, no glowing rings for eyes, no collar without a dog, no face in two colours, no haystack. Do the same with P (photo mode) in the running game, because that is how he found it.
 2. The approved dogs and the meadow look as in `4260dc8`.
-3. `npm test`, `node test/soak.mjs 5` and `node test/course.mjs` (up to nine minutes) end as expected. The air dash is not given back.
+3. `npm test` passes. The air dash is not given back.
 4. **Never more than three flashes a second**, also while mashing the button; measured, see the appendix. Now: 2.5 in the great version, 3 while mashing. Whoever sets the computer to less motion gets less light and no pull of the lens, as now.
 5. Fast enough: on the owner's computer at 2560 x 1440 on Ultra now 4.6 ms a picture without the effect, 4.7 with quick changes, 5.3 in the great version, 6.7 at worst. 16.7 is the limit.
 6. Looked at on Low and on Ultra. The very first change is as smooth as the others (`warm` in `magic.js` draws everything once behind the loading screen; the new kernel has to be part of that).

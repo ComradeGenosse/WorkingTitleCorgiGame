@@ -7,8 +7,7 @@
   "scripts": {
     "test": "node test/moves.mjs && node test/pad.mjs && node test/boop.mjs",
     "build": "node scripts/build.mjs",
-    "start": "node scripts/serve.mjs --open",
-    "shot": "node scripts/shot.mjs"
+    "start": "node scripts/serve.mjs --open"
   },
   "dependencies": { "three": "0.188.0" },
   "devDependencies": { "esbuild": "^0.28.2" }

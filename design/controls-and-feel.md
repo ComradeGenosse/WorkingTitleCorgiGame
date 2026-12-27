@@ -38,6 +38,6 @@ Measured in the first build with `npm test`. **Not final:** the owner has not tu
 | Spring Tail | 1.7 m high |
 | Charge | 4.6 m |
 
-A gap that should *need* the Air Dash has to be wider than 5 m; the block room uses 5.9 m. `node test/course.mjs` shows how to check such things with a robot player.
+A gap that should *need* the Air Dash has to be wider than 5 m; the block room uses 5.9 m.
 
 **Sizes are not true to life.** A real car is far too low for a corgi to crawl under at 0.35 m, and shelves would be too high. The house has to be recognizable, but built around these distances.

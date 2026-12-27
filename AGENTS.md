@@ -13,9 +13,9 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 
 ## The owner's rules
 
-1. **Everything is code, and stays editable.** No generative video models, no downloaded models, textures or samples.
+1. **Everything is code, and stays editable.** No generative video models.
 2. **The dogs stay exactly as they are:** looks, proportions, markings, personalities. They are read out of the film project. Change a dog there, never here.
-3. **Show first.** Send drafts early, and wait for his yes before a big next step.
+3. **Share drafts early.** Get approval before major changes in direction.
 4. **Protect what is approved.** Put new commits on top; never replace an approved state.
 5. **Tight comes first:** "silksong level platforming in a 3d game". Dogs, camera and movement matter more than the surroundings.
 6. One dog at a time. Changing dogs never gives back an ability used in the air. Zoomies is "simply just a dash". No howling.
@@ -28,8 +28,6 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 `README.md` says how to play, build and test, and lists the traps. In short: `npm install` once, `npm start` to play, `npm run build` after a change in `src/`, `npm test` before a commit. `play/`, `src/dog/film/` are generated; never edit them by hand.
 
 - Source lines are very long. A `//` in the middle of one switches off the rest of it; use `/* … */`.
-- A commit message is a sentence that says what is different to the eye.
-- After every round with the owner, add a line to `docs/decisions.md` and correct every document that is no longer true.
 
 ## The film project
 

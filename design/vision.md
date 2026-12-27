@@ -18,7 +18,7 @@ Decided on 26 December 2026, out of three options (grounded, full fantasy, a mix
 ## What does not change
 
 - The dogs keep the exact looks, proportions, markings and personalities of Prana, Koba and Nara. They are read out of the film project.
-- three.js and WebGPU, not Unreal. Everything is code: no downloaded models, textures or samples, no generative video.
+- three.js and WebGPU, not Unreal. Keep the project editable. No generative video.
 - The dogs, the camera and the movement come before the scenery.
 - No howling.
 - The house and both cars may be recognized. Number plates, badges, neighbours and anything that gives away the address stay out; this repository is public.

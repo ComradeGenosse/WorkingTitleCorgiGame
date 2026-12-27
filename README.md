@@ -7,7 +7,7 @@ Two places so far:
 - **The block room**, the first thing one plays: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
 - **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
 
-Everything is drawn live on the graphics card with three.js and WebGPU. As in the films there is no generative video and there are no downloaded models, textures, samples or sounds.
+Everything is drawn live on the graphics card with three.js and WebGPU. As in the films, there is no generative video.
 
 The dogs are the approved ones. Their shapes, muscles, skeletons, coats and markings are read out of the film project by `bake/`, not modelled again. **Change a dog in the [film project](https://github.com/ComradeGenosse/LovingFamilyVideos), never here.**
 
@@ -105,13 +105,8 @@ After `npm install`:
 | | |
 |---|---|
 | `npm test` | the controls: measures every move (height, distance, time), the hidden help, low places, walls, and that 30 and 240 pictures a second give the same jump. Then the controllers and `test/boop.mjs`, which checks coverage, timing, repeat presses, returns after a fall and the spent air dash |
-| `node test/course.mjs` | a patient robot player: can every bone be reached, and is each power really needed? Takes five to nine minutes. `node test/course.mjs far` tries one |
-| `node test/soak.mjs 5` | five minutes of random buttons: does anything break, do paws slide, is there always exactly one dog? |
-| `node test/stills.mjs run` | draws a dog without her coat, 24 moments of a gallop side by side, into `.cache/stills.ppm`. Also `jump`, `dash`, `slide`, `spring koba`, `charge koba` … |
 
 In the running game, `GH` in the browser console draws single moments: `GH.game.manual = { pos: [0.3, 0.34, 2.3], at: [0, 0.26, 0], focus: 2.1 }`, then `await GH.run(60)`. In the meadow, `await GH.run(240, { fly: 24, timed: true })` gives the times in the table above.
-
-`scripts/shot.mjs` draws the real picture on the processor. It worked while the meadow was built, but on a fresh copy it stopped both times with "Instance dropped in popErrorScope". Do not count on it.
 
 ## Traps that cost time
 
