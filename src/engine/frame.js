@@ -12,12 +12,12 @@ const SLOTS = [
   'd0x', 'd0y', 'd0z', 'd1x', 'd1y', 'd1z', 'd2x', 'd2y', 'd2z', 'd3x', 'd3y', 'd3z', 'd4x', 'd4y', 'd4z', 'd5x', 'd5y', 'd5z', 'dInfo', 'fill', 'fillCol',  // the same for the fur shadow map of each dog, first seen from the sun, then from the open sky | size of a pixel (m) | the way to the open sky, its light
   'dog0', 'dog1', 'dog2',                                                  // where each dog stands, radius
   'star', 'starB', 'starC', 'shock', 'shockC', 'glow', 'disk', 'soil',               // the signature effect (src/fx/magic.js): middle and radius of the black star | turned by, how strongly light bends (1: as in nature), brightness of its ring, how dark it is around it | colour of the ring, how far its points stand out | shock wave: radius, thickness, strength, light on what it meets | where it started, brightness of the flash | light of the burst, its strength | axis of the disc of hairs, which way round | floor height, squash, direction, cover the dog
-  'fog', 'fogCol', 'grade', 'field', 'rnd', 'tune0', 'tune1', 'tune2', 'spare0', 'spare1', 'drain0', 'drain1', ...Array.from({ length: 16 }, (_, i) => `wall_${i}`), // haze | its colour | picture settings | square of ground around the dogs that remembers steps: x z size | random numbers of this frame | walls beside the dogs, two corners each (play/blocks.js), w of the first: 1 = there is one
+  'fog', 'fogCol', 'grade', 'field', 'rnd', 'tune0', 'tune1', 'tune2', 'spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', ...Array.from({ length: 16 }, (_, i) => `wall_${i}`), // lamp: what shiny things mirror in the opening, its place and strength; lampB: its colour, radius of the black star in it (0: none) | haze | its colour | picture settings | square of ground around the dogs that remembers steps: x z size | random numbers of this frame | walls beside the dogs, two corners each (play/blocks.js), w of the first: 1 = there is one
 ];
 export const FRAME_N = 124, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
 if (SLOTS.length > FRAME_N) throw new Error('too many frame slots');
 export const F = Array.from({ length: FRAME_N }, () => new Vector4());
-for (const n of ['spare0', 'spare1', 'drain0', 'drain1']) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
+for (const n of ['spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB']) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
 export const frameNode = uniformArray(F, 'vec4');
 export const FP = `ptr<uniform, array<vec4<f32>, ${FRAME_N}>>`;            // the type of `f` in every shader function
 export const set = (name, x, y = 0, z = 0, w = 0) => { F[slot[name]].set(x, y, z, w); };

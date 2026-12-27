@@ -27,7 +27,7 @@ export const BEND = `fn dog_bend(i: u32, f: FP, D: ${D}, rest: ${V4}, info: ${U4
   // Move the skin once. The next passes derive normals, whiskers, shadows and motion from it.
   var size = 1.0; let A = (*D)[b + 121u];
   if (A.w > 0.5) {
-    let v = w - A.xyz; size = fx_size(D, b, length(v), (*D)[b + 123u].x); w = A.xyz + v * size;
+    let to = fx_place(D, b, w - A.xyz, (*D)[b + 123u].x); size = to.w; w = A.xyz + to.xyz;
     // The spring can briefly take her past full size. Press the paws against the floor again, with no crease as she settles.
     if (size > 1.0) {
       let pad = min(0.012, (size - 1.0) * 0.12);
@@ -63,7 +63,7 @@ export const GUIDES = `fn hair_guides(i: u32, f: FP, D: ${D}, info: ${U4}, root:
     let T = P + (X * l.x + Y * l.y + Z * l.z) * k; let out = normalize(X * u.x + Y * u.y + Z * u.z); let e = o + 3u + j * 3u; let s = f32(j + 1u) / 8.0; var x = (*state)[e].xyz; let was = (*state)[e + 1u].xyz;
     if (quiet) { x = T; } else {
       let vel = (x - was) * pow(0.945, fr); let gust = vec3<f32>(W.x, 0.18 * W.z, W.y) * (0.6 + 0.8 * sin(F.cam.w * (3.1 + s) + P.x * 21.0 + P.z * 17.0 + s * 2.6)) * 1.05 * s;
-      var y = x + vel + gust * dt * dt; if ((*D)[b + 121u].w == 1.0) { let to = (*D)[b + 121u].xyz - x; y += to / max(length(to), 0.1) * ((*D)[b + 125u].z * 13.0 * s * dt * dt); } let hold = 1.0 - pow(1.0 - mix(0.45, 0.085, sqrt(s)), fr); y = mix(y, T, hold);            // drawn back to how it hangs at rest, firmly at the root, loosely at the end
+      var y = x + vel + gust * dt * dt; if ((*D)[b + 121u].w == 1.0 || (*D)[b + 121u].w == 3.0) { let to = (*D)[b + 121u].xyz - x; y += to / max(length(to), 0.1) * ((*D)[b + 125u].z * 13.0 * s * dt * dt); } let hold = 1.0 - pow(1.0 - mix(0.45, 0.085, sqrt(s)), fr); y = mix(y, T, hold);            // drawn back to how it hangs at rest, firmly at the root, loosely at the end
       let L = max(1e-4, distance(T, prevT)); y = prev + normalize(y - prev + vec3<f32>(0.0, 1e-7, 0.0)) * L;                       // hair does not stretch
       let under = dot(y - T, out) + 0.0025 * size + 0.006 * s * size; if (under < 0.0) { y -= out * under; }                                        // nor does it sink into her
       let g = dog_ground(D, b, land, y.xz) + 0.004; if (y.y < g) { y.y = g; } let far = y - T; let d = length(far); let most = (0.020 + 0.075 * s) * size; if (d > most) { y = T + far * (most / d); } x = y; }
@@ -113,7 +113,7 @@ export const SHORT = (A, B) => `fn hair_short(i: u32, f: FP, T: ptr<uniform, arr
   let n = normalize(nn); let tab = unpack2x16float((*strand)[o + 2u]); var t = e1 * tab.x + e2 * tab.y; t = normalize(t - n * dot(t, n)); let b = cross(n, t); let cst = unpack2x16float((*strand)[o + 5u]) * 0.01; let nst = unpack2x16float((*strand)[o + 6u]); let wv = unpack2x16float((*strand)[o + 7u]); let wa = wv.x * 0.01; let ex = (*strand)[o + 10u]; let flex = unpack2x16float(ex).x; let occ = f32((ex >> 16u) & 255u) / 255.0; let lag = f32(ex >> 24u) / 15.0;
   // the springs of the skin around it bend the strand; how far depends on its own length and looseness
   let sw = (*skin)[v0 + 3u].xyz * r0 + (*skin)[v1 + 3u].xyz * B.x + (*skin)[v2 + 3u].xyz * B.y; let fxx = flex * L * L * 816.0; let ph = wv.y + F.cam.w * 2.3; let W = wind_at(f, p, 0.35); let fl = flex * L * (0.030 + 0.13 * W.z); var g = sw * fxx * (0.75 + 0.5 * lag) + vec3<f32>(sin(ph), 0.5 * sin(ph * 1.31 + 1.0), sin(ph * 0.83 + 2.0)) * fl; g.y -= LG.y * 0.01 * k;
-  if (mode == 1.0) {
+  if (mode == 1.0 || mode == 3.0) {
     let to = (*D)[fb + 121u].xyz - p;
     let lean = to - n * min(0.0, dot(to, n)); // comb toward the star without pressing the tips through the skin
     let r = h4(id * 5u + 3u);
@@ -168,11 +168,11 @@ export const FUR = (first, most) => `fn hair_fur(i: u32, f: FP, T: ptr<uniform, 
   let o = id * 12u; let t0 = (u32((*D)[b + 114u].z) + ((*strand)[o] & 0x1fffffu)) * 3u;
   let v0 = (*tri)[t0] * 4u; let v1 = (*tri)[t0 + 1u] * 4u; let v2 = (*tri)[t0 + 2u] * 4u;
   // Undo each corner's size before finding the root. Its turn must not change as she shrinks.
-  let a = (*skin)[v0]; let b1 = (*skin)[v1]; let b2 = (*skin)[v2]; let p = (a.xyz - C) / a.w;
-  let e1 = (b1.xyz - C) / b1.w - p; let e2 = (b2.xyz - C) / b2.w - p;
+  let a = (*skin)[v0]; let b1 = (*skin)[v1]; let b2 = (*skin)[v2]; let p = fx_back(D, b, a.xyz - C, a.w, W.x);
+  let e1 = fx_back(D, b, b1.xyz - C, b1.w, W.x) - p; let e2 = fx_back(D, b, b2.xyz - C, b2.w, W.x) - p;
   let B = unpack2x16unorm((*strand)[o + 1u]); let root = p + e1 * B.x + e2 * B.y;
   let r = h4(id * 5u + 3u); let go = W.y + W.z * fx_turn(D, b, C + root, r.y); if (W.x <= go) { return; }
-  let start = C + root * fx_size(D, b, length(root), go);
+  let start = C + fx_place(D, b, root, go).xyz;
   let mid = fx_path(D, b, start, go, r, W.x);
   let away = distance(mid.xyz, C); let cp = F.vp * vec4<f32>(mid.xyz, 1.0);
   let fade = show * smoothstep(0.0, 0.03, (W.x - go) * G.w) * smoothstep(0.70, 1.10, away / max(F.star.w, 1e-4)) * smoothstep(0.35, 1.10, cp.w);

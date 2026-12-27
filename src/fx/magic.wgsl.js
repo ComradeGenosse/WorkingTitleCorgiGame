@@ -25,6 +25,12 @@ fn star_bend(u0: f32) -> f32 { let v = 1.0 / max(u0, 1.0004); return -log(1.0 - 
 
 // Same radial scale as Magic.skin(). The minimum keeps even the smallest triangles oriented.
 export const SQUISH = `
+/* free fall into the black star (mode 3, the opening): the nearer a part of her is, the sooner and the faster it goes, so she is drawn out, and close to the star everything is swept round with it. Gives the new distance and the turn. src/scene/opening.js has the same in fell() */
+fn fx_fall(D: ${D}, b: u32, l: f32, t: f32) -> vec2<f32> { let G = (*D)[b + 127u]; let k = clamp((t - G.x) / G.z, 0.0, 1.0); let R = pow(max(0.0, pow(l, 1.5) - 1.75 * pow(k, 1.75)), 0.6666667); return vec2<f32>(R, G.w * 0.42 * (1.0 / (R + 0.15) - 1.0 / (l + 0.15))); }
+fn fx_round(v: vec3<f32>, a: f32) -> vec3<f32> { let c = cos(a); let s = sin(a); return vec3<f32>(v.x * c + v.z * s, v.y, v.z * c - v.x * s); }
+/* where a point of hers goes, v from the middle of the star, and back again from there; w: its size */
+fn fx_place(D: ${D}, b: u32, v: vec3<f32>, t: f32) -> vec4<f32> { let l = max(length(v), 1e-4); if ((*D)[b + 121u].w < 2.5) { let s = fx_size(D, b, l, t); return vec4<f32>(v * s, s); } let q = fx_fall(D, b, l, t); let s = max(0.015, q.x / l); return vec4<f32>(fx_round(v * s, q.y), s); }
+fn fx_back(D: ${D}, b: u32, v: vec3<f32>, s: f32, t: f32) -> vec3<f32> { let q = v / s; if ((*D)[b + 121u].w < 2.5) { return q; } return fx_round(q, -fx_fall(D, b, length(q), t).y); }
 fn fx_size(D: ${D}, b: u32, l: f32, t: f32) -> f32 {
   let mode = (*D)[b + 121u].w; if (mode < 0.5) { return 1.0; }
   let G = (*D)[b + 127u]; let far = min(l / (*D)[b + 126u].w, 1.0);
