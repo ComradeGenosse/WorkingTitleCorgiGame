@@ -26,7 +26,7 @@ For now it is only watched. Later one plays Prana in its first part.
 
 **The first rough version of the whole scene, 48 seconds, not yet judged by the owner:** `src/scene/opening.js`, in the yard (`src/yard/`). Menu, Play the opening; or Enter in the yard; or `?place=yard&opening=1`. Space waits, left and right change the shot, Escape ends it. The times of the shots are in `T` and `SHOTS`, what the dogs do in `Cast.wants`.
 
-It already has the real star with bent light, the light draining out of the sky and off the houses, the street and last the lawn (second pass, 27 December 2026), leaning fur, clods, dust and embers. Third pass, 27 December 2026: the star lands softly and heavily and the ground gives way under it; Koba asks Nara to play, they chase each other at a gallop and Prana joins in; the coats of all three swirl round the star in one disc; the dogs are startled off their feet by the landing and tumble when they are flung away. Still to do: real sound (now placeholders), smoke and embers, how bright the night is, the measured check of the flashes.
+It already has the real star with bent light, the light draining out of the sky and off the houses, the street and last the lawn (second pass, 27 December 2026), leaning fur, clods, dust and embers. Third pass, 27 December 2026: the star lands softly and heavily and the ground gives way under it; Koba asks Nara to play, they chase each other at a gallop and Prana joins in; the coats of all three swirl round the star in one disc; the dogs are startled off their feet by the landing and tumble when they are flung away. After his look at the third pass (27 December 2026, not yet judged again): the jolt at the landing is taken out; the dogs steer themselves instead of following drawn paths; **Nara and then Koba are pulled into the star and thrown out again by the blast, while Prana stays put and keeps her coat** (the owner's wish; times in `PULL`). Still to do: real sound (now placeholders), smoke and embers, how bright the night is.
 
 ## What the star looks like
 
@@ -51,7 +51,9 @@ As built on 27 December 2026. The times are a **Proposal**.
 | 18.5 | it lands. Earth goes up and falls back a little too slowly | one soft, deep thump |
 | 21.5 | three heads turn at the same time | |
 | 24.5 | from inside the crater: one nose, two noses, three. Koba tilts his head | embers, sniffing |
-| 33 | their fur leans toward the star, it grows | a rising hum, then a second of silence |
+| 33 | their fur leans toward the star; the coats of Koba and Nara stream into it, it grows | a rising hum, then a second of silence |
+| 36.7 | Nara's paws slip, she is lifted, turns round the star and is gone; Prana can only watch | a rush of air, a gulp |
+| 37.6 | the same happens to Koba | the same |
 | 40.2 | the big black, then BLAM, in slow motion: Koba and Nara fly | everything at once |
 | 43.2 | Prana looks after both of them, then at us; closer and closer | wind |
 | 47.6 | cut to black. The end | nothing |
