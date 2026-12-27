@@ -20,6 +20,10 @@ Decided by the owner on 26 and 27 December 2026, except where it says **Proposal
 - The last sunlight slides off the lawn, the roof and then the dogs' fur.
 - It lands in near darkness, lit only by its thin bright ring and the glowing crater.
 
+## Where it happens
+
+The yard is built in a rough version (`src/yard/`, `?place=yard`): sunny, with green grass, so that there is a blue sky to drain. K shows the crater. Still missing: the camera, the dogs' acting, the fall, the light going out, the blast, sound.
+
 ## What the star looks like
 
 - A star with five short, rounded points: soft and a little plump, not pointed and not especially threatening. No eyes, no face.
