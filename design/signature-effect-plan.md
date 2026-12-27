@@ -2,7 +2,7 @@
 
 For whoever builds it: Codex, Claude, any other AI, or a person. You need nothing from earlier conversations, only this file and the ones under "Read first".
 
-**Stage A is built, and the owner likes it ("yeah that looks way better"). Stage B is not built; start it when he says so.** [What ships now](signature-effect.md) describes the implementation. The original plan follows, with “today” referring to `5ce98dc`. The owner agreed to the idea ("yeah lets do that"). As everywhere in this folder, plain text is what he agreed to and **Proposal** marks details he has not seen. Technical steps are the planner's advice; do it differently if you find something better, as long as "Done when" holds.
+**Stage A is built, and the owner likes it ("yeah that looks way better"). Stage B is not built; start it when he says so.** [What ships now](signature-effect.md) describes the implementation. The original plan follows, with “today” referring to `4260dc8`. The owner agreed to the idea ("yeah lets do that"). As everywhere in this folder, plain text is what he agreed to and **Proposal** marks details he has not seen. Technical steps are the planner's advice; do it differently if you find something better, as long as "Done when" holds.
 
 ## In short
 
@@ -29,11 +29,11 @@ What follows from that:
 ## Read first
 
 1. `AGENTS.md` in the main folder: the owner's rules. Above all: everything is code, no downloaded models, textures or sounds; show drafts early; say plainly what you did not test. The repository is public.
-2. `game/README.md`: how to run, build and test, and its list of traps.
+2. `README.md`: how to run, build and test, and its list of traps.
 3. [signature-effect.md](signature-effect.md): what is built now and why it looks real. The star, the bending of light, the disc and the ring stay.
 4. `src/fx/magic.js` (what happens when) and `src/fx/magic.wgsl.js` (how it looks). Then `dog_bend`, `hair_short` and `hair_guides` in `src/dog/dogs.wgsl.js`.
 
-**Commit `5ce98dc` on branch `game` is the state to compare with and to go back to.** Put new commits on top; never replace it.
+**Commit `4260dc8` is the state to compare with and to go back to.** Put new commits on top; never replace it.
 
 ## Why the dogs look weird now
 
@@ -117,7 +117,7 @@ and at the end store it: `(*skin)[i * 4u] = vec4<f32>(w, c);`. The fourth number
 
 *Look at it:* set the star's radius to 0 and play a change slowly. She has to shrink to a speck with her coat, eyes and collar in place, and the next one has to grow the same way. Nara cannot be played yet, but her long hair can be tried on her bed: `magic.start(2, …)` with `at` in the middle of her body.
 
-*Must not change:* while no change is running the size is exactly 1, so dogs and meadow look as in `5ce98dc`. Compare close-ups of all three.
+*Must not change:* while no change is running the size is exactly 1, so dogs and meadow look as in `4260dc8`. Compare close-ups of all three.
 
 ### Step 2. The star as a lid
 
@@ -218,7 +218,7 @@ The silence has to be real: cut the hall as well. No howling. Then as in step 7;
 ## Done when
 
 1. **No half-finished dog.** Freeze a change every 0.02 s, and look from behind, from the side, and from close and low in front. Every time she is either whole or not to be seen. No bare skin, no glowing rings for eyes, no collar without a dog, no face in two colours, no haystack. Do the same with P (photo mode) in the running game, because that is how he found it.
-2. The approved dogs and the meadow look as in `5ce98dc`.
+2. The approved dogs and the meadow look as in `4260dc8`.
 3. `npm test`, `node test/soak.mjs 5` and `node test/course.mjs` (up to nine minutes) end as expected. The air dash is not given back.
 4. **Never more than three flashes a second**, also while mashing the button; measured, see the appendix. Now: 2.5 in the great version, 3 while mashing. Whoever sets the computer to less motion gets less light and no pull of the lens, as now.
 5. Fast enough: on the owner's computer at 2560 x 1440 on Ultra now 4.6 ms a picture without the effect, 4.7 with quick changes, 5.3 in the great version, 6.7 at worst. 16.7 is the limit.
@@ -234,7 +234,7 @@ The silence has to be real: cut the hall as well. No howling. Then as in step 7;
 - `fx_size` in the shader and `Magic.skin()` in JavaScript are the same formula twice. If they differ, her eyes swim out of her head.
 - Her springs feel the shrinking as a violent push. It is limited, so the coat should only ruffle. If it flutters, multiply the push in `dog_swing` by her size squared.
 - Everything has to follow from the time alone, without remembering the picture before. Otherwise photo mode cannot freeze it.
-- The other traps are in `game/README.md`. The one about "something black in a bright flash" is no longer needed after this.
+- The other traps are in `README.md`. The one about "something black in a bright flash" is no longer needed after this.
 
 ## Afterwards
 
@@ -243,8 +243,8 @@ The silence has to be real: cut the hall as well. No howling. Then as in step 7;
 | `signature-effect.md` | rewrite: what it is now, lengths, numbers, sound, speed. Then delete this plan and its mention, if there is one |
 | `opening.md` | seconds 22 to 31: the effect is about 11 s long, not 5 |
 | `characters.md`, "Switching dogs" | slow motion; a second press before the pop |
-| `game/README.md` | the paragraph on `src/fx/`, the row for G, what is not tested, the trap about 0.58 |
-| `AGENTS.md`, row "The game" | it still says she is drawn hair by hair into the star, and names this plan as the next job |
+| `README.md` | the paragraph on `src/fx/`, the row for G, what is not tested, the trap about 0.58 |
+| `AGENTS.md`, row "Changing dogs" | it still says she is drawn hair by hair into the star, and names this plan as the next job |
 | `docs/decisions.md` | one line for what you built and what he said to it. This round is in there already |
 
 ## Open, for him
@@ -256,7 +256,7 @@ Nobody has to wait for these; build the first answer.
 
 ## Appendix: looking at single moments
 
-There is no way to draw the game without a graphics card. On the owner's computer `npm start` is the simplest. From the cloud it was looked at in the browser pane of the Claude desktop app on that computer: an empty page took the styles and the body of `play/index.html`, set `window.GAME_BASE` to the raw GitHub address of `game/play/` at one commit, fetched `game.js` and imported it as a blob. While that pane is hidden it draws no pictures by itself, but `GH.run()` works all the same.
+There is no way to draw the game without a graphics card. On the owner's computer `npm start` is the simplest. From the cloud it was looked at in the browser pane of the Claude desktop app on that computer: an empty page took the styles and the body of `play/index.html`, set `window.GAME_BASE` to the raw GitHub address of `play/` at one commit, fetched `game.js` and imported it as a blob. While that pane is hidden it draws no pictures by itself, but `GH.run()` works all the same.
 
 These helpers go into the browser console:
 

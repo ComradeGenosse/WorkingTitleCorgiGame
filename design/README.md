@@ -24,6 +24,6 @@
 
 - Plain text is what the owner decided or wrote.
 - **Proposal** marks an idea by whoever keeps these files. It is not agreed until the owner says so; then the word goes away.
-- When something is decided, change the topic's file, take the point out of `open-questions.md`, and add a line with the date to `docs/decisions.md` in the main folder.
+- When something is decided, change the topic's file, take the point out of `open-questions.md`, and add a line with the date to [`docs/decisions.md`](../docs/decisions.md).
 - Each fact lives in one file. Others link to it.
 - What is already built is described in `../README.md`, not here.

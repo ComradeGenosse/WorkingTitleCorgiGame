@@ -5,16 +5,16 @@ That is what the owner calls it until it has a name. Its first prototype, the me
 Two places so far:
 
 - **The block room**, the first thing one plays: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
-- **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `c984496`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
+- **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
 
 Everything is drawn live on the graphics card with three.js and WebGPU. As in the films there is no generative video and there are no downloaded models, textures, samples or sounds.
 
-The dogs are the approved ones. Their shapes, muscles, skeletons, coats and markings are read out of the film project by `bake/`, not modelled again. **Change a dog in the film project, never here.**
+The dogs are the approved ones. Their shapes, muscles, skeletons, coats and markings are read out of the film project by `bake/`, not modelled again. **Change a dog in the [film project](https://github.com/ComradeGenosse/LovingFamilyVideos), never here.**
 
 ## Play
 
 - **Windows:** double-click `Play the Game.cmd` in the main folder. *Never run on Windows so far.*
-- **Anywhere, with Node.js 20 or newer:** `cd game`, then `npm start`. Nothing has to be installed for that; the finished game is in `play/`.
+- **Anywhere, with Node.js 20 or newer:** `npm start` in this folder. Nothing has to be installed for that; the finished game is in `play/`.
 - It needs an up-to-date Chrome or Edge with WebGPU and a strong graphics card. Opening `play/index.html` with a double-click does not work, because browsers do not let such a page load its data.
 - It starts in the block room. Menu (M), Place, leads to the meadow. `?place=meadow` in the address does the same.
 
@@ -96,11 +96,11 @@ On a 4K screen Ultra draws 2560 × 1440 and builds the 4K picture from many fram
 | `src/engine/` | renderer, shadows, light, lens and colour; `quality.js` holds the settings from Low to Cinematic |
 | `play/` | the finished game. **Generated**: `npm install` once, then `npm run build` after a change in `src/`. `play/data/` comes from `bake/` |
 
-After a dog has changed in the film project: `node bake/extract.mjs .. prana` (or `koba`, `nara`) and `node bake/poselib.mjs ..`
+After a dog has changed in the film project: `node bake/extract.mjs <film project> prana` (or `koba`, `nara`) and `node bake/poselib.mjs <film project>`. `<film project>` is a copy of it on this computer, installed and built
 
 ## Test without a graphics card
 
-Run these in `game/`, after `npm install`:
+After `npm install`:
 
 | | |
 |---|---|

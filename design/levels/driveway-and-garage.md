@@ -67,4 +67,4 @@ For that, a press closes behind the car (3), and the last stack of boxes falls t
 
 - The owner tunes run, jump and dash in the block room; see [../controls-and-feel.md](../controls-and-feel.md).
 - Build it from plain blocks first, play it, then dress it up.
-- The house and the garage already exist in the film project (`src/house.js`, `docs/garage.md`), with both cars, but in real sizes and only for the film's cameras.
+- The house and the garage already exist in the [film project](https://github.com/ComradeGenosse/LovingFamilyVideos) (`src/house.js`, `docs/garage.md`), with both cars, but in real sizes and only for the film's cameras.

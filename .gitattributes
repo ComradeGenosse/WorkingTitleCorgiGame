@@ -1,0 +1,4 @@
+*.cmd -text
+*.jpg binary
+*.bin binary
+*.wasm binary

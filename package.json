@@ -1,7 +1,7 @@
 {
-  "name": "golden-hour",
+  "name": "working-title-corgi-game",
   "version": "0.1.0",
-  "description": "Prana, Koba and Nara in a meadow at golden hour: a three.js WebGPU game prototype",
+  "description": "A 3D collectathon with Prana, Koba and Nara, three real corgis: three.js and WebGPU",
   "type": "module",
   "private": true,
   "scripts": {
