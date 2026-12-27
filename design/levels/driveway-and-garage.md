@@ -1,6 +1,6 @@
-# First level: the driveway and the garage
+# First level: the driveway and the garage (1A & 1B)
 
-Part of [region 1](../regions/1-home-sweet-home.md). 20 to 30 minutes of first exploration.
+Covers **1A. Driveway & Front Yard** and **1B. The Garage** in [Region 1: Home](../regions/1-home.md). 20 to 30 minutes of first exploration.
 
 ```text
                  LOCKED HOUSE ENTRANCE
@@ -28,14 +28,14 @@ START ─── DRIVEWAY ─────── GARAGE ENTRANCE
 |---:|---|---|---|
 | 1 | First Fetch | basic jumping tutorial | none |
 | 2 | You've Got Mail | climb the garden decorations | none |
-| 3 | Low Rider | crawl underneath the car | Belly Slide |
+| 3 | Low Rider | crawl underneath the car | Belly Slide / Squeeze Thru |
 | 4 | Box Fort | find a way over stacked boxes | jumping |
 | 5 | Unleash the Beast | find Koba | exploration |
 | 6 | Property Damage | smash a cracked wall | Charge |
 | 7 | High Maintenance | reach the upper workbench | Spring Tail |
 | 8 | Windbreaker | defeat the Leaf Blower | Koba |
 | 9 | Special Delivery | return a projectile into a distant switch | Fetch |
-| 10 | Home Stretch | cross the rooftop and enter the attic | Glide, Air Dash |
+| 10 | Home Stretch | cross the rooftop and enter the attic | Glide, Air Dash *(enters 3A)* |
 
 The draft wants **two** on the first visit and eight as a reason to come back. As the table stands, eight can be had before one leaves, because Belly Slide, Koba, Charge and Spring Tail are all found here. Only 9 and 10 are left for later.
 
@@ -54,14 +54,14 @@ For that, a press closes behind the car (3), and the last stack of boxes falls t
 
 **Proposal.** Each step needs only what the one before gave.
 
-1. **Driveway.** Running and jumping. In plain sight: the locked house, a cracked wall, a low gap, a switch far too high.
-2. **Flower garden, mailbox.** Two bones. At the end of the garden, Belly Slide.
-3. **Porch, under the deck.** The first use of Belly Slide is also the way into the garage.
-4. **Parked cars.** Under the car on the lift, while it moves up and down. That leads to the storage.
-5. **Storage.** Koba, on a throne of crates. The living machines have made him their king, and he sees no reason to leave.
-6. **Out again.** The drywall is cracked. He finds Charge right in front of it.
-7. **Workbench, rafters.** Climbing with ordinary jumps, switching dogs for the first time.
-8. **The Leaf Blower.** Spring Tail, then the way to the meadow.
+1. **Driveway (1A).** Running and jumping. In plain sight: the locked house, a cracked wall, a low gap, a switch far too high.
+2. **Flower garden, mailbox (1A).** Two bones. At the end of the garden, Belly Slide / Squeeze Thru.
+3. **Porch, under the deck (1A → 1B).** The first use of Belly Slide is also the way into the garage.
+4. **Parked cars (1B).** Under the car on the lift, while it moves up and down. That leads to the storage.
+5. **Storage (1B).** Koba, on a throne of crates. The living machines have made him their king, and he sees no reason to leave.
+6. **Out again (1B).** The drywall is cracked. He finds Charge right in front of it.
+7. **Workbench, rafters (1B).** Climbing with ordinary jumps, switching dogs for the first time.
+8. **The Leaf Blower (1B).** Spring Tail, then the way up to **2A. The Endless Meadow**.
 
 ## Before building it
 

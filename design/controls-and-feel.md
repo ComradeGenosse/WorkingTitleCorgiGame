@@ -1,12 +1,12 @@
 # Controls and feel
 
-Played mostly with a controller, the owner's is a Steam Controller. The same buttons do the same kind of thing for every dog.
+Played mostly with a controller, the owner's is a Steam Controller. The same buttons do the same kind of thing for every dog. Combined movement upgrades follow the **Same-Button Rule** ([characters.md](characters.md)): they live on the same trigger (`LT` or `RT`) as both base moves they merge.
 
 | Button | Does |
 |---|---|
 | A | jump; hold for the full height |
-| LT | **Crouch:** Belly Slide, Spring Tail (and Static Spring), Static Cling |
-| RT | **Rush:** Zoomies, Charge, Glide (and Speed + Glide, TBD) |
+| LT | **Crouch:** Belly Slide / Squeeze Thru, Spring Tail (*→ Static Spring*), Static Cling |
+| RT | **Rush:** Zoomies (*→ Air Dash*), Charge, Glide (*→ Speed + Glide, TBD*) |
 | not placed yet | **Special:** Fetch, Power Wag, Soak & Shake |
 | not placed yet | attack |
 | Y | switch dogs, also in the air. With three dogs one button is not enough; *Proposal:* LB and RB, back and forward |
