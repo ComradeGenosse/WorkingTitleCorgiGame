@@ -35,13 +35,16 @@ export const THINGS = [...[-5.0, -4.2, -3.4, -2.6].map((x) => [X(x), Z(1.8), 0.7
 
 const inside = (x, z, [a, b, c, d], e = 0) => x > a - e && x < b + e && z > c - e && z < d + e;
 export const bowl = (r) => { const { r: R, deep } = CRATER, k = max(0, 1 - (r / R) ** 2); return -deep * k ** 1.15 + 0.095 * exp(-(((r - R * 1.14) / 0.20) ** 2)); };
+/* the crater's own earth, lumpy, as it is drawn: how high it lies at angle a, r from the middle. base: the lawn there */
+const LUMP = (() => { let s = 21; return Array.from({ length: 6 }, () => { s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff; return (s / 0x7fffffff) * 2 * Math.PI; }); })(), { sin, cos, atan2 } = Math; export const PIT = 1.75;
+export function pit(a, r, base) { const wob = 0.030 * sin(a * 3 + LUMP[0] + r * 4) + 0.022 * sin(a * 7 + LUMP[1] - r * 9) + 0.014 * sin(a * 13 + LUMP[2] + r * 17) + 0.008 * sin(a * 29 + r * 41), e = r / PIT; return base + bowl(r) + 0.016 + (r > 0.9 ? 0.030 : 0) * min(1, (r - 0.9) * 5) + (r > 0.95 ? abs(wob) : wob) * min(1, r * 3, abs(r - 0.95) * 6 + 0.05) * max(0, 1 - e) ** 0.5 - 0.10 * max(0, (r - 1.28 - 0.22 * sin(a * 5 + LUMP[3]) - 0.1 * sin(a * 11 + LUMP[4])) / 0.3); }
 /* the ground without paving: straight from the plan, a little uneven on the lawn, with or without the crater. x, z in the world */
 export function ground(x, z, hole = false) {
   const hx = x + OX, hz = z + OZ; let y = line(hz); let far = 9; for (const r of [...PAVED, ...SOLID]) far = min(far, hypot(max(r[0] - hx, 0, hx - r[1]), max(r[2] - hz, 0, hz - r[3]))); y += ss(0.4, 1.6, far) * (0.05 * (noise(x * 0.9 + 5, z * 0.9 + 9) - 0.5) + 0.018 * (noise(x * 3.1, z * 3.1) - 0.5)); if (hole) y += bowl(hypot(x - CRATER.x, z - CRATER.z)); return y;
 }
 export class YardLand extends Land {
   constructor() { super(ground); this.flat = this.H.slice(); this.hole = false; this.seen = this.H.slice(); this.map.image.data = this.seen; } // seen: what the graphics card draws; under the crater's own earth it lies a little lower
-  height(x, z) { const hx = x + OX, hz = z + OZ; return super.height(x, z) + (PAVED.some((r) => inside(hx, hz, r)) || (hz > CURB[0] && hz < CURB[3]) ? LIFT : 0); }
+  height(x, z) { const hx = x + OX, hz = z + OZ; if (this.hole) { /* paws stand on what one sees: the crater's earth, or the lawn where that is higher */ const dx = x - CRATER.x, dz = z - CRATER.z, r = hypot(dx, dz); if (r < PIT) return max(super.height(x, z) - 0.11 * (1 - ss(0.95, 1.30, r)), pit(atan2(dz, dx), r, ground(x, z))); } return super.height(x, z) + (PAVED.some((r) => inside(hx, hz, r)) || (hz > CURB[0] && hz < CURB[3]) ? LIFT : 0); }
   bare(x, z) { return super.height(x, z); }
   crater(on) { const { size, res } = LAND, s = size / (res - 1), n = Math.ceil(2.2 / s), ci = Math.round((CRATER.x / size + 0.5) * (res - 1)), cj = Math.round((CRATER.z / size + 0.5) * (res - 1)); this.hole = on; for (let j = cj - n; j <= cj + n; j++) for (let i = ci - n; i <= ci + n; i++) { const k = j * res + i; const r = hypot((i / (res - 1) - 0.5) * size - CRATER.x, (j / (res - 1) - 0.5) * size - CRATER.z); this.H[k] = this.flat[k] + (on ? bowl(r) : 0); this.seen[k] = this.H[k] - (on ? 0.11 * (1 - ss(0.95, 1.30, r)) : 0); } this.map.needsUpdate = true; }
 }

@@ -1,7 +1,7 @@
 // Builds the yard: the owner's house, drive, lawn things, street and simple neighbours, out of flat pieces. Plain JavaScript without a graphics card, so it can be tested.
 // No house numbers, names, plates or badges: this repository is public.
 import { LAND } from '../world/land.js';
-import { X, Z, OX, OZ, LIFT, CRATER, bowl, line, CURB, WALKS, FAR, HOUSES, DRIVE, PATH, HEDGE, CEDAR, ARCH, POT, BOXES, MAIL, LAMP, HYDRANT } from './plan.js';
+import { X, Z, OX, OZ, LIFT, CRATER, pit, PIT, line, CURB, WALKS, FAR, HOUSES, DRIVE, PATH, HEDGE, CEDAR, ARCH, POT, BOXES, MAIL, LAMP, HYDRANT } from './plan.js';
 const { sin, cos, min, max, hypot, PI, sqrt, abs, round, ceil, atan2 } = Math, TAU = 2 * PI;
 export const K = { paint: 0, brick: 1, stone: 2, lap: 3, shake: 4, shingle: 5, slab: 6, tar: 7, glass: 8, leaf: 9, dirt: 10, star: 11, drive: 12, metal: 13 };
 const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -120,7 +120,7 @@ export function yard(land) {
 }
 /* the crater: bare earth with clods thrown out around it */
 export function crater(land) {
-  const k = new Kit(), R = rng(21), n = 96, m = 34, far = 1.75, ids = [], seed = Array.from({ length: 6 }, () => R() * TAU), wob = (a, r) => 0.030 * sin(a * 3 + seed[0] + r * 4) + 0.022 * sin(a * 7 + seed[1] - r * 9) + 0.014 * sin(a * 13 + seed[2] + r * 17) + 0.008 * sin(a * 29 + r * 41), H = (a, r) => { const x = CRATER.x + r * cos(a), z = CRATER.z + r * sin(a), e = r / far; return land.height0(x, z) + bowl(r) + 0.016 + (r > 0.9 ? 0.030 : 0) * min(1, (r - 0.9) * 5) + (r > 0.95 ? abs(wob(a, r)) : wob(a, r)) * min(1, r * 3, abs(r - 0.95) * 6 + 0.05) * max(0, 1 - e) ** 0.5 - 0.10 * max(0, (r - 1.28 - 0.22 * sin(a * 5 + seed[3]) - 0.1 * sin(a * 11 + seed[4])) / 0.3); };
+  const k = new Kit(), R = rng(21), n = 96, m = 34, far = PIT, ids = [], H = (a, r) => pit(a, r, land.height0(CRATER.x + r * cos(a), CRATER.z + r * sin(a)));
   for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const a = (i / n) * TAU, r = (j / m) * far, e = 0.012, p = (q, s) => [CRATER.x + s * cos(q), H(q, s), CRATER.z + s * sin(q)], dr = sub(p(a, r + e), p(a, max(0.001, r - e))), da = sub(p(a + 0.02, max(0.05, r)), p(a - 0.02, max(0.05, r))), burnt = 0.30 + 0.70 * min(1, r / 1.1) ** 1.5; ids.push(k.corner(p(a, r), unit(cross(da, dr)), 'dirt', COL.dirt.map((q) => q * burnt), r * cos(a), r * sin(a))); }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = ids[j * (n + 1) + i], b = a + 1, c = a + n + 1, d = c + 1; k.I.push(a, b, c, b, d, c); }
   const own = k.U.length; for (let i = 0; i < 170; i++) { const a = R() * TAU, r = 0.75 + 1.7 * R() ** 1.4, s = 0.012 + 0.05 * R() ** 3, x = CRATER.x + r * cos(a), z = CRATER.z + r * sin(a), y = max(land.height0(x, z), r < far ? H(a, r) : -9) + s * 0.35, t = R() * TAU, lat = [[0, 1], [0.85, 0.5], [0.95, -0.3], [0, -0.8]].map(([q, h]) => [q * s * (0.8 + 0.4 * R()), h * s]); k.at(x, y, z); void t; const shade = 0.5 + 0.5 * R(); k.lathe(0, 0, 0, lat.reverse(), 'dirt', COL.dirt.map((q) => q * shade), 6); } for (let i = own; i < k.U.length; i++) k.U[i] += 3; /* only the pit itself glows */ return k.arrays();
