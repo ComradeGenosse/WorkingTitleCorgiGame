@@ -8,7 +8,8 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 |---|---|
 | The meadow | all three dogs, a camera to walk around them. **Approved** ("its great!", commit `51abbf4`). Keep it as it is |
 | The block room | Prana and Koba can be played; how it feels is still being tuned with the owner |
-| Changing dogs | a soft black star swallows the whole dog and pops the next one out. **Stage A is built and the owner likes it. Wait for his go before starting Stage B** of `design/signature-effect-plan.md` |
+| Changing dogs | a soft black star swallows the whole dog and pops the next one out. **Stage A is built and the owner likes it** |
+| The opening | a scene of 48 seconds in the yard, `src/scene/opening.js`; third pass built, sound and polish still to do: `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 
 ## The owner's rules
