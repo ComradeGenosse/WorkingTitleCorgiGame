@@ -131,7 +131,7 @@ export class Herd {
       this.nFur = Math.min(limit, Math.floor(this.most / 3));
       const width = Math.min(7, Math.sqrt((d.full + long / q.hairShare) / Math.max(1, this.nFur))) * q.hairWidth;
       this.T[9].set(this.per, this.nFur, width, from);
-    } else if (this.disc) { const { most } = this, one = Math.min(...this.dogs.map((d) => d.count.short), Math.floor(1.5 * this.dogs[2].count.long) || 1e9, Math.floor(most / 9)); this.nFur = 3 * one; const width = Math.min(7, Math.sqrt(this.dogs[0].full / Math.max(1, one))) * q.hairWidth; this.T[9].set(this.per, this.nFur, width, 3); } else this.T[9].y = 0;
+    } else if (this.disc) { const { most } = this, one = Math.min(...this.dogs.map((d) => d.count.short), Math.floor(1.5 * this.dogs[2].count.long) || 1e9, Math.floor(most / 14)); this.nFur = 3 * one; const width = Math.min(7, Math.sqrt(this.dogs[0].full / Math.max(1, one))) * q.hairWidth; this.T[9].set(this.per, this.nFur, width, 3); } else this.T[9].y = 0;
     const per = this.per, cs = this.dogs.map((d) => Math.min(per, d.count.short)); this.T[10].set(cs[0], cs[1], cs[2], Math.min(per, this.dogs[2].count.long)); this.T[11].set(...this.dogs.map((d, i) => Math.sqrt(d.full / cs[i])), Math.sqrt((this.dogs[2].count.long / q.hairShare) / this.T[10].w));
   }
   /* the picture of each coat from the sun */
