@@ -17,6 +17,7 @@ const SLOTS = [
 export const FRAME_N = 124, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
 if (SLOTS.length > FRAME_N) throw new Error('too many frame slots');
 export const F = Array.from({ length: FRAME_N }, () => new Vector4());
+for (const n of ['spare0', 'spare1', 'drain0', 'drain1']) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
 export const frameNode = uniformArray(F, 'vec4');
 export const FP = `ptr<uniform, array<vec4<f32>, ${FRAME_N}>>`;            // the type of `f` in every shader function
 export const set = (name, x, y = 0, z = 0, w = 0) => { F[slot[name]].set(x, y, z, w); };
