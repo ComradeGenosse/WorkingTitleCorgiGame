@@ -11,7 +11,7 @@ The story ideas that are not agreed, and the questions that go with them, are in
 ## Not decided yet
 
 2. What the Cloud Kennel is. *Proposal:* the optional last place for those who have everything, a heaven of tennis balls.
-3. Where Enhanced Spring and Sustained Glide are found, and what exactly they do.
+3. What Nara's combined upgrade is (replacing Sustained Glide), how it and Static Spring interact with the once-per-flight air-ability rule, and where the statues for Static Spring and Nara's upgrade are placed.
 4. How the fights with the Drain King and the Hair Dryer go.
 5. What the creatures of the Nadir look like, where they first appear, and how one beats something that has no power button.
 6. How the past is reached.

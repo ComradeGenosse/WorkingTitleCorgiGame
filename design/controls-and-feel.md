@@ -5,7 +5,7 @@ Played mostly with a controller, the owner's is a Steam Controller. The same but
 | Button | Does |
 |---|---|
 | A | jump; hold for the full height |
-| LT | **Crouch:** Belly Slide, Spring Tail, Static Cling |
+| LT | **Crouch:** Belly Slide, Spring Tail (and Static Spring), Static Cling |
 | RT | **Rush:** Zoomies, Charge, Glide |
 | not placed yet | **Special:** Fetch, Power Wag, Soak & Shake |
 | not placed yet | attack |

@@ -14,4 +14,4 @@
 
 ## Boss: the Hair Dryer
 
-Nara's greatest natural enemy: an enormous flying machine that threatens to blow all her fluff away. **Rewards:** Power Wag, and access to the Air Dash.
+Nara's greatest natural enemy: an enormous flying machine that threatens to blow all her fluff away. **Rewards:** Power Wag, and access to the Air Dash statue.

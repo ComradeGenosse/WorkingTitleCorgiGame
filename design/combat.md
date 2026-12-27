@@ -20,6 +20,6 @@
 | 2 Meadow | Sir Sprinkles | jump sweeping streams, glide, destroy the pressure valves | Soak & Shake |
 | 3 Squirrel City | The Nutcracker | catch his exploding acorns and return them | Fetch, learned during the fight; an ally |
 | 4 Sewers | The Drain King | open | Static Cling |
-| 5 Windmill Peak | The Hair Dryer | open; blows Nara's fluff about | Power Wag, access to the Air Dash |
+| 5 Windmill Peak | The Hair Dryer | open; blows Nara's fluff about | Power Wag, access to the Air Dash statue |
 | 6 House at night | The Washing Machine | a turning arena, gravity and platforms change | open |
 | 7 The past | the Nadir | three phases, one per dog, then one for all three | the ending |
