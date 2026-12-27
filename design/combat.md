@@ -1,7 +1,7 @@
 # Fighting
 
 - **First, household things woken by the magic:** robot vacuums, appliances, garden machines. **Later, creatures of the Nadir.** (Decided on 27 December 2026.) Squirrels are the exception.
-- *Proposal:* the Nadir's creatures join in the house, region 6, where it has got in. What they look like is [open](open-questions.md).
+- *Proposal:* the Nadir's creatures join in `3A. Inside the House`, where it has got in. What they look like is [open](open-questions.md).
 - A few hits make a machine dizzy, then one jumps on its power button.
 - One attack button: Prana nips rapidly, Koba headbutts, Nara spins in a cloud of fluff.
 - Prana is best against those that shoot (Fetch), Koba against armour, Nara against swarms and anything electric.
@@ -12,14 +12,16 @@
 
 **Proposal:** appearing next to an enemy after a switch counts as a small hit, so that switching is worth it in a fight.
 
-## Bosses
+## Bosses (5 total)
 
-| Region | Boss | What one has to do | Gives |
+Trimmed on 27 December 2026: **The Drain King** and **The Washing Machine** were cut to keep the game manageable; **The Hair Dryer** stays as the Region 3A House boss.
+
+| Region / Level | Boss | What one has to do | Gives |
 |---|---|---|---|
-| 1 Home | The Leaf Blower | hide until it overheats, Charge into the battery | Spring Tail |
-| 2 Meadow | Sir Sprinkles | jump sweeping streams, glide, destroy the pressure valves | Soak & Shake |
-| 3 Squirrel City | The Nutcracker | catch his exploding acorns and return them | Fetch, learned during the fight; an ally |
-| 4 Sewers | The Drain King | open | Static Cling |
-| 5 Windmill Peak | The Hair Dryer | open; blows Nara's fluff about | Power Wag, access to the Air Dash statue |
-| 6 House at night | The Washing Machine | a turning arena, gravity and platforms change | open |
-| 7 The past | the Nadir | three phases, one per dog, then one for all three | the ending |
+| **1B** The Garage | The Leaf Blower | hide until it overheats, Charge into the battery | Spring Tail |
+| **2B** The Great Oak | The Nutcracker | catch his exploding acorns and return them | Fetch, learned during the fight; an ally |
+| **2C** The Garden Canal | Sir Sprinkles | jump sweeping streams, glide, destroy the pressure valves | Soak & Shake *(opens the Static Cling shrine)* |
+| **3A** Inside the House | The Hair Dryer | open; blows Nara's fluff about | Power Wag |
+| **3C** Final Arena | The Nadir | three phases, one per dog, then one for all three | the ending |
+
+**2B** and **2C** can be played in either order.

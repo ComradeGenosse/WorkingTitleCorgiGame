@@ -1,30 +1,27 @@
 # Collectibles
 
-Each kind has one clear purpose.
+Trimmed to fit the 3-region / 8-level structure decided on 27 December 2026. Exact counts and gate numbers below are **Proposals** until confirmed.
 
-| | Purpose | Total |
+| | Purpose | Proposed Total |
 |---|---|---:|
-| 🦴 Golden Bones | unlock major areas | 100 |
-| 🍖 Treats | money for shops | 1,000 |
-| 🐾 Paw Prints | permanent health upgrades | 24 |
-| 🧸 Lost Toys | character memories and secrets | 30 |
-| 🧦 Missing Socks | ridiculous side quest | 50 |
-| 👑 Golden Collars | extreme optional challenges | 7 |
+| 🦴 Golden Bones | unlock major areas | 30 |
+| 🍖 Treats | breadcrumb trails showing the way *(no shop needed)* | trails |
+| 🐾 Paw Prints | permanent health upgrades *(4 = +1 heart)* | 8–12 |
+| 👑 Golden Collars | optional no-save-point challenge gauntlets | 3 |
 
-The totals are proposals of the owner's draft, not fixed.
+## Changes from the earlier 7-region draft (**Proposal**)
 
-## Proposals
+- **Golden Bones (100 → 30):** 10 per region, keeping the existing 10-bone table in [levels/driveway-and-garage.md](levels/driveway-and-garage.md) intact.
+- **Golden Collars (7 → 3):** one long platforming stretch without a save point per region.
+- **Paw Prints (24 → 8–12):** 2–3 extra hearts across the whole game (four prints per heart).
+- **Treats (1,000 → trails):** used purely to guide jumps and paths without building a shop economy.
+- **Missing Socks (50):** dropped along with the cut Drain King boss.
+- **Lost Toys (30):** dropped, or trimmed to just **3** (one memory per dog).
 
-- **Golden Bones:** 10 in region 1 and 15 in each of the other six make exactly 100.
-- **Golden Collars:** one per region, always for one long stretch of platforming without a save point.
-- **Paw Prints:** four make one more heart, so six more hearts in the whole game.
-- **Missing Socks:** they are what the Drain King is made of. Beating him scatters them over the world.
-- **Treats:** a thousand placed by hand is a lot of work. Lay them out as trails that show the way, as the coins do in a Mario game.
+## Proposed Bone Gates
 
 | Gate | Bones |
 |---|---:|
-| Squirrel City | 8 |
-| Windmill Peak | 25 |
-| the Past | 45 |
-| the Nadir | 60 |
-| the Cloud Kennel | 90 |
+| Region 2 (The Floating World) | 6 |
+| Region 3 (House & The Past) | 18 |
+| 3C (The Nadir) | 24 |

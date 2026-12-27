@@ -5,20 +5,20 @@
 | File | What is in it |
 |---|---|
 | [vision.md](vision.md) | what kind of game this is, how it looks, the rules every idea is held against |
-| [story.md](story.md) | the story as far as it is agreed: the black star called the Nadir. The earlier story with ROVER is in [archive/](archive/story-rover.md) |
-| [proposed.md](proposed.md) | story ideas that are not agreed: the prophecy, the statues (becoming them), what the magic does (TBD), the ending |
-| [concept/](concept/) | concept art for reference: a [guardian statue](concept/guardian-statue.png) and [exploratory Nutcracker boss designs](concept/nutcracker-boss.md) |
+| [story.md](story.md) | the story as far as it is agreed: the black star called the Nadir, the statues, and how the magic works. The earlier story with ROVER is in [archive/](archive/story-rover.md) |
+| [proposed.md](proposed.md) | story ideas that are not agreed: the prophecy, the origin of the seal, the ending |
+| [concept/](concept/) | visual explorations, including the [guardian statue](concept/guardian-statue.png) and [Nutcracker boss options](concept/nutcracker-boss.md) |
 | [opening.md](opening.md) | the first minutes, shot by shot, and what the black star looks like |
 | [signature-effect.md](signature-effect.md) | the magic effect for transforming, switching dogs and teleporting; **built** |
 | [signature-effect-plan.md](signature-effect-plan.md) | the boop is built and the owner likes it. The long version for the opening is not built |
-| [characters.md](characters.md) | Prana, Koba, Nara: powers, attacks, switching dogs |
+| [characters.md](characters.md) | Prana, Koba, Nara: powers, combined movement upgrades, attacks, switching dogs |
 | [controls-and-feel.md](controls-and-feel.md) | buttons, what makes it tight, the distances levels are built from |
-| [combat.md](combat.md) | enemies, health, bosses |
-| [world.md](world.md) | the map, how places connect, what blocks each way |
-| [progression.md](progression.md) | which power comes when, what it opens |
-| [collectibles.md](collectibles.md) | bones, treats, socks and the rest, with numbers |
-| [regions/](regions/) | one file for each of the seven regions |
-| [levels/driveway-and-garage.md](levels/driveway-and-garage.md) | the first playable level |
+| [combat.md](combat.md) | enemies, health, the five bosses |
+| [world.md](world.md) | the trimmed 3-region / 8-level map, how places connect, what blocks each way |
+| [progression.md](progression.md) | which power and guardian statue comes when, what it opens |
+| [collectibles.md](collectibles.md) | bones, treats, paw prints, collars (trimmed proposals) |
+| [regions/](regions/) | one file for each of the three regions |
+| [levels/driveway-and-garage.md](levels/driveway-and-garage.md) | the first playable level (1A and 1B) |
 | [open-questions.md](open-questions.md) | what is not settled, and where ideas contradict each other |
 
 ## How to read and change these files
