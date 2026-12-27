@@ -129,4 +129,6 @@ export function crater(land) {
 export function star(size = 0.17) {
   const k = new Kit(), nu = 80, nv = 24, ids = [], f = (u, v) => { const a = u * TAU, b = (v - 0.5) * PI, r = (1 + 0.24 * cos(5 * (a - PI / 2)) * cos(b) ** 2) * cos(b); return [r * cos(a) * size, r * sin(a) * size, sin(b) * size * 0.52]; }; for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const p = f(i / nu, j / nv); ids.push(k.corner(p, unit([p[0], p[1], p[2] * 3]), 'star', COL.black, 0, 0)); } for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = j * (nu + 1) + i; k.I.push(a, a + 1, a + nu + 1, a + 1, a + nu + 2, a + nu + 1); } return k.arrays();
 }
+/* clods that fly up when something lands: each carries its own way (x y z, and how long it waits) */
+export function clods(n = 260) { const k = new Kit(), R = rng(33), go = []; for (let i = 0; i < n; i++) { const from = k.P.length / 3, a = R() * TAU, s = 0.012 + 0.050 * R() ** 2.5, out = 0.4 + 2.0 * R(), up = 1.6 + 3.6 * R(), shade = 0.35 + 0.5 * R(), lat = [[0, 1], [0.85, 0.5], [0.95, -0.3], [0, -0.8]].map(([q, h]) => [q * s * (0.8 + 0.4 * R()), h * s]); k.lathe(0, 0, 0, lat.reverse(), 'dirt', COL.dirt.map((q) => q * shade), 5); for (let j = from; j < k.P.length / 3; j++) go.push(sin(a) * out, up, cos(a) * out, R()); } return { ...k.arrays(), go: new Float32Array(go) }; }
 void atan2; void OX;
