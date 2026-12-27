@@ -63,7 +63,7 @@ export const GUIDES = `fn hair_guides(i: u32, f: FP, D: ${D}, info: ${U4}, root:
     let T = P + (X * l.x + Y * l.y + Z * l.z) * k; let out = normalize(X * u.x + Y * u.y + Z * u.z); let e = o + 3u + j * 3u; let s = f32(j + 1u) / 8.0; var x = (*state)[e].xyz; let was = (*state)[e + 1u].xyz;
     if (quiet) { x = T; } else {
       let vel = (x - was) * pow(0.945, fr); let gust = vec3<f32>(W.x, 0.18 * W.z, W.y) * (0.6 + 0.8 * sin(F.cam.w * (3.1 + s) + P.x * 21.0 + P.z * 17.0 + s * 2.6)) * 1.05 * s;
-      var y = x + vel + gust * dt * dt; let hold = 1.0 - pow(1.0 - mix(0.45, 0.085, sqrt(s)), fr); y = mix(y, T, hold);            // drawn back to how it hangs at rest, firmly at the root, loosely at the end
+      var y = x + vel + gust * dt * dt; if ((*D)[b + 121u].w == 1.0) { let to = (*D)[b + 121u].xyz - x; y += to / max(length(to), 0.1) * ((*D)[b + 125u].z * 13.0 * s * dt * dt); } let hold = 1.0 - pow(1.0 - mix(0.45, 0.085, sqrt(s)), fr); y = mix(y, T, hold);            // drawn back to how it hangs at rest, firmly at the root, loosely at the end
       let L = max(1e-4, distance(T, prevT)); y = prev + normalize(y - prev + vec3<f32>(0.0, 1e-7, 0.0)) * L;                       // hair does not stretch
       let under = dot(y - T, out) + 0.0025 * size + 0.006 * s * size; if (under < 0.0) { y -= out * under; }                                        // nor does it sink into her
       let g = dog_ground(D, b, land, y.xz) + 0.004; if (y.y < g) { y.y = g; } let far = y - T; let d = length(far); let most = (0.020 + 0.075 * s) * size; if (d > most) { y = T + far * (most / d); } x = y; }
@@ -156,14 +156,14 @@ export const LONG = (first, C) => `fn hair_long(i: u32, f: FP, T: ptr<uniform, a
    The list of roots is already mixed. Every third copy for Nara is one of her long hairs. */
 export const FUR = (first, most) => `fn hair_fur(i: u32, f: FP, T: ptr<uniform, array<vec4<f32>, 12>>, strand: ${U1}, tri: ${U1}, skin: ${V4}, out: ${U4W}, cnt: ${AT}, D: ${D}) -> void {
   let sample = (*T)[9]; if (f32(i) >= sample.y) { return; }
-  let dog = u32(sample.w); let b = dog * 128u; let C = (*D)[b + 121u].xyz; let W = (*D)[b + 123u]; let G = (*D)[b + 125u];
+  let all = sample.w > 2.5; /* the opening: copies of all three dogs, in turn */ let dog = select(u32(sample.w), i % 3u, all); let n = select(i, i / 3u, all); let b = dog * 128u; let C = (*D)[b + 121u].xyz; let W = (*D)[b + 123u]; let G = (*D)[b + 125u];
   if (W.x <= W.y || (*D)[b + 124u].w >= 1.0) { return; }
-  let long = dog == 2u && i % 3u == 2u;
-  let id = select(u32((*T)[dog].y) + i - select(0u, i / 3u, dog == 2u), u32((*T)[8].y) + i / 3u, long);
+  let long = dog == 2u && n % 3u == 2u;
+  let id = select(u32((*T)[dog].y) + n - select(0u, n / 3u, dog == 2u), u32((*T)[8].y) + n / 3u, long);
   // A few fly off first. Let the disc fill in as the star covers her, otherwise its near side hides her face.
   let gulp = (*D)[b + 127u]; let progress = (W.x - gulp.x) / gulp.z;
   let lot = h01(id * 7u + 1u); let when = 0.40 + 0.44 * pow(lot, 1.0 / 3.0);
-  let show = select(smoothstep(when, when + 0.12, progress), mix(0.35, 1.0, smoothstep(0.4, 0.8, progress)), lot * sample.y < 320.0);
+  let show = select(select(smoothstep(when, when + 0.12, progress), mix(0.35, 1.0, smoothstep(0.4, 0.8, progress)), lot * sample.y < 320.0), 1.0, all);
   if (show <= 0.0) { return; }
   let o = id * 12u; let t0 = (u32((*D)[b + 114u].z) + ((*strand)[o] & 0x1fffffu)) * 3u;
   let v0 = (*tri)[t0] * 4u; let v1 = (*tri)[t0 + 1u] * 4u; let v2 = (*tri)[t0 + 2u] * 4u;
