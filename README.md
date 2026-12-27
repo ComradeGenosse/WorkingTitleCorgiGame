@@ -6,7 +6,7 @@ Three places so far:
 
 - **The block room**, the first thing one plays: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
 - **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
-- **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Menu, Place, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; the fall, the light going out and the blast are not built.
+- **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Menu, Place, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; **Enter** plays the first rough version of the opening (also Menu, Play the opening).
 
 Everything is drawn live on the graphics card with three.js and WebGPU. As in the films, there is no generative video.
 
@@ -93,6 +93,7 @@ On a 4K screen Ultra draws 2560 × 1440 and builds the 4K picture from many fram
 | `src/dog/brain.js` | what each dog wants and how the paws step; `WHO` at the top holds the three temperaments |
 | `src/dog/herd.js`, `dogs.wgsl.js` | bends the dogs, moves and lights every hair. `parts.wgsl.js`: skin, eyes, nose, mouth, collar |
 | `src/dog/film/` | the film's own movement code. **Generated** by `bake/poselib.mjs`, which adds one thing: `arch`, a back that bends up and down, for the gallop |
+| `src/scene/opening.js` | **the opening**, a scene of 48 seconds in the yard: shots, acting, light, placeholder sounds. See `design/opening.md` |
 | `src/yard/` | **the yard.** `plan.js` heights, paving, planting and where things stand, in house metres; `build.js` the shapes; `yard.js` how they are drawn. The photographs show house numbers, plates and neighbours: never add them |
 | `src/world/` | meadow, trees, flowers, sky, air |
 | `src/engine/` | renderer, shadows, light, lens and colour; `quality.js` holds the settings from Low to Cinematic |
