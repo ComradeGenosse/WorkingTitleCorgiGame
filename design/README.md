@@ -7,6 +7,7 @@
 | [vision.md](vision.md) | what kind of game this is, how it looks, the rules every idea is held against |
 | [story.md](story.md) | the story as far as it is agreed: the black star called the Nadir. The earlier story with ROVER is in [archive/](archive/story-rover.md) |
 | [proposed.md](proposed.md) | story ideas that are not agreed: the prophecy, the statues (becoming them), what the magic does (TBD), the ending |
+| [concept/](concept/) | concept art for reference: a [guardian statue](concept/guardian-statue.png) |
 | [opening.md](opening.md) | the first minutes, shot by shot, and what the black star looks like |
 | [signature-effect.md](signature-effect.md) | the magic effect for transforming, switching dogs and teleporting; **built** |
 | [signature-effect-plan.md](signature-effect-plan.md) | the boop is built and the owner likes it. The long version for the opening is not built |

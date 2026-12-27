@@ -17,6 +17,10 @@ Only what the owner decided or wrote is here. Story ideas he has not agreed to a
 - The last region is [the past](regions/7-the-past.md), and after it the Nadir. (27 December 2026)
 - **Guardian statues and Dog Valhalla:** when a dog interacts with a guardian statue, they travel to **Dog Valhalla**, where great warrior dogs and wolves gather. One leader warrior wolf—based on the owner's pomsky **Vladimir** (still to be modeled)—bestows their combined power there. Vladimir is also the narrator throughout the game, revealed only at the end. (27 December 2026)
 
+Concept art for a guardian statue, given by the owner as a reference:
+
+<img src="concept/guardian-statue.png" alt="A weathered, cracked stone corgi sitting with its head raised, with small growths of lichen" width="420">
+
 ## From the owner's draft
 
 - Everything familiar has a magical counterpart: the house is a castle, the garage a kingdom of living machines, the shed a wizard's workshop, the vacuum cleaner an ancient mechanical abomination, the tennis ball an artifact of immense and inexplicable power.
