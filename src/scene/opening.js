@@ -296,8 +296,8 @@ export class Opening {
     /* the core: the same rim, bending and disc as before, gathering again inside the dying blast, then turned and squeezed by rupture.js */
     const born = soft(BACK, CUES.malfunction, t), R = q.radius, full = R / CORE.radius;
     set('star', C[0], mix(get('star').y, cy, soft(BACK - 0.05, BACK + 0.35, t)), C[1], R);
-    set('starB', q.phase * 0.22, 0.80 * full, (1.7 + 0.5 * q.pulse) * soft(BACK + 0.25, CUES.malfunction, t) * (t >= CUES.rupture ? mix(1, 0.45, soft(CUES.rupture, CUES.rupture + 0.8, t)) : 1) * (1 - soft(CUES.wave - 0.1, CUES.wave, t)), 0.55 * full);
-    F[slot.starC].set(mix(0.6, 1.0, born), mix(0.8, 0.66, born), mix(1.0, 0.24, born), 0.085 * born); set('disk', 0.25, 0.94, 0.2, 1); set('soil', ground(C[0], C[1]) - 0.05, max(-0.24, min(0.24, 0.24 * q.pulse)) * born, PI / 2, 1);
+    set('starB', q.phase * 0.22, 0.80 * full, (0.95 + 0.4 * q.pulse) * soft(BACK + 0.25, CUES.malfunction, t) * (t >= CUES.rupture ? mix(1, 0.45, soft(CUES.rupture, CUES.rupture + 0.8, t)) : 1) * (1 - soft(CUES.wave - 0.1, CUES.wave, t)), 0.55 * full);
+    F[slot.starC].set(mix(0.6, 1.0, born), mix(0.8, 0.66, born), mix(1.0, 0.24, born), 0.006 * born); set('disk', 0.25, 0.94, 0.2, 1); set('soil', ground(C[0], C[1]) - 0.05, max(-0.24, min(0.24, 0.24 * q.pulse)) * born, PI / 2, 1);
     set('riftCore', born, q.phase, q.pulse, q.elapsed);
     const P = this.cast.dogs[PRANA], D = P.legs.slice(0, 2).reduce((m, l) => min(m, hypot(l.p[0] - C[0], l.p[1] - C[1])), 9), front = 0.97 * D * q.wave, to = [P.x - C[0], P.z - C[1]], far = hypot(...to) || 1;
     if (b >= 1.7 || q.waveOn) { set('shockC', ...core, 0); if (q.waveOn) set('shock', max(0.01, front), 0.11, 0.075 * gain, 0.9 * gain); else set('shock', 0, 0.1, 0, 0); }
@@ -316,8 +316,8 @@ export class Opening {
       let deep = 0; const uv = line.map((w) => { deep += max(0.3, -p.set(...w).applyMatrix4(view).z) / line.length; p.set(...w).project(this.cam); return [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; }); if (line.some((w) => p.set(...w).applyMatrix4(view).z > -0.3)) return; /* behind the eye */
       const at = TEARS[i], flare = exp(-max(0, t - at) / 0.35) + (i === 2 ? 2.2 * exp(-(((t - CUES.snap) / 0.07) ** 2)) : 0) + ringAt(t, 3) * 0.6;
       set('faultA' + i, uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('faultB' + i, uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('faultC' + i, uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
-      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), (0.35 * left + 0.65 * min(1.4, open) + 1.3 * flare) * q.gain);
-      set('faultE' + i, [0.026, -0.030, 0.022][i], [0.085, -0.075, 0.12][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
+      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), (0.22 * left + 0.40 * min(1.4, open) + 0.8 * flare) * q.gain);
+      set('faultE' + i, [0.044, -0.050, 0.036][i], [0.13, -0.11, 0.17][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
     });
   }
   /* the morning after, put there under black: the sun low and warm, no crater, nothing left in the air */

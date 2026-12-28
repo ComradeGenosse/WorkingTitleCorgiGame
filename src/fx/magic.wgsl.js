@@ -106,7 +106,7 @@ export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture
   let dim = vec2<f32>(textureDimensions(t)); let uv = px.xy / dim; let nd = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0); let ray = normalize(F.fwd.xyz + F.right.xyz * nd.x + F.up.xyz * nd.y); let eye = F.cam.xyz; let ri = normalize(F.right.xyz); let up = normalize(F.up.xyz); let z0 = mg_far(f, td, uv) / dot(ray, F.fwd.xyz); var at = uv; var col = vec3<f32>(0.0); var done = false; var add = vec3<f32>(0.0);
   // where space has given way: the two sides of each tear are not the same place any more. One side is a little larger and slid along the crack, the other smaller and slid back, so that whatever crosses it is broken in two.
   // For a moment one side shows another yard. The edge itself is thin, ragged and hot; side cracks run off it. Nothing in front of the tear is touched
-  var seam = vec3<f32>(0.0); var other = 0.0;
+  var seam = vec3<f32>(0.0); var other = 0.0; var gape = 0.0;
   if (F.riftCore.x > 0.0) {
     let asp = vec2<f32>(dim.x / dim.y, 1.0); let p = uv * asp; let fine = 1.0 / dim.y; var moved = vec2<f32>(0.0); let free = 1.0 - max(mg_dog(f, tn, uv), 0.0);
     for (var i = 0; i < 3; i++) { var A: vec4<f32>; var B: vec4<f32>; var C: vec4<f32>; var D: vec4<f32>; var E: vec4<f32>;
@@ -118,18 +118,20 @@ export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture
       if (best > 0.34) { continue; }
       let nm = vec2<f32>(-tg.y, tg.x); let seed = f32(i) * 17.0;
       let jag = (noise2(vec2<f32>(u * 26.0 + seed, 3.0)) - 0.5) * 0.030 + (noise2(vec2<f32>(u * 90.0 + seed, 9.0)) - 0.5) * 0.010 + (noise2(vec2<f32>(u * 260.0, seed)) - 0.5) * 0.0035;
-      let sd = side * best + jag; let ends = smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u); let wide = 0.115 * (0.45 + 1.1 * noise2(vec2<f32>(u * 4.3 + seed, 1.0))) * ends;
+      let sd = side * best + jag; let ends = smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u); let wide = 0.14 * (0.45 + 1.1 * noise2(vec2<f32>(u * 4.3 + seed, 1.0))) * ends;
       let behind = smoothstep(-0.55, -0.15, z0 - D.y) * free; if (behind <= 0.0) { continue; }
       let s_ = select(-1.0, 1.0, sd >= 0.0); let rim = wide * select(0.62, 1.0, sd >= 0.0);
       if (abs(sd) < rim && D.x > 0.0) { /* a shard: hard at the crack and at its own far edge */ let mid = on / asp; let slide = (tg * E.x * s_ + nm * E.x * 0.45 * s_) * D.x * ends; moved += (slide / asp) - (uv - mid) * (E.y * s_ * D.x) * ends; if (sd > 0.0) { other = max(other, E.z); if (E.z > 0.0) { moved -= (uv - mid) * 0.34 * E.z; } } }
+      /* the crack itself is an opening onto nothing, wider the farther the two sides have come apart; the light is only its two lips */
+      let lip = (0.0022 + 0.0140 * D.x * (0.25 + 1.5 * noise2(vec2<f32>(u * 17.0 + seed, 5.0)))) * ends * step(0.02, D.x); gape = max(gape, (1.0 - smoothstep(lip - fine, lip + fine, abs(sd))) * behind * step(0.0005, lip));
       let lit = D.w * ends * behind; if (lit > 0.0) {
-        let flick = 0.75 + 0.25 * noise2(vec2<f32>(u * 40.0 - F.cam.w * 9.0, seed)); let d0 = abs(sd);
-        seam += (vec3<f32>(7.5, 6.4, 4.2) * exp(-pow(d0 / (fine * (0.9 + 1.6 * min(1.0, D.w))), 2.0)) + vec3<f32>(1.3, 0.72, 0.14) * exp(-d0 / 0.0065) * 0.55) * lit * flick;
-        if (D.x > 0.05) { seam += vec3<f32>(1.4, 0.95, 0.35) * exp(-pow((abs(sd) - rim) / (fine * 1.1), 2.0)) * lit * 0.55 * D.x; }
+        let flick = 0.75 + 0.25 * noise2(vec2<f32>(u * 40.0 - F.cam.w * 9.0, seed)); let d0 = abs(abs(sd) - lip);
+        seam += (vec3<f32>(2.8, 2.3, 1.4) * exp(-pow(d0 / (fine * (0.6 + 0.5 * min(1.0, D.w))), 2.0)) + vec3<f32>(1.0, 0.52, 0.08) * exp(-d0 / 0.0042) * 0.22) * lit * flick * select(0.55, 1.0, sd >= 0.0);
+        if (D.x > 0.05) { seam += vec3<f32>(0.9, 0.62, 0.22) * exp(-pow((abs(sd) - rim) / (fine * 0.9), 2.0)) * lit * 0.22 * D.x; }
         for (var k = 0; k < 5; k++) { /* side cracks, growing out from it, each splitting the picture a little on its own */ let h = h4(u32(i * 31 + k * 7 + 3)); let ub = 0.14 + 0.17 * f32(k) + 0.08 * h.x; let seg = min(4, i32(ub * 5.0)); let t_ = ub * 5.0 - f32(seg); let e = q[seg + 1] - q[seg]; let root = q[seg] + e * t_; let et = normalize(e); let en = vec2<f32>(-et.y, et.x) * select(-1.0, 1.0, h.y > 0.5);
           let dir = normalize(en + et * (h.z - 0.5) * 2.2); let len = (0.035 + 0.085 * h.w) * D.z; if (len <= 0.0) { continue; } let along_ = clamp(dot(p - root, dir), 0.0, len); let away = p - root - dir * along_; let perp = vec2<f32>(-dir.y, dir.x);
           let off = dot(away, perp) + (noise2(vec2<f32>(along_ * 120.0 + f32(k) * 5.0, seed)) - 0.5) * 0.008 * smoothstep(0.0, 0.02, along_); let over = max(0.0, abs(dot(p - root, dir) - along_)); let d1 = length(vec2<f32>(off, over)); let thin = 1.0 - along_ / max(len, 1e-4);
-          seam += (vec3<f32>(4.2, 3.5, 2.2) * exp(-pow(d1 / (fine * (0.6 + 1.0 * thin)), 2.0)) + vec3<f32>(0.7, 0.38, 0.08) * exp(-d1 / 0.0035) * 0.4) * lit * (0.25 + 0.75 * thin);
+          seam += (vec3<f32>(1.5, 1.2, 0.7) * exp(-pow(d1 / (fine * (0.5 + 0.6 * thin)), 2.0)) + vec3<f32>(0.7, 0.38, 0.08) * exp(-d1 / 0.0030) * 0.12) * lit * (0.2 + 0.6 * thin);
           if (abs(off) < 0.016 && over < 0.003 && D.x > 0.0) { moved += perp / asp * select(-1.0, 1.0, off >= 0.0) * 0.0065 * D.x * thin; } } }
     }
     at = clamp(uv + moved, F.res.zw * 0.5, vec2<f32>(1.0) - F.res.zw * 0.5);
@@ -151,9 +153,10 @@ export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture
       else { bent = textureSampleLevel(t, ts, at, 0.0).rgb; }
       done = true; let plain = textureSampleLevel(t, ts, at, 0.0).rgb; col = mix(mix(plain, bent * (1.0 - F.starB.w * near), (1.0 - dog) * F.starB.y * w) * edge + plain * (1.0 - edge) * F.spare1.y, plain, before); let on = edge * (1.0 - before) * smoothstep(2.45, 2.0, r);
       // light that has gone around it once and more: a thin bright line along the edge
-      let toward = dot(cross(F.disk.xyz, o) * F.disk.w, -ray); let beam = pow(1.0 + 0.42 * toward, 3.0); var live = 0.72 + 0.56 * noise2(vec2<f32>(atan2(g.x, g.y) * 2.6 + F.cam.w * 1.7, F.cam.w * 0.9)); var thin = 0.016 + 0.75 * fine; if (F.riftCore.x > 0.01) { /* bright arcs that ride round the rim, so that one sees it stop and run backwards */ let an2 = atan2(g.x, g.y) - F.riftCore.y; let arc = pow(0.5 + 0.5 * cos(an2), 14.0) + 0.75 * pow(0.5 + 0.5 * cos(an2 - 2.25), 30.0) + 0.55 * pow(0.5 + 0.5 * cos(an2 + 1.9), 50.0); live = mix(live, 0.34 + 0.30 * noise2(vec2<f32>(cos(an2), sin(an2)) * 3.1) + 2.6 * arc, F.riftCore.x); thin += 0.055 * arc * F.riftCore.x; } add = add * mix(edge, 1.0, before) + F.starC.rgb * F.starB.z * beam * live * on * (exp(-max(u - 1.0, 0.0) / thin) + 0.075 * exp(-max(u - 1.0, 0.0) / 0.17)); } }
+      let toward = dot(cross(F.disk.xyz, o) * F.disk.w, -ray); let beam = pow(1.0 + 0.42 * toward, 3.0); var live = 0.72 + 0.56 * noise2(vec2<f32>(atan2(g.x, g.y) * 2.6 + F.cam.w * 1.7, F.cam.w * 0.9)); var thin = 0.016 + 0.75 * fine; if (F.riftCore.x > 0.01) { /* bright arcs that ride round the rim, so that one sees it stop and run backwards */ let an2 = atan2(g.x, g.y) - F.riftCore.y; let arc = pow(0.5 + 0.5 * cos(an2), 14.0) + 0.75 * pow(0.5 + 0.5 * cos(an2 - 2.25), 30.0) + 0.55 * pow(0.5 + 0.5 * cos(an2 + 1.9), 50.0); live = mix(live, 0.20 + 0.36 * noise2(vec2<f32>(cos(an2), sin(an2)) * 3.1) + 2.1 * arc, F.riftCore.x); thin += 0.028 * arc * F.riftCore.x; } add = add * mix(edge, 1.0, before) + F.starC.rgb * F.starB.z * beam * live * on * (exp(-max(u - 1.0, 0.0) / thin) + 0.075 * exp(-max(u - 1.0, 0.0) / 0.17)); } }
   if (!done) { col = vec3<f32>(textureSampleLevel(t, ts, at + shift, 0.0).r, textureSampleLevel(t, ts, at, 0.0).g, textureSampleLevel(t, ts, at - shift, 0.0).b); }
-  if (other > 0.0) { /* that other yard: the same place by daylight, cooler and larger than life */ let day = pow(col * 5.5, vec3<f32>(0.85)) * vec3<f32>(1.12, 1.0, 0.86) + vec3<f32>(0.020, 0.034, 0.062); col = mix(col, day, other * (0.75 + 0.25 * noise2(vec2<f32>(F.cam.w * 23.0, uv.y * 7.0)))); }
+  if (other > 0.0) { /* that other yard: the same place by daylight, cooler and larger than life */ let day = pow(col * 2.3, vec3<f32>(0.92)) * vec3<f32>(1.14, 1.0, 0.84) + vec3<f32>(0.006, 0.012, 0.028); col = mix(col, day, other * (0.75 + 0.25 * noise2(vec2<f32>(F.cam.w * 23.0, uv.y * 7.0)))); }
+  col = mix(col, vec3<f32>(0.0015, 0.0008, 0.004), gape);
   col = col + add + seam;
   // where the wave meets floor and walls, it lights them up; and the flash itself
   if (F.shock.w > 0.0) { let x = (distance(eye + ray * z0, F.shockC.xyz) - F.shock.x) / (F.shock.y * 1.3); col += (col * 0.9 + F.glow.rgb * 0.03) * F.shock.w * exp(-x * x); }
