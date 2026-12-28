@@ -61,15 +61,15 @@ export class Rifts {
       });
       /* for the half second that both are there: the small flower and the huge one traced in the same light */
       if (q.twin) { const k = q.merge, at = [TWIN[0] + (FLOWER[0] - TWIN[0]) * k, TWIN[1] + (FLOWER[1] - TWIN[1]) * k], on = gain * soft(CUES.twin, CUES.twin + 0.06, t) * (1 - soft(CUES.snap, 57.15, t));
-        const trace = (lines, core, glow, e) => { for (const l of lines) for (let i = 0; i + 1 < l.length; i++) this.seg(l[i], l[i + 1], core, glow, [8 * e, 7.2 * e, 5.4 * e], [1.6 * e, 1.0 * e, 0.3 * e]); };
-        if (on > 0.01) { trace(outline(this.land, at, TWIN_G, TWIN_WIDE * max(0.02, 1 - k)), 0.7, 3.2, on); trace(outline(this.land, FLOWER, grow(t, 'flower')), 0.6, 4, 0.45 * on); } }
+        const trace = (lines, core, glow, e, near) => { /* a little toward the camera, or the thing itself hides them */ const out = (p) => { const d = YARD_CAM.pos.map((c, j) => c - p[j]), l = hypot(...d); return p.map((x, j) => x + (d[j] / l) * near); }; for (const l of lines) for (let i = 0; i + 1 < l.length; i++) this.seg(out(l[i]), out(l[i + 1]), core, glow, [8 * e, 7.2 * e, 5.4 * e], [1.6 * e, 1.0 * e, 0.3 * e]); };
+        if (on > 0.01) { trace(outline(this.land, at, TWIN_G, TWIN_WIDE * max(0.02, 1 - k)), 0.7, 3.2, on, 0.025); trace(outline(this.land, FLOWER, grow(t, 'flower')), 0.6, 4, 0.45 * on, 0.07); } }
       /* grit that hangs near it and is drawn in and pushed out */
       if (t >= CUES.malfunction - 0.1 && t < CUES.stretch) for (let i = 0; i < 26; i++) { const a = i * 2.399, r = 0.36 + 0.34 * ((i * 7) % 13) / 13 - 0.10 * q.pulse, h = -0.22 + 0.50 * ((i * 5) % 11) / 11, p = [C[0] + cos(a) * r, C[1] + h, C[2] + sin(a) * r]; this.seg(p, p, 0.9, 2.6, [2.2, 1.6, 0.8], [0.5, 0.24, 0.04]); }
       if (q.spark > 0) { const f = q.spark * (0.85 + 0.15 * sin(t * 31)) * (0.5 + 0.5 * gain); this.seg(C, C, 2.6, 16, [60 * f, 46 * f, 24 * f], [9 * f, 4.4 * f, 0.7 * f]); }
     }
     if (q.shot === 'tools' || q.shot === 'mower') this.floor(t, q);
     /* dew catches the low sun: a point of light on each drop, each twinkling in its own time */
-    if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.45) this.seg(p, p, 0.6, 1.2 + 3.5 * e * e, [3.2 * e, 3.0 * e, 2.5 * e], [0.35 * e, 0.3 * e, 0.18 * e]); });
+    if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 0.8, 1.6 + 4.5 * e * e, [5 * e, 4.6 * e, 3.6 * e], [0.5 * e, 0.42 * e, 0.24 * e]); });
     this.S.attr.needsUpdate = true; this.mesh.visible = this.n > 0;
   }
   /* inside the garage: along the floor, up to the things */
