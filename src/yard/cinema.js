@@ -50,7 +50,7 @@ function drive(k, land, g) {
 function stones(k, land, gs) {
   STONES.forEach(([x, z, r0], n) => { const g = gs ? gs[n] : 0, R = rng(90 + n), r = r0 * mix(1, 4, g), s = mix(0.4, 1.35, g), y = land.height(x, z) + mix(-0.04, 0.05 * mix(1, 5, g), soft(0, 0.12, g)), sides = 8;
     /* broken faces, the same ones at every size */
-    const rings = [[0.82, -0.40], [1.0, 0.0], [0.90, 0.30], [0.58, 0.52]].map(([w, h], j) => Array.from({ length: sides }, (_, i) => { const a = (i + 0.5 * (j % 2) + 0.5 * (R() - 0.5)) * TAU / sides, d = r * w * (0.78 + 0.42 * R()); return [x + cos(a) * d, y + r * s * (h + 0.16 * (R() - 0.5)), z + sin(a) * d]; })), top = [x + r * 0.1, y + r * s * 0.66, z - r * 0.08], col = COL.stone.map((c) => c * 0.42);
+    const rings = [[0.82, -0.40], [1.0, 0.0], [0.90, 0.30], [0.58, 0.52]].map(([w, h], j) => Array.from({ length: sides }, (_, i) => { const a = (i + 0.5 * (j % 2) + 0.5 * (R() - 0.5)) * TAU / sides, d = r * w * (0.78 + 0.42 * R()); return [x + cos(a) * d, y + r * s * (h + 0.16 * (R() - 0.5)), z + sin(a) * d]; })), top = [x + r * 0.1, y + r * s * 0.66, z - r * 0.08], col = COL.stone.map((c) => c * 0.85);
     for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; for (let q = 0; q + 1 < rings.length; q++) k.flat([rings[q][j], rings[q][i], rings[q + 1][i], rings[q + 1][j]], 'stone', col); k.flat([rings[3][j], rings[3][i], top], 'stone', col); } });
 }
 

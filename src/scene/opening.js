@@ -184,10 +184,10 @@ const LOOK = keys([
   [57.80, { pos: [1.35, 0.78, 0.20], at: [6.9, 1.05, -6.0], fov: 47, far: 7.5 }],
 ]);
 const BACK_TO = keys([
-  [CUES.returnDog, { pos: [-2.15, 1.12, 4.05], at: [1.25, 1.02, -1.8], fov: 50, far: 5.5 }],
-  [CUES.collapse, { pos: [-1.72, 0.82, 3.35], at: [0.98, 0.82, -0.7], fov: 47 }],
-  [CUES.wave, { pos: [-1.20, 0.62, 2.80], at: [0.55, 0.58, 0.35], fov: 45, far: 3.4 }],
-  [CUES.face, { pos: [-1.55, 1.10, 3.45], at: [1.05, 0.92, -1.3], fov: 52, far: 5 }],
+  [CUES.returnDog, { pos: [-2.15, 1.30, 4.30], at: [1.05, 0.62, -1.4], fov: 52, far: 5.5 }],
+  [CUES.collapse, { pos: [-1.74, 0.98, 3.50], at: [0.80, 0.50, -0.4], fov: 48 }],
+  [CUES.wave, { pos: [-1.22, 0.76, 2.90], at: [0.48, 0.34, 0.45], fov: 46, far: 3.4 }],
+  [CUES.face, { pos: [-1.55, 1.20, 3.55], at: [0.95, 0.66, -1.0], fov: 53, far: 5 }],
 ]);
 /* the morning, measured from where she lies */
 const MORNING = keys([
@@ -316,7 +316,7 @@ export class Opening {
       let deep = 0; const uv = line.map((w) => { deep += max(0.3, -p.set(...w).applyMatrix4(view).z) / line.length; p.set(...w).project(this.cam); return [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; }); if (line.some((w) => p.set(...w).applyMatrix4(view).z > -0.3)) return; /* behind the eye */
       const at = TEARS[i], flare = exp(-max(0, t - at) / 0.35) + (i === 2 ? 2.2 * exp(-(((t - CUES.snap) / 0.07) ** 2)) : 0) + ringAt(t, 3) * 0.6;
       set('faultA' + i, uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('faultB' + i, uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('faultC' + i, uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
-      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), (0.22 * left + 0.40 * min(1.4, open) + 0.8 * flare) * q.gain);
+      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), ((0.22 * left + 0.40 * min(1.4, open)) * (1 - 0.6 * soft(CUES.rupture, CUES.tools, t)) /* once the gold has run out of them they are nearly dark */ + 0.8 * flare) * q.gain);
       set('faultE' + i, [0.044, -0.050, 0.036][i], [0.13, -0.11, 0.17][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
     });
   }
