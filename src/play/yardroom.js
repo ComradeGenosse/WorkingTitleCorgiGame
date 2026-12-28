@@ -1,6 +1,6 @@
 // The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
 // Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
-import { X, Z, OX, OZ, LIFT, line, SHRUB, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
+import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
 export const EDGE = { x0: -13.7, x1: 7.0, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
@@ -9,8 +9,18 @@ const BASE = line(0) + LIFT; // the garage floor, from which the house is measur
 function solids(land) {
   const out = [], box = (x0, x1, y0, y1, z0, z1, more) => out.push({ x0, x1, y0, y1, z0, z1, kind: 'yard', ...more }), house = (x0, x1, y0, y1, z0, z1, more) => box(X(x0), X(x1), BASE + y0, BASE + y1, Z(z0), Z(z1), more), on = (hx, hz) => land.height(X(hx), Z(hz));
   const round = (hx, hz, r, h, more) => { const x = X(hx), z = Z(hz), y = on(hx, hz); box(x - r, x + r, y - 0.5, y + h, z - r, z + r, { r, x, z, ...more }); };
-  /* the walls: garage, stone gable, the part that is set back. The garage doors are closed */
-  house(-1.72, 4.65, -1, 9, -11, 0); house(-6.6, -1.72, -1, 9, -11, -0.85); house(-10.7, -6.6, -1, 9, -11, -2.2);
+  /* the walls: garage, stone gable, the part that is set back. Doors slide up with the panels */
+  house(-1.85,-1.71,-1,9,-7,0);
+  house(4.52,4.65,-1,9,-7,0);
+  house(-1.71,4.52,-1,9,-7,-6.43);
+  house(-1.71,4.52,3.31,9,-6.43,0);
+  for(const [a,b] of [[-1.71,-1.22],[1.22,1.672],[4.112,4.52]]) house(a,b,-1,9,-.18,0);
+  for(const x of BAYS){
+    house(x-1.22,x+1.22,2.13,9,-.2,0);
+    house(x-1.22,x+1.22,0,2.13,-.2,-.1,{door:true});
+  }
+  for(const [x,z,w,d,h] of CONTENTS) house(x-w/2,x+w/2,-.1,h,z-d/2,z+d/2);
+  house(-6.6, -1.72, -1, 9, -11, -0.85); house(-10.7, -6.6, -1, 9, -11, -2.2);
   /* porch: slab, steps, posts, rails (src/yard/build.js, house) */
   const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1));
   for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36);
@@ -27,7 +37,7 @@ function solids(land) {
   BOXES.slice(1).forEach(([x, z, , h], i) => { /* the gaps between them are too narrow for her */ const [u, v, , g] = BOXES[i], y = on(x, z); box(X(min(u, x)), X(max(u, x)), y - 0.5, y + min(g, h) - 0.02, Z(min(v, z)) - 0.1, Z(max(v, z)) + 0.1); });
   { const y = on(MAIL.x, MAIL.z); box(X(MAIL.x) - 0.05, X(MAIL.x) + 0.05, y - 0.5, y + 1.2, Z(MAIL.z) - 0.05, Z(MAIL.z) + 0.05, { thin: true }); }
   /* the edge itself, for whoever arrives with a dash. The camera does not see it */
-  const E = EDGE, far = 4; for (const [a, b, c, d] of [[E.x0 - far, E.x0, E.z0 - far, E.z1 + far], [E.x1, E.x1 + far, E.z0 - far, E.z1 + far], [E.x0 - far, E.x1 + far, E.z1, E.z1 + far], [E.x0 - far, E.x1 + far, E.z0 - far, E.z0]]) box(X(a), X(b), -20, 60, Z(c), Z(d), { ghost: true, thin: true });
+  const E = EDGE, far = 4; for (const [a, b, c, d] of [[E.x0 - far, E.x0, E.z0 - far, E.z1 + far], [E.x1, E.x1 + far, E.z0 - far, E.z1 + far], [E.x0 - far, E.x1 + far, E.z1, E.z1 + far], [E.x0 - far,-1.71,E.z0-far,E.z0],[4.52,E.x1+far,E.z0-far,E.z0]]) box(X(a), X(b), -20, 60, Z(c), Z(d), { ghost: true, thin: true });
   return out;
 }
 
@@ -36,11 +46,12 @@ export class YardRoom {
     this.ground = land; this.solids = this.boxes = solids(land); this.solids.forEach((b, i) => { b.i = i; }); this.walls = this.solids.filter((b) => !b.ghost); this.earth = { earth: true, x0: -1e6, x1: 1e6, y0: -1e6, y1: 0, z0: -1e6, z1: 1e6 };
     this.robots = []; this.bones = []; this.movers = []; this.sides = []; this.events = []; this.deep = -50; this.stepUp = 0.20; /* the porch steps are walked up */ this.lacks = { airDash: false, spring: false, charge: false }; this.start = [0.2, land.height(0.2, 0.9), 0.9, PI]; this.t = 0;
   }
+  doors(t) { for(const b of this.solids) if(b.door) b.y0=BASE+Math.min(2.12,2.55*t); }
   reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */
-  land(x, z) { return this.ground.height(x, z); }
+  land(x, z) { return x>=X(-1.71) && x<=X(4.52) && z<Z(0) ? BASE+.003 : this.ground.height(x, z); }
   /* near the edge the way out gets heavier and heavier, along it nothing changes. way: where the stick points, in the world */
-  edge(p, way) { const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
+  edge(p, way) { const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= x>-1.71 && x<4.52 ? 1 : out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
   over(b, x, z) { return b.r ? hypot(x - b.x, z - b.z) < b.r : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }
   /* the highest thing at (x, z) that is not above y; the ground is always there */
   floor(x, z, y) { let h = this.land(x, z); for (const b of this.walls) if (b.y1 <= y && b.y1 > h && this.over(b, x, z)) h = b.y1; return h; }

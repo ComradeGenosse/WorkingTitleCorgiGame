@@ -1,12 +1,12 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 and the music that follows the player are built and in `main`; pass 3 is on opening-draft for playtesting: [pass-3-brief.md](pass-3-brief.md).** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+The owner's design of 27 December 2026, and the plan for building it. **Pass 4 is on opening-draft for playtesting. The staged opening below supersedes pass 3’s free order.**
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
 - No HUD, health, map, objectives or tutorial screens. A line of text only when a control is new or something can be used; it goes away once it has been done.
 - Nobody can fail or die, nothing is counted on the screen. No bark.
-- **The star only comes once every activity has been done** (his decision, 27 December 2026; it replaces "nothing is compulsory"). Whatever has not been used yet has a small sparkling swirl around it, which goes away once she has done the thing.
+- **The star only comes once every activity has been done** (his decision, 27 December 2026; it replaces "nothing is compulsory"). Only the current invitation sparkles. Walk and look come first. A boop wakes each dog when it is their turn.
 - Koba and Nara are dogs with their own ideas, not characters waiting to explain something.
 - The dogs, their gaits, their tunes, the impact, the black hole and the last close-up stay as they are.
 - "Play" in the menu starts here. All other places stay in the menu for testing.
@@ -15,18 +15,18 @@ An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 
 
 | # | What happens | Who has control | Sound | Already there | New |
 |---:|---|---|---|---|---|
-| 1 | **Waking up.** Prana lies in the grass, butterflies over the lawn. Nara comes, sniffs her, bows and trots off. Prana gets up while the camera drifts behind her | nobody, then the player, without a cut | birds, first notes of Nara's cello | lying, sniffing, the bow, butterflies (in the meadow) | getting up into the player's hands; the camera's glide |
-| 2 | **Following Nara.** She waits, looks back, runs on. Butterflies fly up | player | her tune, light | walking dogs with goals | Nara leads and waits |
-| 3 | **Racing Koba.** He tears round the lawn and looks over his shoulder: dash | player | his clarinet joins in | dash, his gallop | Koba lets himself be raced |
-| 4 | **Over the stones.** Nara hops along the landscaping stones: jump | player | | jump | stones in the bed |
-| 5 | **Under the bushes.** A gap in the hedge, Koba's tail sticks out: crouch | player | leaves | crouch | the gap |
-| 6 | **The squeaky spiked bone.** Koba shakes it and drops it at her feet: nip. It squeaks, squashes, tumbles and at last falls over with great drama; it never breaks | player | squeak, thump | hit pause, puffs, camera bump | the toy, the nip |
-| 7 | **Noses.** Boop Nara: she melts. Boop Koba: he bows | player | one small, friendly sound | | the boop and their answers |
+| 1 | **Waking up.** Prana lies in the grass, butterflies over the lawn. A butterfly lands on her nose and flutters away. Koba and Nara sleep. Prana gets up while the camera drifts behind her | nobody, then the player, without a cut | birds, wing flutter | lying, sniffing, the bow, butterflies (in the meadow) | getting up into the player's hands; the camera's glide |
+| 2 | **First steps.** Walk, then look around | player | birds | movement and camera | staged hints |
+| 3 | **Under the bushes.** Crawl through while both dogs sleep | player | leaves | crouch | the gap |
+| 4 | **Following Nara.** Boop her awake. She melts, waits, looks back and runs on | player | her cello | boop | leading |
+| 5 | **Over the stones.** Nara hops along the row | player | paw taps | jump | landscaping stones |
+| 6 | **Racing Koba.** Boop him awake. He bows and takes off. Dash beside him | player | his clarinet | dash | race |
+| 7 | **The squeaky spiked bone.** Koba shakes it and drops it. Nip for a squeak, squash and tumble. It never breaks | player | squeak, thump | hit pause | the toy |
 | 8 | **The garage.** Boop the door, it rolls up slowly. Mower, leaf blower, shop vacuum, hose, power tools. All of it perfectly ordinary | player | motor, chain | the film's garage: moving doors, mower, shelves, both cars | moving it into the game |
 | 9 | **Golden specks** rise out of the grass. Nara snaps at them as if they were butterflies | player | tunes go on | the motes of the cutscene | rising from the grass |
 | 10 | **Something is wrong.** The birds stop. Shadows turn. Leaves and blades of grass lift off. The tunes go slightly sour. Koba stands and stares at the sky | player | tunes bend | the turning shadows | floating grass, sour tunes |
 | 11 | **Impact.** The cutscene from the falling star to the dogs flat in the grass | nobody | the soundtrack | all of it | the way in |
-| 12 | **The dark yard.** Smoke, embers, the glowing hole. Koba and Nara creep closer, stop, creep on. One has to walk there oneself | player | only wind and embers | the night, crater, smoke, the creeping | playing at night |
+| 12 | **The dark yard.** Smoke, embers, the glowing hole. Koba and Nara creep closer, stop, creep on. One has to walk there oneself | player | wind, embers and the looping score | the night, crater, smoke, the creeping | playing at night |
 | 13 | **Three noses.** They line up beside her. **Investigate** | player | | the three of them at the edge | they join her wherever she comes from |
 | 14 | **The last boop.** The same friendly sound, bent out of shape. The pull, Koba and Nara are gone, BLAM, her face, black | nobody | the soundtrack | all of it | the bent boop, the way in |
 
@@ -38,7 +38,7 @@ The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same ma
 
 **Proposal**, all of it.
 
-- **When it starts.** Decided: only after all of the activities. *Proposal:* the golden specks begin when two are left, the birds stop with the last one, and the star comes about 40 seconds later. It waits for her while she is in the garage, under the hedge or in the air.
+- **When it starts.** Decided: only after all of the activities. *Proposal:* the golden specks begin when two are left, the birds stop with the last one, and the star comes about 40 seconds later. The garage stage ends when she is back on the lawn.
 - **Into the cutscene:** the first picture is the sky. During that cut all three dogs are put where the scene needs them, so it does not matter where she was.
 - **Into the last scene:** she takes the last half step to her place by herself, then the camera cuts.
 - **The cutscene is used in two pieces:** 12 to 23.6 s (star to creeping back) and 38 s to the end. What lies between them is now played, and so are the first 12 seconds. The whole film of 52.6 seconds stays in the menu, untouched.
@@ -80,23 +80,26 @@ Built as `src/play/yardroom.js` (the place) and `src/play/walk.js` (Prana, her f
 
 How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `shadows`, `scene`, `night`, `touch`, `over`) and the list `things`. In pass 2 there were five of them, three only as plain spots: boop Nara, boop Koba, jump up on the stone bowl, dash on the drive, crouch beside the steps. X could nip at nothing. Prana's model cannot lie down (only Nara's can), so she sleeps flat on her belly with her hind legs behind her, made from the belly slide. `?at=free`, `star`, `night` or `last` in the address starts at a later part. `test/day.mjs` plays all of it.
 
-**Pass 3: friends and play.** Built on opening-draft, awaiting the owner's playthrough.
+**Pass 3: friends and play.** Built and reviewed.
 - [x] Follow Nara for 1.65 m while she leads. She waits, checks back and bows.
 - [x] Dash alongside Koba in his direction. There is no finish line.
 - [x] Land jumps on two distinct landscaping stones. Nara leads along the row.
-- [x] Crawl all the way through the hedge, either way. Koba rounds the bushes and waits on the porch side.
+- [x] Crawl all the way through the hedge, either way. In pass 4 Koba stays asleep until after the stones.
 - [x] Nip the spiked rubber bone Koba shakes and drops. One hit counts. Every third hit gives the big tumble, crossed eyes and a flop, then it recovers.
-- [x] Boop Nara and Koba separately. All seven count in any order.
+- [x] Boop Nara and Koba separately. Pass 4 now stages these interactions.
 - [x] Nearby controls, swirls and short procedural sounds.
 
-See src/scene/friends.js for the games and src/yard/spiker.js for the toy. test/day.mjs uses starting positions for individual activities and exercises the ending twice per frame rate. Browser, sound, controls and performance still need the owner's check.
+See src/scene/friends.js for the games and src/yard/spiker.js for the toy. test/day.mjs uses starting positions for individual activities and exercises the ending twice per frame rate.
 
-**Pass 4: the garage.** *Does it look like theirs, and does it run?*
-- [ ] rooms, doors, mower, shelves and cars from the film project, lighter, without badges and plates
-- [ ] new: shop vacuum, garden hose, leaf blower and power tools as things of their own
-- [ ] the mower in the Lawnfather's colours and proportions
-- [ ] the door rolls up after a boop; walls and things inside to bump into; light in there
-- [ ] speed measured on the owner's computer, door open and closed
+**Pass 4: the garage and staged play.** Awaiting owner playtesting.
+
+1. A butterfly settles on Prana’s nose. Walk, then look around, then crawl through the hedge.
+2. Boop Nara awake, follow her and land on two different stones.
+3. Boop Koba awake, dash with him and nip the squeaky bone. Further hits are optional.
+4. Boop either garage door. Both roll up together. Step inside, explore, then return to the lawn. The star sequence waits for her return.
+5. After impact the soundtrack continues, looping the quiet approach while Prana is under player control. The last boop hands it back to the ending.
+
+The garage in src/yard/garage.js uses the film survey dimensions and simpler shapes for both black cars, the upright black and lime mower, racks, steps, freezer and tools. The hose and shop vacuum are new. The garage stays closed in the standalone film. Use ?place=game&at=garage for a shortcut. Tests cover both doors at 30, 60 and 144 fps with individual starting positions. Still to check on the owner's machine: visuals, audio loop, controls and 1440p Ultra frame times with doors open and closed.
 
 **Pass 5: something is wrong.** *Does one notice it a little too late?*
 - [ ] butterflies in the yard

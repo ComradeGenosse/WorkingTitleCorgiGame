@@ -10,14 +10,18 @@ class Friends extends Brains {
   /* everything about them happens here except Prana's own part */
   step(dt, cam) {
     dt = min(0.05, max(0.0005, dt)); this.time += dt; if (cam) { const v = this.camWas.distanceTo(cam) / dt; this.camCalm += ((v < 0.9 ? 1 : 0) - this.camCalm) * (1 - Math.exp(-dt * 1.5)); this.camWas.copy(cam); this.cam.copy(cam); }
-    const [lead, ...two] = this.dogs, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); this.apart(dt); lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt); if (d.jumped) { this.herd.dogs[d.i].fresh = true; d.jumped = false; } }
+    const [lead, ...two] = this.dogs, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); this.apart(dt); for(const d of two) if(d.sleeping) [d.x,d.z]=d.sleeping; lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt);
+      if(d.sleeping){
+        const s=this.states[d.i];
+        s.lidL=s.lidR=1; s.jaw=0; s.bob+=.004*sin(this.time*2+d.i);
+      } if (d.jumped) { this.herd.dogs[d.i].fresh = true; d.jumped = false; } }
   }
   /* a role from the day comes before their own ideas */
   wants(d, dt) { return d.role ? d.role(d, dt) : super.wants(d, dt); }
   /* the bow of a dog who wants to play: elbows down, behind up, tail going (as in the cutscene) */
   bows(d, s, dt) { const b = (d.bow = (d.bow || 0) + ((d.bowTo || 0) - (d.bow || 0)) * (1 - Math.exp(-dt * 9))); if (b < 0.004) return; const t = this.time; s.pitch += 0.40 * b; s.bob -= 0.035 * b; s.neckPitch -= 0.34 * b; s.headPitch -= 0.12 * b; for (const k of ['FL', 'FR']) s.feet[k] = [s.feet[k][0], s.feet[k][1], s.feet[k][2] + 0.13 * b, s.feet[k][3]]; s.rear = (s.rear || 0) + 0.10 * b * sin(t * 17); s.jaw = max(s.jaw, 0.16 * b); s.earL += 0.1 * b; s.earR += 0.1 * b; if (s.tailUp !== undefined) s.tailUp += 0.35 * b; }
   /* whoever is run at steps aside */
-  yield_(d, lead, dt) { const dx = d.x - lead.x, dz = d.z - lead.z, l = hypot(dx, dz) || 1e-3; if (l < 0.62) { const k = (0.62 - l) * min(1, 0.3 + lead.v) * 2.6 * dt; d.x += (dx / l) * k; d.z += (dz / l) * k; } }
+  yield_(d, lead, dt) { if(d.sleeping) return; const dx = d.x - lead.x, dz = d.z - lead.z, l = hypot(dx, dz) || 1e-3; if (l < 0.62) { const k = (0.62 - l) * min(1, 0.3 + lead.v) * 2.6 * dt; d.x += (dx / l) * k; d.z += (dz / l) * k; } }
 }
 
 export class Walk extends Play {

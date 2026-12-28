@@ -150,6 +150,7 @@ export class Opening {
   hold() { const w = this.game.world; this.keep = { sh: Array.from({ length: 9 }, (_, k) => get('sh' + k).clone()), sun: w.stage.sun.clone(), col: get('sunCol').clone(), wind: w.wind, windDir: w.windDir }; }
   /* one piece of the scene inside the game, from a to b. at: where the three dogs begin; done: what happens afterwards. Light, crater and sound stay as they are at b */
   piece(a, b, at, done) {
+    if(this.track?.src.loop) this.hush();
     const g = this.game, w = g.world, back = a > T.land ? 1 : 0; this.part = { b, done }; this.play = false; this.on = true; this.paused = false; g.ui.root.classList.add('quiet'); document.body.classList.add('no-mouse'); this.t = a - back; this.shot = this.mirrored = -1; this.cut = true; this.cast = new Cast(g, this); g.brains = g.eye.brains = g.movie.brains = this.cast; at.forEach((m, i) => this.cast.put(i, m)); this.puffed = 0; this.cam.updateMatrixWorld(true);
     this.silent = true; for (let i = 0; i < back * 60; i++) { this.t += 1 / 60; this.cast.step(1 / 60, this.cam.position); } this.silent = false; this.t = a; /* they have settled before anybody looks */ w.cut = true;
   }
@@ -206,6 +207,19 @@ export class Opening {
   /* the paws in the grass come from what the dogs do; everything else is one piece of sound, made by scripts/sound/opening.py. a, b: from when to when time has just passed */
   noise(a, b) { const S = this.sound; if (!S.ok || b > 8.6) return; for (let i = 0; i < 3; i++) { const d = this.cast.runners[i], v = d.k?.speed || 0; if (v > 1.5 && Math.floor(a * 6.2 + i * 0.3) !== Math.floor(b * 6.2 + i * 0.3)) S.air(700 + 200 * Math.random(), 240, 0.05, 0.030, 0.8, 'lowpass'); } }
   /* keeps the sound where the picture is: a small lead or lag is made up for by running a hair faster or slower, a jump starts it anew */
+  // Preserve the running playhead at impact. Only the quiet approach loops.
+  linger(clock){
+    if(!this.track){
+      const before=this.t;
+      this.t=clock;
+      this.music();
+      this.t=before;
+    }
+    const k=this.track;
+    if(!k) return;
+    k.src.loopStart=30.2; k.src.loopEnd=T.lean-.35;
+    k.src.loop=true; k.src.playbackRate.value=1;
+  }
   music() {
     const S = this.sound, c = S?.ctx, t = this.t; if (!c || !SCORE.buffer) return; if (this.paused || t >= T.cut) { if (t >= T.cut) this.hush(); return; } if (!S.ok) return; const now = c.currentTime, k = this.track; if (k) { k.at += (now - k.now) * k.rate; k.now = now; const off = t - k.at; if (abs(off) < 0.30) { const rate = abs(off) < 0.012 ? 1 : 1 + clamp(off * 0.6, -0.03, 0.03); if (rate !== k.rate) k.src.playbackRate.value = k.rate = rate; return; } this.hush(); }
     const src = c.createBufferSource(), g = c.createGain(), late = 0.02; src.buffer = SCORE.buffer; g.gain.setValueAtTime(0, now + late); g.gain.linearRampToValueAtTime(0.9, now + late + (t < 0.1 ? 0.002 : 0.03)); src.connect(g).connect(c.destination); src.start(now + late, max(0, t + late)); this.track = { src, g, at: t, now, rate: 1 };

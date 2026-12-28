@@ -50,7 +50,7 @@ class Puffs {
   clear() { this.list = []; this.put(); }
 }
 export class Yard {
-  constructor(play = false) { this.play = play; this.land = new YardLand(); this.land.height0 = (x, z) => ground(x, z); this.lawn = LAWN; this.things = [...THINGS]; this.hole = false; }
+  constructor(play = false) { this.play = play; this.land = new YardLand(play); this.land.height0 = (x, z) => ground(x, z); this.lawn = LAWN; this.things = [...THINGS]; this.hole = false; }
   trees(land) { return trees(land); }
   /* world: what every shader is given (see world.js) */
   build(world) {

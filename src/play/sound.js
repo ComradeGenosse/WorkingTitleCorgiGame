@@ -79,6 +79,13 @@ export class Sound {
       smash: () => { this.air(2600, 160, 0.55, 0.50, 0.7, 'lowpass'); this.tone(110, 34, 0.32, 0.40); for (let i = 0; i < 7; i++) this.air(900 + 1800 * Math.random(), 500, 0.05, 0.10, 3, 'bandpass', 0.06 + 0.07 * i + 0.04 * Math.random()); }, bonk: () => { this.tone(170, 58, 0.16, 0.30); this.air(700, 200, 0.09, 0.18, 0.8, 'lowpass'); }, stomp: () => { this.tone(300, 780, 0.12, 0.13, 'triangle'); this.tone(1250, 420, 0.22, 0.05, 'square', 0.03); }, fling: () => { this.tone(180, 60, 0.2, 0.3); this.tone(1400, 300, 0.5, 0.05, 'square'); }, ouch: () => { this.tone(520, 250, 0.16, 0.12, 'triangle'); this.tone(150, 60, 0.12, 0.2); },
       slam: () => { this.tone(78, 36, 0.20, 0.34 * v); this.air(600, 130, 0.13, 0.20 * v, 0.7, 'lowpass'); }, fall: () => this.tone(620, 120, 0.42, 0.10, 'triangle'), crush: () => { this.tone(120, 40, 0.2, 0.4); this.air(1500, 200, 0.12, 0.2, 0.7, 'lowpass'); }, back: () => { this.tone(330, 494, 0.10, 0.07, 'triangle'); this.tone(494, 659, 0.12, 0.06, 'triangle', 0.08); }, bone: () => [659, 784, 988, 1319].forEach((f, i) => this.tone(f, f, 0.34, 0.09, 'triangle', i * 0.075)), nofit: () => this.tone(190, 170, 0.14, 0.12, 'triangle'), head: () => this.tone(210, 120, 0.06, 0.10), nip: () => { this.air(2600, 900, 0.045, 0.12, 2.2); this.tone(420 * r, 180, 0.05, 0.07, 'triangle', 0.03); }, sniff: () => { this.air(1500, 2600, 0.07, 0.05, 2); this.air(1500, 2600, 0.07, 0.04, 2, 'bandpass', 0.12); },
       boop: () => { const f = [659, 523, 392][v] || 659; this.tone(f * 0.72, f * 1.26, 0.13, 0.13); this.tone(f * 2, f * 2, 0.30, 0.03, 'sine', 0.09); }, /* the same friendly sound, gone wrong */ wrongboop: () => { this.tone(475, 830, 0.13, 0.13); this.tone(830, 61, 1.5, 0.22, 'sine', 0.12); this.tone(842, 58, 1.5, 0.12, 'triangle', 0.12); this.tone(1318, 90, 1.2, 0.05, 'sine', 0.16); this.air(3000, 90, 1.4, 0.14, 0.7, 'lowpass', 0.1); },
+      motor: () => {
+        this.tone(89,103,3.65,.085,'triangle');
+        this.air(240,470,3.5,.075,1);
+        for(let i=0;i<35;i++) this.air(1610*r,540,.053,.052+i%4*.009,2,'bandpass',i*.10);
+      },
+      latch: () => {this.tone(145,53,.17,.19);this.air(1300,420,.13,.13);},
+      flutter: () => {for(let i=0;i<5;i++) this.air(3200,1550,.052,.034,2,'bandpass',i*.055);},
       patter: () => { for(const t of [0,.073,.21]) this.air(1050,360,.056,.055,1,'bandpass',t); },
       race: () => this.air(380,2150,.22,.14,1.2),
       stone: () => { this.tone(430*r,195,.09,.09,'triangle'); this.air(3100,740,.07,.08); },

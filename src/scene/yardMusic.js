@@ -52,10 +52,10 @@ export class YardMusic {
     const now = c.currentTime;
     if (!this.group) this.start(now + .04, 0);
     const distance = i => Math.hypot(dogs[i].x - pos[0], dogs[i].z - pos[2]);
-    this.met ||= things.some(q => q.id === 'koba' && q.used) || (t >= 7.5 && distance(1) < 1.6);
+    this.met ||= things.some(q => q.id === 'koba' && q.used);
     const progress = things.filter(q => q.used).length / things.length;
     const near = i => .58 + .22 * progress + .2 * Math.max(0, 1 - distance(i) / 6);
-    const levels = [.78 + .17 * progress, t >= 3 ? near(2) : 0, this.met ? near(1) : 0, progress];
+    const levels = [.78 + .17 * progress, things.some(q=>q.id==='nara' && q.used) ? near(2) : 0, this.met ? near(1) : 0, progress];
     // On return visits leave whole phrases to another dog. The rests move
     // every 40 bars, so the same four-bar conversation needn't repeat.
     const elapsed = Math.max(0, now - this.group.at) / beat;

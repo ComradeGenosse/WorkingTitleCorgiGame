@@ -43,7 +43,7 @@ export function ground(x, z, hole = false) {
   const hx = x + OX, hz = z + OZ; let y = line(hz); let far = 9; for (const r of [...PAVED, ...SOLID]) far = min(far, hypot(max(r[0] - hx, 0, hx - r[1]), max(r[2] - hz, 0, hz - r[3]))); y += ss(0.4, 1.6, far) * (0.05 * (noise(x * 0.9 + 5, z * 0.9 + 9) - 0.5) + 0.018 * (noise(x * 3.1, z * 3.1) - 0.5)); if (hole) y += bowl(hypot(x - CRATER.x, z - CRATER.z)); return y;
 }
 export class YardLand extends Land {
-  constructor() { super(ground); this.flat = this.H.slice(); this.hole = 0; this.seen = this.H.slice(); this.map.image.data = this.seen; } // seen: what the graphics card draws; under the crater's own earth it lies a little lower
+  constructor(play=false) { super(play ? (x,z)=>x>X(-2) && x<X(4.8) && z<Z(0) && z>Z(-7) ? line(0) : ground(x,z) : ground); this.flat = this.H.slice(); this.hole = 0; this.seen = this.H.slice(); this.map.image.data = this.seen; } // seen: what the graphics card draws; under the crater's own earth it lies a little lower
   height(x, z) { const hx = x + OX, hz = z + OZ; if (this.hole) { /* paws stand on what one sees: the crater's earth, or the lawn where that is higher */ const dx = x - CRATER.x, dz = z - CRATER.z, r = hypot(dx, dz); if (r < PIT) { const k = +this.hole, g = ground(x, z); return max(super.height(x, z) - 0.11 * k * (1 - ss(0.95, 1.30, r)), g - 0.04 + (pit(atan2(dz, dx), r, g) - g + 0.04) * k); } } return super.height(x, z) + (PAVED.some((r) => inside(hx, hz, r)) || (hz > CURB[0] && hz < CURB[3]) ? LIFT : 0); }
   bare(x, z) { return super.height(x, z); }
   /* k: how far the crater has opened, 0 … 1 */
@@ -70,3 +70,13 @@ export function trees(land) {
 export const SHRUB = { ...HEDGE, z0: 2.12, z1: 3.14 };
 export const GAP = { x: X(-3.8), back: Z(SHRUB.z0), front: Z(SHRUB.z1), half: .55, roof: .865 };
 export const STONES = [-3.65,-2.35,-1.05].map((x,i)=>({x,z:-2.48+.09*(i%2),r:.51,h:.29+.045*(i%2)}));
+
+export const BAYS=[0,2.892];
+// Centre, width, depth and height in house metres.
+export const CONTENTS=[
+  [.02,-3.10,1.84,4.54,1.39],[2.76,-2.97,2.02,4.98,1.44],
+  [-1.40,-.86,.46,.75,1.56],[-1.42,-1.96,.38,.89,1.43,'rack'],
+  [-1.4,-4.61,.42,.74,1.69,'rack'],[4.29,-4.3,.4,1.92,1.49,'rack'],
+  [2.35,-6.05,.92,.76,.92],[-1.3,-5.92,.82,.94,.57],
+  [4.08,-2.15,.46,.48,.62],[4.37,-1.42,.26,1.05,1.25],[4.36,-2.73,.24,.72,1.25]
+];
