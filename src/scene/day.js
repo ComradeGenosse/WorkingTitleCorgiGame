@@ -58,7 +58,7 @@ export class Day {
     const S = this.yard.sparks, { friends, lead } = this.walk; for (const q of this.things) if (q.who) { const d = friends.dogs[q.who]; q.c[0] = d.x - sin(d.yaw) * 0.04; q.c[1] = d.y; q.c[2] = d.z - cos(d.yaw) * 0.04; }
     if (!S?.swirl || !(dt > 0)) return; const day = this.phase !== 'night' && this.phase !== 'touch'; S.shine = day ? 1 : 0.16;
     if (day && this.t > ALL - 0.5) for (const q of this.things) if (!q.used) for (let n = S.due(q.id, 105, dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 1.15);
-    if (this.phase === 'dust' || this.phase === 'shadows') { const k = this.phase === 'dust' ? soft(0, DUST, this.since) : 1; for (let n = S.due('speck', 130 * k, dt); n > 0; n--) { const a = S.rnd() * 6.283, r = 7 * Math.sqrt(S.rnd()); S.speck(lead.x + r * cos(a), lead.z + r * sin(a), 0.25 + 0.5 * k); } }
+    if (this.phase === 'dust' || this.phase === 'shadows') { const k = this.phase === 'dust' ? soft(0, DUST, this.since) : 1; for (let n = S.due('speck', 190 * k, dt); n > 0; n--) { const a = S.rnd() * 6.283, r = 7 * Math.sqrt(S.rnd()); S.speck(lead.x + r * cos(a), lead.z + r * sin(a), 0.25 + 0.5 * k); } }
     if (this.phase === 'night') { this.hole[1] = -0.30; for (let n = S.due('hole', 90, dt); n > 0; n--) S.swirl(this.hole, 0.62, 1.0); }
     if (day) S.step(dt, [HOLE[0], 0, HOLE[1]], 0);
   }

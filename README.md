@@ -4,7 +4,7 @@ That is what the owner calls it until it has a name. Its first prototype, the me
 
 Three places so far:
 
-- **The game** (Play), so far its first minutes: you are Prana in the yard of the house on an ordinary day and can run, jump, dash and crouch about while Koba and Nara stroll around. How it goes on: `design/playable-opening.md`.
+- **The game** (Play), so far its opening: Prana wakes up in the yard of the house on an ordinary day; golden swirls show what there is to do; then the star comes. How it goes on: `design/playable-opening.md`.
 - **The block room**, for trying out how it feels: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
 - **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
 - **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Menu, Place, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; **Enter** plays the first rough version of the opening (also Menu, Play the opening).
@@ -15,10 +15,10 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 
 ## Play
 
-- **Windows:** double-click `Play the Game.cmd` in the main folder. *Never run on Windows so far.*
+- **Windows:** double-click `Play the Game.cmd` in the main folder. The owner plays it this way.
 - **Anywhere, with Node.js 20 or newer:** `npm start` in this folder. Nothing has to be installed for that; the finished game is in `play/`.
 - It needs an up-to-date Chrome or Edge with WebGPU and a strong graphics card. Opening `play/index.html` with a double-click does not work, because browsers do not let such a page load its data.
-- It starts in the block room. Menu (M), Place, leads to the meadow. `?place=meadow` in the address does the same.
+- It starts with the game. Menu (M), Place, leads to the block room, the meadow and the yard. `?place=meadow` in the address does the same.
 
 ### The block room
 
@@ -26,8 +26,10 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 |---|---|---|
 | run, look | left stick, right stick | W A S D or arrows, mouse |
 | jump, hold for the full height | A | Space |
-| Zoomies (Prana), Charge (Koba) | RT, RB or X | Shift |
-| crouch; slide while running (Prana) | LT, LB or B | C |
+| Zoomies (Prana), Charge (Koba) | RT or RB | Shift |
+| crouch; slide while running (Prana) | LT or LB | C |
+| nip | X | left click |
+| boop with the nose | B | F |
 | Spring Tail (Koba) | hold LT, then A | hold C, then Space |
 | change the dog, also in the air | Y | E |
 | the original great version with one dog | cross up | G |

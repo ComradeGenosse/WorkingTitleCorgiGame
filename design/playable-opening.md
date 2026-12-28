@@ -1,6 +1,6 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and waits for his verdict; the rest is not built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 is built and waits for his verdict; the rest is not built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
@@ -69,14 +69,16 @@ Each pass can be played and is shown to the owner before the next one starts.
 Built as `src/play/yardroom.js` (the place) and `src/play/walk.js` (Prana, her friends, the hints). The hints simply follow each other until each has its activity.
 
 **Pass 2: the whole way through, rough.** *Does the arc work?*
-- [ ] `src/scene/day.js` (new): the phases, what has been tried, when the star comes
-- [ ] waking up, and handing over control without a cut
-- [ ] `src/scene/opening.js`: play a piece from a to b and give control back; the dogs' places during the cut; the last half step
-- [ ] night after the impact while one plays; Koba and Nara come out and line up beside her
-- [ ] the sparkling swirl around what can be used, gone once it has been used
-- [ ] the prompt: one line at the bottom, with the button of whatever one plays with
-- [ ] `src/play/pad.js`: nip and boop; the boop on the star
-- [ ] `scripts/sound/opening.py`: the two pieces as separate recordings
+- [x] `src/scene/day.js` (new): the phases, what has been tried, when the star comes
+- [x] waking up, and handing over control without a cut
+- [x] `src/scene/opening.js`: play a piece from a to b and give control back; the dogs' places during the cut; the last half step
+- [x] night after the impact while one plays; Koba and Nara come out and line up beside her
+- [x] the sparkling swirl around what can be used, gone once it has been used
+- [x] the prompt: one line at the bottom, with the button of whatever one plays with
+- [x] `src/play/pad.js`: nip and boop; the boop on the star
+- [x] `scripts/sound/opening.py`: not needed: the game plays the one recording from the right second. New instead: `scripts/sound/air.py`, a loop for the day and one for the night
+
+How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `shadows`, `scene`, `night`, `touch`, `over`) and the list `things`. Until pass 3 there are five of them, three only as plain spots: boop Nara, boop Koba, jump up on the stone bowl, dash on the drive, crouch beside the steps. X nips, but there is nothing to nip yet. Prana's model cannot lie down (only Nara's can), so she sleeps flat on her belly with her hind legs behind her, made from the belly slide. `?at=free`, `star`, `night` or `last` in the address starts at a later part. `test/day.mjs` plays all of it.
 
 **Pass 3: friends and play.** *Are they dogs?*
 - [ ] `src/scene/friends.js` (new): Nara leads, waits, chases specks; Koba races, shakes the toy, hides; they get out of her way
