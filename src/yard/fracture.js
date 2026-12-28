@@ -45,7 +45,7 @@ export function fracture(g, origin) {
 /* how far a corner is moved by the two cuts. k: how far apart each is now (rupture.js fault and scar), w: the corner's weights, x y z: its place on the house before */
 export function apart(out, k, weights, x, y) {
   out[0] = out[1] = out[2] = 0; const low = min(1, max(0, (y - 0.25) / 1.1)), foot = low * low * (3 - 2 * low); /* at the ground nothing shifts: what one walks against stays where it is */
-  for (let c = 0; c < CUTS.length; c++) { const w = (weights[c] || 0) * k[c] * foot; if (!w) continue; const f = FRAMES[c], s = w > 0 ? 1 : -1, a = w * s, jag = 1 + 0.34 * sin(x * 4.3 + c) * sin(y * 5.7 + 2 * c) + 0.18 * sin((x + y) * 11);
+  for (let c = 0; c < CUTS.length; c++) { const w = (weights[c] || 0) * k[c] * foot; if (!w) continue; const f = FRAMES[c], s = w > 0 ? 1 : -1, a = w * s, jag = 1 + 0.24 * sin(x * 2.1 + c) * sin(y * 2.7 + 2 * c) + 0.05 * sin((x + y) * 11);
     out[0] += jag * (w * (f.n[0] * 0.34 + f.t[0] * 0.40) + (s > 0 ? a * 0.13 * (x - f.mid[0]) : 0)); out[1] += jag * (w * (f.n[1] * 0.34 + f.t[1] * 0.40) + (s > 0 ? a * 0.13 * (y - f.mid[1]) : 0)); out[2] += jag * (s > 0 ? -a * 0.72 : a * 0.34); }
   return out;
 }
