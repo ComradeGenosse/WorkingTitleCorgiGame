@@ -1,3 +1,4 @@
+import { YardMusic } from './yardMusic.js';
 // The ordinary day, from waking up to the black: what there is to do in the yard, when the star comes, and who has control. Rough version of all of it (design/playable-opening.md, pass 2).
 // The cutscene itself is src/scene/opening.js; here it is played in two pieces, and its light, smoke and sound also go on while Prana is played.
 import * as THREE from 'three/webgpu'; import { T, PLACES, HOLE } from './opening.js'; import { X, Z, POT } from '../yard/plan.js'; import { NAMES } from '../play/pad.js';
@@ -16,13 +17,13 @@ export class Day {
       { id: 'dash', c: L(1.5, 6.5), wide: 0.5, near: 2.4, key: 'rush', what: 'dash', done: (P, d) => P.mode === 'dash' && d < 2.4 },
       { id: 'crouch', c: L(-6.35, 1.75), wide: 0.4, near: 1.5, key: 'crouch', what: 'crouch', done: (P, d) => P.low && d < 1.2 },
     ];
-    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.dawn(new URLSearchParams(globalThis.location?.search || '').get('at'));
+    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); this.dawn(new URLSearchParams(globalThis.location?.search || '').get('at'));
   }
-  stop() { this.scene?.hush(); this.air.stop(); if (this.scene) this.scene.on = false; }
+  stop() { this.scene?.hush(); this.score.stop(); this.air.stop(); if (this.scene) this.scene.on = false; }
   get yard() { return this.walk.world.yard; }
   /* everything from the beginning. at: 'free', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
-    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = [...yard.things]; this.air.to('day', 1.5);
+    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = [...yard.things]; this.score.stop(); this.air.to('day', 1.5);
     body.place(BED[0], room.land(BED[0], BED[1]), BED[1], BED[2]); walk.settle(PI); lead.extra = { nod: 0.1, happy: 0, wag: 0, turn: 0.12 }; lead.sploot = 1; lead.headUp = 0; lead.k.low = lead.k.slide = 1; lead.asleep = 1;
     const [, k, n] = friends.dogs; for (const [d, x, z, yaw] of [[k, 2.9, -2.6, -2.2], [n, 2.6, -0.9, -1.2]]) { place(d, x, z, yaw); d.role = null; d.bowTo = d.bow = 0; friends.set(d, 'stand', 3); } k.role = (d) => { /* he watches from over there until she is up */ if (this.phase !== 'wake') d.role = null; d.vWant = 0; d.yawWant = d.yaw; return { ...friends.toward(d, ...n.headAt()), wag: 0.4, happy: 0.3, tailUp: 0.7 }; }; n.role = (d, dt) => this.visit(d, dt);
     if (at) { this.t = ALL; lead.extra = null; lead.asleep = 0; lead.sploot = 0; lead.k.low = lead.k.slide = 0; n.role = k.role = null; this.phase = 'play'; this.told = 2; if (at !== 'free') { for (const q of this.things) q.used = true; } if (at === 'night' || at === 'last') { this.night(); if (at === 'last') { const p = [HOLE[0], HOLE[1] - 1.5]; body.place(p[0], room.land(...p), p[1], 0); walk.settle(0); } } }
@@ -45,10 +46,11 @@ export class Day {
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
     const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; this.live(dt);
+    if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if (this.phase === 'wake') { const t = this.t; lead.asleep = 1 - soft(3.4, 3.9, t); lead.headUp = soft(3.5, 4.4, t); lead.sploot = 1 - soft(UP - 0.2, UP + 0.5, t); if (lead.extra) { const up = t > UP + 0.3; lead.extra = up ? null : { wag: t > 4.2 ? 0.7 : 0, happy: t > 5 ? 0.5 : 0, ...(t > 3.6 ? walk.friends.toward(lead, ...walk.friends.dogs[NARA].headAt()) : { nod: 0.1, turn: 0.12 }) }; } if (t > ALL) { this.phase = 'play'; walk.view.first = false; } }
-    if (this.phase === 'play' && this.told >= 2 && this.things.every((q) => q.used)) { this.phase = 'dust'; this.since = 0; this.dirty = !!scene; this.air.to(null, 6); this.gazes(); }
+    if (this.phase === 'play' && this.told >= 2 && this.things.every((q) => q.used)) { this.phase = 'dust'; this.since = 0; this.dirty = !!scene; this.score.finish(); this.air.to(null, 6); this.gazes(); }
     if (this.phase === 'dust') { this.since += dt; if (this.since > DUST && scene) { this.phase = 'shadows'; this.clock = T.shadows; } }
-    if (this.phase === 'shadows') { this.clock += dt; scene.still(this.clock, dt); scene.music(); if (this.clock >= T.star - 0.02) { this.star(); return; } }
+    if (this.phase === 'shadows') { this.clock += dt; scene.still(this.clock, dt); if (this.clock >= 10.35) scene.music(); if (this.clock >= T.star - 0.02) { this.star(); return; } }
     if (this.phase === 'night' || this.phase === 'touch') { this.since += dt; /* the clock of the scene goes to and fro where nothing happens in it */ const u = (this.since / 7) % 2; this.clock = 30.2 + 7 * (u < 1 ? u : 2 - u); scene?.still(this.clock, dt); }
     if (this.phase === 'touch') { this.wait -= dt; if (this.wait <= 0) { this.last(); return; } }
     this.use(dt, P, I); this.say(dt, P);
@@ -113,6 +115,6 @@ function place(d, x, z, yaw) { Object.assign(d, { x, z, yaw, yawWant: yaw, v: 0,
 /* what one hears of the place itself: birds and a breeze, or wind and embers. Two loops, made by scripts/sound/air.py */
 class Air {
   constructor(sound) { this.sound = sound; this.on = null; this.want = null; this.buf = {}; if (typeof document === 'undefined') return; for (const k of ['day', 'night']) (async () => { try { const a = await (await fetch(`${globalThis.GAME_BASE || './'}data/${k}.ogg`)).arrayBuffer(); this.buf[k] = await new OfflineAudioContext(2, 48000, 48000).decodeAudioData(a); if (this.want === k) this.to(k, 1.5); } catch (e) { console.warn('no sound of the place', e); } })(); }
-  to(k, s) { this.want = k; const c = this.sound?.ctx; if (!c) return; if (this.on) { const { g, src } = this.on; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, s / 3); src.stop(c.currentTime + s * 1.7); this.on = null; } if (!k || !this.buf[k]) return; const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.buf[k]; src.loop = true; src.loopStart = 0.5; src.loopEnd = src.buffer.duration - 0.5; g.gain.value = 0; g.gain.setTargetAtTime(0.8, c.currentTime, s / 3); src.connect(g).connect(c.destination); src.start(0, 0.5); this.on = { src, g }; }
+  to(k, s) { this.want = k; const c = this.sound?.ctx; if (!c) return; if (this.on) { const { g, src } = this.on; g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, s / 3); src.stop(c.currentTime + s * 1.7); this.on = null; } if (!k || !this.buf[k]) return; const src = c.createBufferSource(), g = c.createGain(); src.buffer = this.buf[k]; src.loop = true; src.loopStart = 0.5; src.loopEnd = src.buffer.duration - 0.5; g.gain.value = 0; g.gain.setTargetAtTime(k === 'day' ? .32 : .8, c.currentTime, s / 3); src.connect(g).connect(c.destination); src.start(0, 0.5); this.on = { src, g }; }
   stop() { try { this.on?.src.stop(); } catch { /* already over */ } this.on = null; }
 }
