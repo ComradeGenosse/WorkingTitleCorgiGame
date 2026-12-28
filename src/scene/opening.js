@@ -23,7 +23,7 @@ const FROM = falling(T.land - T.star), turned = (t) => -4.2 * Math.log(max(0, T.
 /* the blast itself runs in slow motion: seconds that pass in it, b seconds after it */
 export const slow = (b) => (b < 0.10 ? b : 0.10 + (b - 0.10) * 0.40);
 /* the two who are thrown leave the slow motion as they go: from 1.5 s after the blow they gather speed again, and the updraught carries them over the roof. Nothing cuts them off */
-export const flung = (b) => { if (b <= 1.5) return slow(b); const x = clamp((b - 1.5) / 0.6); return slow(1.5) + 0.12 * (min(b, 2.1) - 1.5) + 0.48 * (x ** 3 - x ** 4 / 2) + 1.2 * max(0, b - 2.1); };
+export const flung = (b) => { if (b <= 1.5) return slow(b); const x = clamp((b - 1.5) / 0.6); return slow(1.5) + 0.4 * (min(b, 2.1) - 1.5) + 0.48 * (x ** 3 - x ** 4 / 2) + 1.2 * max(0, b - 2.1); };
 const LIFTED = { 1: 4.5, 2: 1.0 }, GONE = 3.2; // Koba's and Nara's lift | seconds after the blow when both are out of the picture
 /* Prana after the blow: one paw after the other on a tentative step toward what is left (hind left, fore left, hind right, fore right), then braced and dragged, and recoiling from each tear */
 const STEPS = { HL: [47.88, 48.10], FL: [48.06, 48.30], HR: [48.28, 48.50], FR: [48.46, 48.70] };
@@ -321,7 +321,7 @@ export class Opening {
       let deep = 0; const uv = line.map((w) => { deep += max(0.3, -p.set(...w).applyMatrix4(view).z) / line.length; p.set(...w).project(this.cam); return [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; }); if (line.some((w) => p.set(...w).applyMatrix4(view).z > -0.3)) return; /* behind the eye */
       const at = TEARS[i], flare = exp(-max(0, t - at) / 0.35) + (i === 2 ? 2.2 * exp(-(((t - CUES.snap) / 0.07) ** 2)) : 0) + ringAt(t, 3) * 0.6;
       set('faultA' + i, uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('faultB' + i, uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('faultC' + i, uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
-      set('faultD' + i, 0.28 * open * calm, deep, 0.18 * soft(at, at + 0.45, t) /* the house itself comes apart now (cinema.js): on the picture only a hint of it, without the branches that read as lightning */, 0.4 * ((0.22 * left + 0.40 * min(1.4, open)) * (1 - 0.6 * soft(CUES.rupture, CUES.tools, t)) /* once the gold has run out of them they are nearly dark */ + 0.8 * flare) * q.gain);
+      set('faultD' + i, 0.28 * open * calm, deep, 0.18 * soft(at, at + 0.45, t) /* the house itself comes apart now (cinema.js): on the picture only a hint of it, without the branches that read as lightning */, 0.12 * ((0.22 * left + 0.40 * min(1.4, open)) * (1 - 0.6 * soft(CUES.rupture, CUES.tools, t)) /* once the gold has run out of them they are nearly dark */ + 0.8 * flare) * q.gain);
       set('faultE' + i, [0.020, -0.022, 0.016][i], [0.05, -0.04, 0.07][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
     });
   }

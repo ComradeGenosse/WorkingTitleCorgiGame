@@ -101,3 +101,9 @@ As built up to the fourth pass; from 16.7 s on the fifth pass has other times, s
 | 40.2 | the big black, then BLAM, in slow motion: Koba and Nara fly | everything at once |
 | 43.2 | Prana looks after both of them, then at us; closer and closer | wind |
 | 47.6 | cut to black. The end | nothing |
+
+## Ending, third pass (28 December 2026), awaiting playtest
+
+- The house really comes apart: three cuts (porch, garage front, floor and roof above), far larger displacement, a pull toward the core before the tear, gold only on the broken edges and a faint trace on the picture.
+- Drill 1.8 s (hard recoil, turns to the camera), vacuum 2.0 s (rolls, rears up, strikes), mower 3.0 s (coughs, waits, bucks off the wall, green eyes). Cues after 59.1 moved; the ending is now 81.5 s and the sound was rebuilt.
+- Morning: boulders, grass, flowers, bushes, floating drive slabs and rocks, gold specks (`src/yard/aftermath.js`); new camera from close on her to the whole yard. Boulders and bushes have collision.
