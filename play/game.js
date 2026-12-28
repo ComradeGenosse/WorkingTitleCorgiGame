@@ -769,7 +769,7 @@ fn fx_colour(lit: vec3<f32>, a: f32, own: vec3<f32>, ember: vec3<f32>, heat: f32
   let dim = vec2<f32>(textureDimensions(t)); let uv = px.xy / dim; let nd = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0); let ray = normalize(F.fwd.xyz + F.right.xyz * nd.x + F.up.xyz * nd.y); let eye = F.cam.xyz; let ri = normalize(F.right.xyz); let up = normalize(F.up.xyz); let z0 = mg_far(f, td, uv) / dot(ray, F.fwd.xyz); var at = uv; var col = vec3<f32>(0.0); var done = false; var add = vec3<f32>(0.0);
   // where space has given way: the two sides of each tear are not the same place any more. One side is a little larger and slid along the crack, the other smaller and slid back, so that whatever crosses it is broken in two.
   // For a moment one side shows another yard. The edge itself is thin, ragged and hot; side cracks run off it. Nothing in front of the tear is touched
-  var seam = vec3<f32>(0.0); var other = 0.0; var gape = 0.0;
+  var seam = vec3<f32>(0.0); var other = 0.0; var gape = 0.0; var torn = vec2<f32>(0.0);
   if (F.riftCore.x > 0.0) {
     let asp = vec2<f32>(dim.x / dim.y, 1.0); let p = uv * asp; let fine = 1.0 / dim.y; var moved = vec2<f32>(0.0); let free = 1.0 - max(mg_dog(f, tn, uv), 0.0);
     for (var i = 0; i < 3; i++) { var A: vec4<f32>; var B: vec4<f32>; var C: vec4<f32>; var D: vec4<f32>; var E: vec4<f32>;
@@ -799,11 +799,12 @@ fn fx_colour(lit: vec3<f32>, a: f32, own: vec3<f32>, ember: vec3<f32>, heat: f32
     }
     at = clamp(uv + moved, F.res.zw * 0.5, vec2<f32>(1.0) - F.res.zw * 0.5);
     if (mg_near(f, tn, at) > 0.5) { at = uv; other = 0.0; }
+    torn = at - uv; /* a slid piece of the world is not a lens: no coloured fringe on it */
   }
   if (F.riftLens.z > 0.0) { let e = smoothstep(0.30, 1.0, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0); at = vec2<f32>(0.5) + (at - vec2<f32>(0.5)) * (1.0 - 0.24 * F.riftLens.z * e * e); if (mg_near(f, tn, at) > 0.5) { at = uv; } }
   // the shock wave: a thin shell of dense air, strongest where one looks along it
   { let c = F.shockC.xyz - eye; let tc = dot(c, ray); let b = ray * tc - c; let l = length(b); let x = (l - F.shock.x) / max(F.shock.y, 1e-4); if (F.shock.z > 0.0 && tc > 0.0 && abs(x) < 5.0) { let see = smoothstep(-0.05, 0.10, z0 - tc); let k = select(exp(-x * x * 1.6), exp(-x * x * 0.35), x < 0.0); let push = F.shock.z * see * (x + 0.35) * k; let o = vec2<f32>(dot(b, ri), dot(b, up)) / max(l, 1e-4); at += vec2<f32>(o.x, -o.y) * push * vec2<f32>(F.lens.x / F.res.x, F.lens.x / F.res.y) / max(tc, 0.2); add += F.starC.rgb * k * see * F.shock.z * 1.4; if (mg_dog(f, tn, uv) > 0.5 || mg_near(f, tn, at) > 0.5) { at = uv; } } }
-  let shift = (at - uv) * 0.10;
+  let shift = (at - uv - torn) * 0.10;
   let R = F.star.w; let oc = F.star.xyz - eye; let tc = dot(oc, ray);
   if (R > 1e-4 && tc > 0.05) { let bv = ray * tc - oc; let q0 = vec2<f32>(dot(bv, ri), dot(bv, up)) / R; let lobe = (0.018 * sin(3.0 * atan2(q0.x, q0.y) - 0.6 * F.riftCore.y) + 0.030 * (noise2(vec2<f32>(atan2(q0.x, q0.y) * 2.3 + F.cam.w * 1.1, F.cam.w * 0.7)) - 0.5)) * min(1.0, F.riftCore.w * 2.0) * step(0.01, F.riftCore.x); /* unsteady, never a shape one can name */ let q = q0 * (1.0 - lobe); let r = length(q); let bv2 = dot(bv, bv); let w = smoothstep(2.45, 1.35, r);
     if (w > 0.0) { // The star covers the departing dog. Walls and blocks in front still hide it. Asked at five places, because between hairs one sees through
