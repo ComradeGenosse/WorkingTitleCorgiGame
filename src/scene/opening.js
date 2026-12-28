@@ -23,7 +23,7 @@ const FROM = falling(T.land - T.star), turned = (t) => -4.2 * Math.log(max(0, T.
 /* the blast itself runs in slow motion: seconds that pass in it, b seconds after it */
 export const slow = (b) => (b < 0.10 ? b : 0.10 + (b - 0.10) * 0.40);
 /* the two who are thrown leave the slow motion as they go: from 1.5 s after the blow they gather speed again, and the updraught carries them over the roof. Nothing cuts them off */
-export const flung = (b) => { if (b <= 1.5) return slow(b); const x = clamp((b - 1.5) / 0.6); return slow(1.5) + 0.4 * (min(b, 2.1) - 1.5) + 0.48 * (x ** 3 - x ** 4 / 2) + 1.2 * max(0, b - 2.1); };
+export const flung = (b) => { if (b <= 1.5) return slow(b); const x = clamp((b - 1.5) / 0.6); return slow(1.5) + 0.12 * (min(b, 2.1) - 1.5) + 0.48 * (x ** 3 - x ** 4 / 2) + 1.2 * max(0, b - 2.1); };
 const LIFTED = { 1: 4.5, 2: 1.0 }, GONE = 3.2; // Koba's and Nara's lift | seconds after the blow when both are out of the picture
 /* Prana after the blow: one paw after the other on a tentative step toward what is left (hind left, fore left, hind right, fore right), then braced and dragged, and recoiling from each tear */
 const STEPS = { HL: [47.88, 48.10], FL: [48.06, 48.30], HR: [48.28, 48.50], FR: [48.46, 48.70] };
@@ -195,8 +195,8 @@ const MORNING = keys([
   [CUES.rise, { pos: [0.34, 0.20, 1.10], at: [-0.02, 0.17, 0.05], fov: 40, stops: 2.8 }],
   [CUES.rise + 1.1, { pos: [0.34, 0.20, 1.35], at: [-0.16, 0.42, -0.10], fov: 50, stops: 4 }],
   [CUES.rise + 2.2, { pos: [0.40, 0.24, 1.65], at: [-0.36, 0.95, -0.42], fov: 58, stops: 5 }],
-  [CUES.end - 1.2, { pos: [1.75, 1.45, 4.10], at: [-0.30, 0.90, -1.80], fov: 60, stops: 9 }],
-  [CUES.end, { pos: [1.60, 1.25, 3.70], at: [-0.25, 0.90, -1.75], fov: 58, stops: 9 }],
+  [CUES.end - 1.2, { pos: [2.30, 1.45, 3.90], at: [-0.30, 0.90, -1.80], fov: 60, stops: 9 }],
+  [CUES.end, { pos: [2.10, 1.25, 3.50], at: [-0.25, 0.90, -1.75], fov: 58, stops: 9 }],
 ]);
 export const lastLook = (land) => { const [mx, mz] = MORNING_AT, y = land.height(mx, mz), v = along(MORNING, CUES.end); return { pos: [mx + v.pos[0], y + v.pos[1], mz + v.pos[2]], at: [mx + v.at[0], y + v.at[1], mz + v.at[2]], fov: v.fov }; };
 /* the shots: from when, and where the camera is u of the way through (0 … 1). fov: angle of view; far: where it is sharp; stops: small numbers blur more */

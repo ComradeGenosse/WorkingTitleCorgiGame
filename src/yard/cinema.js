@@ -139,7 +139,7 @@ export function shaped(form, hx, hy, hz, k, out, s, m) {
 /* the two broken edges of cut c as they stand at t, in the world. side: 1 or -1 */
 export function cutEdge(t, c, side, n = 22) {
   const form = houseForm(t), [a, b] = CUTS[c], o = [X(0), line(0) + LIFT, Z(0)], p = [0, 0, 0], g = [0, 0, 0], out = [];
-  for (let i = 0; i <= n; i++) { const u = 0.04 + 0.92 * i / n, hx = mix(a[0], b[0], u) + 0.07 * sin(i * 5.3 + c), hy = mix(a[1], b[1], u) + 0.07 * sin(i * 3.7 + 2 * c), hz = c === 1 ? 0.05 : hx < -6.6 ? -2.14 : hx < -1.72 ? -0.80 : hy < 3.02 ? 0.05 : -1.04, k = c === 0 && hy < 3.2 ? 1 : c === 1 && hy < 3.02 ? 2 : 0;
+  for (let i = 0; i <= n; i++) { const u = 0.04 + 0.92 * i / n, hx = mix(a[0], b[0], u) + 0.025 * sin(i * 5.3 + c), hy = mix(a[1], b[1], u) + 0.025 * sin(i * 3.7 + 2 * c), hz = c === 1 ? 0.05 : hx < -6.6 ? -2.14 : hx < -1.72 ? -0.80 : hy < 3.02 ? 0.05 : -1.04, k = c === 0 && hy < 3.2 ? 1 : c === 1 && hy < 3.02 ? 2 : 0;
     shaped(form, hx, hy, hz, k, p); const w = [0, 0, 0]; w[c] = side * Math.sin(PI * u) ** 0.55; apart(g, form.split, w, hx, hy); out.push([o[0] + p[0] + g[0], o[1] + p[1] + g[1], o[2] + p[2] + g[2] + 0.04]); }
   return out;
 }

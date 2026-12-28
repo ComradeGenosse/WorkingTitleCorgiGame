@@ -72,7 +72,7 @@ export class Rifts {
     /* gold on the broken edges themselves: it only picks out what has really come apart, and stays, faint, where it did not close */
     if (q.on && t >= CUES.tear && q.shot !== 'tools' && q.shot !== 'mower') for (let c = 0; c < 3; c++) {
       const i = c === 2 ? 1 : c, open = min(1.3, fault(t, i) + 0.6 * scar(t, i)); if (open < 0.03) continue; const e = gain * (q.morning ? 0.16 : 0.30 + 0.45 * min(1, fault(t, i)));
-      for (const side of [1, -1]) { const E = cutEdge(t, c, side); for (let j = 0; j + 1 < E.length; j++) { const f = e * (0.75 + 0.25 * sin(j * 2.1 + t * 7 + c)); this.seg(E[j], E[j + 1], 1.1, 8, [8 * f, 6.4 * f, 3.6 * f], [2.4 * f, 1.2 * f, 0.2 * f]); }
+      for (const side of [1, -1]) { const E = cutEdge(t, c, side); for (let j = 0; j + 1 < E.length; j++) { const f = e * (0.75 + 0.25 * sin(j * 2.1 + t * 7 + c)); this.seg(E[j], E[j + 1], 0.7, 6, [4.5 * f, 3.5 * f, 1.9 * f], [1.8 * f, 0.9 * f, 0.15 * f]); }
         /* specks getting out of it */ for (let n = 0; n < 9; n++) { const u = (t * 0.8 + n * 0.381 + c * 0.17) % 1, a = E[(n * 5 + 3) % E.length], p = [a[0] + 0.25 * u * sin(n * 7), a[1] + 0.45 * u, a[2] + 0.35 * u]; this.seg(p, p, 1.0, 3, [5 * e * (1 - u), 3.8 * e * (1 - u), 1.8 * e * (1 - u)], [e, 0.5 * e, 0.05 * e]); } }
     }
     this.commit();
