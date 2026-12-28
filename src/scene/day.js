@@ -245,7 +245,9 @@ export class Day {
     return { ...friends.toward(d, HOLE[0], 0.05, HOLE[1]), low: wait ? 0.9 : mine < 2 && there ? 0.5 : 0.38, ear: 0.25, brow: 1, pupil: 0.14, wag: 0, tailUp: 0.05, tailCurl: 0.4, quick: 8, happy: 0 };
   }
   /* second piece: the pull, the big black, her face. Then the day begins again, with the menu open */
-  last() { const { walk, scene } = this; this.phase = 'over'; scene?.fade?.(.13); walk.prompt?.say(null); if (!scene) return; scene.piece(T.lean, T.end, PLACES.hole, () => { this.dawn(); walk.again_(); walk.game.ui.menu(true); }); }
+  last() { const { walk, scene } = this; this.phase = 'over'; scene?.fade?.(.13); walk.prompt?.say(null); if (!scene) return; let gone = false; scene.piece(T.lean, T.end, PLACES.hole, () => { if (gone) return; gone = true; this.after(); }); }
+  /* where the opening leads, played or skipped. level: the loader of region 1A, once there is one; she goes there alone, and the day does not dawn again. Without it: back to the morning, with the menu open */
+  after() { const { walk } = this; if (this.level) return this.level({ dogs: [0] }); this.dawn(); walk.again_(); walk.game.ui.menu(true); }
 
   /* one line at a time: first how to walk and look, then whatever is near */
   say(dt, P) {

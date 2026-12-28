@@ -178,8 +178,10 @@ export class Opening {
   }
   /* light, wind, smoke and sparks of the moment t while somebody plays; dt: seconds since the last picture */
   still(t, dt) { const a = this.t; this.play = true; this.t = t; if (t > T.land) this.smoke(min(a, t), t, dt); }
-  leave() { const { done } = this.part; this.part = null; this.on = false; this.unbreak(); this.black.hidden = true; this.game.ui.quiet(false); this.game.world.cut = true; done(); }
-  stop() { if (!this.on) return; const { game } = this; this.on = false; this.hush(); this.sound.stop(); this.black.hidden = true; game.ui.quiet(false); if (!game.world) return; this.undo(); game.replay(); }
+  leave() { const { done, b } = this.part; this.part = null; this.on = false; this.wake(); if (b >= T.end) this.hush(); this.unbreak(); this.black.hidden = true; this.game.ui.quiet(false); this.game.world.cut = true; done(); }
+  /* a piece can be skipped while it is paused: the sound must not stay asleep */
+  wake() { if (!this.paused) return; this.paused = false; this.sound?.ctx?.resume(); }
+  stop() { if (!this.on) return; const { game } = this; this.wake(); this.on = false; this.hush(); this.sound.stop(); this.black.hidden = true; game.ui.quiet(false); if (!game.world) return; this.undo(); game.replay(); }
   /* an ordinary day again */
   undo() { const { game, keep } = this, w = game.world; this.unbreak(); keep.sh.forEach((v, k) => get('sh' + k).copy(v)); w.stage.sun.copy(keep.sun); F[slot.sun].set(keep.sun.x, keep.sun.y, keep.sun.z, F[slot.sun].w); get('sunCol').copy(keep.col); w.herd.disc = false; set('spare0', 0); set('spare1', 0); set('drain0', 0); set('drain1', 0); set('lamp', 0); set('lampB', 0); w.wind = keep.wind; w.windDir = keep.windDir; w.yard.crater(false); w.yard.clods.time(-1); w.yard.puffs.clear(); w.yard.sparks.clear(); w.sky.mirror(); w.magic.clear(); w.magic.write(); w.post.snap.value = 1; w.cut = true; }
   /* the acting is played through from the start, so that every dog is where the script would have brought it */
