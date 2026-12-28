@@ -27,7 +27,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 
 ## Working on it
 
-`README.md` says how to play, build and test, and lists the traps. In short: `npm install` once, `npm start` to play, `npm run build` after a change in `src/`, `npm test` before a commit. `play/`, `src/dog/film/` are generated; never edit them by hand.
+`README.md` says how to play, build and test, and lists the traps. **`docs/agent-notes.md`: how to build, test, look at it on the owner's graphics card, measure and record.** Read it first. In short: `npm install` once, `npm start` to play, `npm run build` after a change in `src/`, `npm test` before a commit. `play/`, `src/dog/film/` are generated; never edit them by hand.
 
 - Source lines are very long. A `//` in the middle of one switches off the rest of it; use `/* … */`.
 
