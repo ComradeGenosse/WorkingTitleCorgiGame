@@ -69,8 +69,10 @@ export class Runner extends Dog {
     return [['off', off * (1 - hang)], ['spring', off * hang], ['top', mid * (1 - 0.8 * run)], ['fly', mid * 0.8 * run + down * 0.25 * run], ['down', down]];
   }
   paws() { // for the skeleton: how far each paw is from where it rests, in her own frame
-    const o = {}; this.legs.forEach((l, n) => { let g = this.under_(l.p[0], l.p[1]) - this.y; if (this.room.paw) /* the tilted body has already brought it part of the way */ g -= -sin(this.tilt[0]) * (l.rest[1] + l.o[2]) * S + sin(this.tilt[1]) * (l.rest[0] + l.o[0]) * S; o[l.k] = l.air ? [...l.o] : [l.o[0], l.o[1] + (l.high || l.up < 0 ? g / S : 0), l.o[2], l.o[3]]; void n; }); return o;
+    const o = {}; this.legs.forEach((l, n) => { let g = this.under_(l.p[0], l.p[1]) - this.y; if (this.room.paw) /* the tilted body has already brought it part of the way */ g -= -sin(this.tilt[0]) * (l.rest[1] + l.o[2]) * S + sin(this.tilt[1]) * (l.rest[0] + l.o[0]) * S; o[l.k] = l.air ? [...l.o] : [l.o[0], l.o[1] + (l.high || l.up < 0 ? g / S : 0), l.o[2], l.o[3]]; void n; }); if (this.room.paw) { const k = 1 - max(this.c.sit[0], this.c.lie[0]); if (k < 0.999) for (const q in o) o[q] = o[q].map((x) => x * k); } return o;
   }
+  /* a short thing done with the head. what: 'boop' the nose goes out and touches, 'nip' a quick snap */
+  gesture(what) { this.doing = { what, t: 0, T: what === 'nip' ? 0.26 : 0.55 }; }
 
   /* back, neck, tail: added to what the dog does anyway (brain.js calls this from act) */
   also(s, dt) {
@@ -90,12 +92,14 @@ export class Runner extends Dog {
     // wind in the face
     k.stream = near(k.stream, clamp((k.speed - 2) / 5) * 0.55 + k.dash * 0.6 + sl * 0.25 + 0.35 * low + 0.35 * k.head, 14, dt); this.want.ear = (this.want.ear || 0); s.squint = max(s.squint, 0.30 * k.dash + 0.15 * k.stream); s.shift *= 1 - fast; s.breath *= 1 - 0.6 * fast;
     if (i === 1) { const st = k.stream * (1 - k.coil); s.tailUp = mix(s.tailUp, 0.30 - 0.5 * A * clamp(P.v[1] / 5, -1, 1), clamp(st + 0.6 * A)); s.tailCurl = mix(s.tailCurl, 0.15 + 0.35 * sin(TAU * ph) * g, clamp(st * 1.1)); if (k.coil > 0.02) { s.tailUp = mix(s.tailUp, 0.75, k.coil); s.tailCurl = mix(s.tailCurl, 1.5, k.coil); } if (P.full && A > 0.2) { const u = clamp(P.v[1] / 6, 0, 1); s.tailUp = mix(s.tailUp, -1, u * A); s.tailCurl = mix(s.tailCurl, -0.9, u * A); } }
+    if (this.doing) { const q = this.doing; q.t += dt; const u = q.t / q.T; if (u >= 1) this.doing = null; else { const b = q.what === 'nip' ? sin(PI * u ** 0.7) : sstep(0, 0.38, u) * (1 - sstep(0.60, 1, u)), n = q.what === 'nip'; s.neckPitch += (n ? 0.62 : 0.50) * b; s.headPitch -= (n ? 0.58 : 0.46) * b; s.pitch += 0.05 * b; s.bob -= 0.010 * b; if (n) { s.jaw = u < 0.55 ? max(s.jaw, 0.34 * sin(PI * min(1, u / 0.55))) : 0; s.squint = max(s.squint, 0.3 * b); } else { s.jaw *= 1 - b; s.tongue *= 1 - b; s.squint = max(s.squint, 0.45 * b); } } }
+    if (this.asleep > 0) s.lidL = s.lidR = max(s.lidL, this.asleep);
     s.feet = this.paws();
   }
   /* wishes for head and face. look: a place to look at when there is nothing else to do; until `meets` she looks there in any case */
   mood(dt, look, tired = 0) {
     const k = this.k, h = this.headAt(), w = (this.want ||= {}), run = k.speed > 0.6 || k.air > 0.2, t = this.t; let turn = clamp(wrap((this.P?.yaw ?? this.yaw) - this.yaw), -0.7, 0.7), nod = run ? 0 : 0.03; if (!run && look && this.still > 0.35 && (frac(t / 7.3 + this.i * 0.4) < 0.72 || t < (this.meets || 0))) { turn = clamp(wrap(atan2(look[0] - h[0], look[2] - h[2]) - this.yaw), -1.15, 1.15); nod = clamp(-atan2(look[1] - h[1], hypot(look[0] - h[0], look[2] - h[2])) * 0.9, -0.5, 0.45); if (abs(wrap(atan2(look[0] - h[0], look[2] - h[2]) - this.yaw)) > 1.9) turn = 0; }
-    this.puffed = clamp((this.puffed || 0) + dt * (k.speed > 2 ? 0.10 : -0.05)); w.turn = turn; w.nod = nod; w.quick = run ? 14 : 8.5; w.happy = clamp(0.30 + 0.70 * this.puffed + 0.60 * k.g + tired); /* running is fun */ w.ear = 0.42 * k.stream * 2 - (run ? 0 : 0.05) - 0.10 * k.air + 0.75 * k.low; w.earOut = 0.10 * k.stream; w.wag = run ? 0.25 : 0.55; w.brow = 0.45; w.squint = 0; w.smile = this.who.smile + 0.12; w.tailUp = 0.6; w.tailCurl = 1.05; w.low = 0; w.neck = 0; this.c.walk[0] = 0; return w;
+    this.puffed = clamp((this.puffed || 0) + dt * (k.speed > 2 ? 0.10 : -0.05)); w.turn = turn; w.nod = nod; w.quick = run ? 14 : 8.5; w.happy = clamp(0.30 + 0.70 * this.puffed + 0.60 * k.g + tired); /* running is fun */ w.ear = 0.42 * k.stream * 2 - (run ? 0 : 0.05) - 0.10 * k.air + 0.75 * k.low; w.earOut = 0.10 * k.stream; w.wag = run ? 0.25 : 0.55; w.brow = 0.45; w.squint = 0; w.smile = this.who.smile + 0.12; w.tailUp = 0.6; w.tailCurl = 1.05; w.low = 0; w.neck = 0; this.c.walk[0] = 0; w.lie = w.sit = w.pupil = 0; if (this.extra) Object.assign(w, this.extra); /* what the story asks of her face and posture */ return w;
   }
   play(P, dt, look) { this.follow(P, dt); this.mood(dt, look); const W = sstep(0.03, 0.62, this.v) * (1 - max(this.k.g, this.k.air, this.k.slide)) * (1 - 0.5 * this.k.low); this.c.walk = [W, 0]; return (this.state = this.act(dt)); }
 }

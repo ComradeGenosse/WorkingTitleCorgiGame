@@ -1,14 +1,14 @@
 // What the hands do: any game controller the browser knows, a Steam Controller spoken to directly, or keyboard and mouse. All of them end up as the same few wishes.
 const { abs, hypot, min, max } = Math;
 const DEAD = 0.16, round = (x, y) => { const l = hypot(x, y); if (l < DEAD) return [0, 0]; const k = min(1, (l - DEAD) / (0.94 - DEAD)) / l; return [x * k, y * k]; };
-export const DOES = ['jump', 'rush', 'crouch', 'swap', 'behind', 'menu', 'home', 'up', 'down', 'left', 'right'];
-/* the usual layout ("standard"): A jump, X or RT or RB rush, B or LT or LB crouch, Y swap */
-const STANDARD = { jump: [0], rush: [2, 7, 5], crouch: [1, 6, 4], swap: [3], behind: [11], menu: [9], home: [8], up: [12], down: [13], left: [14], right: [15] };
-const KEYS = { Space: 'jump', Enter: 'jump', ShiftLeft: 'rush', ShiftRight: 'rush', KeyC: 'crouch', KeyX: 'crouch', KeyE: 'swap', KeyQ: 'behind', KeyT: 'menu', Backspace: 'home', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+export const DOES = ['jump', 'rush', 'crouch', 'swap', 'behind', 'menu', 'home', 'up', 'down', 'left', 'right', 'nip', 'boop'];
+/* the usual layout ("standard"): A jump, RT or RB rush, LT or LB crouch, X nip, B boop, Y swap */
+const STANDARD = { jump: [0], rush: [7, 5], crouch: [6, 4], nip: [2], boop: [1], swap: [3], behind: [11], menu: [9], home: [8], up: [12], down: [13], left: [14], right: [15] };
+const KEYS = { Space: 'jump', Enter: 'jump', ShiftLeft: 'rush', ShiftRight: 'rush', KeyC: 'crouch', KeyX: 'crouch', KeyE: 'swap', KeyF: 'boop', KeyQ: 'behind', KeyT: 'menu', Backspace: 'home', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 /* the Steam Controller of 2026, straight from the USB stick or cable (WebHID; Chrome and Edge). Without Steam it only plays mouse and keyboard; asked to stop that every two seconds, it tells everything. Layout of its messages: SDL, controller_structs.h (zlib licence) */
 const VALVE = 0x28de, MODELS = [0x1304, 0x1302, 0x1303, 0x1305], BIT = { a: 0x1, b: 0x2, x: 0x4, y: 0x8, r3: 0x20, view: 0x40, r4: 0x80, r5: 0x100, r: 0x200, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, menu: 0x4000, l3: 0x8000, l4: 0x20000, l5: 0x40000, l: 0x80000, padR: 0x200000, padRclick: 0x400000, rt: 0x800000, lt: 0x8000000 };
-const STEAM = { jump: BIT.a | BIT.r4, rush: BIT.x | BIT.r | BIT.r5, crouch: BIT.b | BIT.l | BIT.l4, swap: BIT.y | BIT.l5, behind: BIT.r3 | BIT.padRclick, menu: BIT.menu, home: BIT.view, up: BIT.up, down: BIT.down, left: BIT.left, right: BIT.right };
+const STEAM = { jump: BIT.a | BIT.r4, rush: BIT.r | BIT.r5, crouch: BIT.l | BIT.l4, nip: BIT.x, boop: BIT.b, swap: BIT.y | BIT.l5, behind: BIT.r3 | BIT.padRclick, menu: BIT.menu, home: BIT.view, up: BIT.up, down: BIT.down, left: BIT.left, right: BIT.right };
 export class Steam {
   constructor() { this.devices = new Map(); this.at = 0; this.b = 0; this.hits = 0; this.stick = [0, 0]; this.look = [0, 0]; this.swipe = [0, 0]; this.lt = this.rt = 0; this.touch = null; this.count = 0; }
   get on() { return performance.now() - this.at < 1500; }
@@ -30,7 +30,7 @@ export class Pad {
     const on = (t, k, f, o) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); }; let drag = null;
     on(window, 'gamepadconnected', (e) => { if (e.gamepad?.mapping === 'standard') { this.kind = 'pad'; this.news?.('Controller connected'); } else this.news?.('This controller speaks a language of its own. Start the browser from Steam, then it works.'); }); if (this.pads().length) this.kind = 'pad';
     on(window, 'keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input, textarea')) return; const d = KEYS[e.code]; if (d || /^Key[WASD]$/.test(e.code)) { if (!e.repeat && d) this.tapped.add(d); this.keys.add(e.code); this.kind = 'keys'; if (d) e.preventDefault(); } }); on(window, 'keyup', (e) => this.keys.delete(e.code)); on(window, 'blur', () => this.keys.clear());
-    on(canvas, 'pointerdown', (e) => { drag = [e.clientX, e.clientY]; if (e.pointerType === 'mouse' && !document.pointerLockElement) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging works as well */ } }); on(window, 'pointerup', () => { drag = null; });
+    on(canvas, 'pointerdown', (e) => { drag = [e.clientX, e.clientY]; if (e.button === 0 && document.pointerLockElement === canvas) this.tapped.add('nip'); if (e.pointerType === 'mouse' && !document.pointerLockElement) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging works as well */ } }); on(window, 'pointerup', () => { drag = null; });
     on(window, 'pointermove', (e) => { if (document.pointerLockElement === canvas) { this.mouse[0] += e.movementX * 0.0026; this.mouse[1] += e.movementY * 0.0022; this.kind = 'keys'; } else if (drag) { this.mouse[0] += (e.clientX - drag[0]) * 0.005; this.mouse[1] += (e.clientY - drag[1]) * 0.004; drag = [e.clientX, e.clientY]; } });
   }
   stop() { this.off.forEach((f) => f()); this.off = []; this.keys.clear(); if (document.pointerLockElement) document.exitPointerLock(); }
@@ -49,4 +49,4 @@ export class Pad {
 }
 void abs;
 /* the names of the buttons, for the hints */
-export const NAMES = { pad: { jump: 'A', rush: 'RT', crouch: 'LT', swap: 'Y', menu: 'Menu', home: 'View', great: 'D-pad up' }, steam: { jump: 'A', rush: 'R2', crouch: 'L2', swap: 'Y', menu: 'Menu', home: 'View', great: 'D-pad up' }, keys: { jump: 'Space', rush: 'Shift', crouch: 'C', swap: 'E', menu: 'T', home: 'Backspace', great: 'G' } };
+export const NAMES = { pad: { jump: 'A', rush: 'RT', crouch: 'LT', swap: 'Y', nip: 'X', boop: 'B', menu: 'Menu', home: 'View', great: 'D-pad up' }, steam: { jump: 'A', rush: 'R2', crouch: 'L2', swap: 'Y', nip: 'X', boop: 'B', menu: 'Menu', home: 'View', great: 'D-pad up' }, keys: { jump: 'Space', rush: 'Shift', crouch: 'C', swap: 'E', nip: 'Left click', boop: 'F', menu: 'T', home: 'Backspace', great: 'G' } };
