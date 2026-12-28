@@ -191,10 +191,10 @@ const BACK_TO = keys([
 ]);
 /* the morning, measured from where she lies */
 const MORNING = keys([
-  [CUES.reveal, { pos: [0.22, 0.13, 0.86], at: [0.02, 0.90, -0.22], fov: 66, stops: 4 }],
+  [CUES.reveal, { pos: [0.30, 0.12, 1.10], at: [0.00, 0.74, -0.20], fov: 70, stops: 4 }],
   [72.45, { pos: [0.30, 0.20, 1.20], at: [-0.01, 0.48, -0.05], fov: 50, stops: 4 }],
   [CUES.rise, { pos: [0.36, 0.20, 1.55], at: [-0.02, 0.22, 0.05], fov: 46, stops: 4 }],
-  [75.30, { pos: [0.48, 0.30, 1.85], at: [-0.12, 0.36, -0.10], fov: 47, stops: 5 }],
+  [75.30, { pos: [0.22, 0.40, 1.90], at: [-0.14, 0.36, -0.16], fov: 48, stops: 5 }],
   [CUES.end, { pos: [1.45, 0.84, 3.00], at: [-0.22, 0.98, -1.70], fov: 54, stops: 8 }],
 ]);
 export const lastLook = (land) => { const [mx, mz] = MORNING_AT, y = land.height(mx, mz), v = along(MORNING, CUES.end); return { pos: [mx + v.pos[0], y + v.pos[1], mz + v.pos[2]], at: [mx + v.at[0], y + v.at[1], mz + v.at[2]], fov: v.fov }; };
