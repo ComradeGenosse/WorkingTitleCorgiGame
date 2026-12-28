@@ -97,10 +97,10 @@ export function dew(land) {
   const at = [FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], FLOWER[1] + MORNING_AT[1] - PRANA_AT[1]], q = head(at, 0.75 + 0.25, land, 1), R = rng(77), out = [];
   for (const j of PETALS) for (const [s, w] of [[0.55, -0.7], [0.92, 0.1], [0.72, 0.8]]) { const p = add(q.petal(j, s, w), q.n, -0.022); out.push([...p, 0.006 + 0.003 * R()]); }
   for (const t of [0.09, 0.16, 0.24, 0.31, 0.37]) { const p = q.P(t); out.push([p[0] + 0.02 * (R() - 0.5), p[1], p[2] + 0.046, 0.004 + 0.002 * R()]); }
-  while (out.length < 110) { const x = MORNING_AT[0] + 1.3 * (R() - 0.5), z = MORNING_AT[1] - 0.15 + 1.35 * R(); if (Math.abs(x - MORNING_AT[0]) < 0.24 && z < MORNING_AT[1] + 0.34) continue; /* not on her */ out.push([x, land.height(x, z) + 0.055 + 0.035 * R(), z, 0.0028 + 0.0027 * R() ** 2]); }
+  while (out.length < 110) { const x = MORNING_AT[0] + 1.3 * (R() - 0.5), z = MORNING_AT[1] - 0.15 + 1.35 * R(); if (Math.abs(x - MORNING_AT[0]) < 0.24 && z < MORNING_AT[1] + 0.34) continue; /* not on her */ out.push([x, land.height(x, z) + 0.055 + 0.035 * R(), z, 0.0022 + 0.0022 * R() ** 2]); }
   return out;
 }
-function drops(k, land) { for (const [x, y, z, r] of dew(land)) k.lathe(x, z, y, [[0.001, -r], [r * 0.87, -r * 0.5], [r, 0], [r * 0.87, r * 0.5], [0.001, r]], 'paint', [0.30, 0.38, 0.46], 8); }
+function drops(k, land) { for (const [x, y, z, r] of dew(land)) k.lathe(x, z, y, [[0.001, -r], [r * 0.87, -r * 0.5], [r, 0], [r * 0.87, r * 0.5], [0.001, r]], 'paint', [0.14, 0.21, 0.23], 8); }
 
 /* ---- the porch climbs, the front of the garage draws itself together: how heights and widths are mapped, in house metres ---- */
 const through = (knots) => (x) => { if (x <= knots[0][0]) return [x, 1]; for (let i = 1; i < knots.length; i++) { const [a, fa] = knots[i - 1], [b, fb] = knots[i]; if (x <= b) { const s = (fb - fa) / (b - a); return [fa + (x - a) * s, s]; } } const [a, fa] = knots[knots.length - 1]; return [fa + (x - a), 1]; };
