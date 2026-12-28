@@ -52,7 +52,7 @@ export class Rifts {
     if (q.on && q.shot !== 'tools' && q.shot !== 'mower') {
       if (t >= TEARS[0] && t < CUES.rupture + STREAM_TIME + 0.4) this.lines.forEach((L, i) => {
         const open = soft(TEARS[i], TEARS[i] + TEAR_TIME, t), shut = i === 2 ? 1 - soft(CUES.snap, 57.15, t) : 1, flare = i === 2 ? 1 + 2.5 * soft(CUES.snap - 0.03, CUES.snap + 0.03, t) : 1;
-        if (t < CUES.rupture) { if (shut > 0 && open > 0) { this.run(L, 0, open, 0.9 * shut, 8 * shut, gain * flare * (0.85 + 0.15 * sin(t * 23 + i * 2))); if (open > 0.55) this.run(this.forks[i], 0, (open - 0.55) / 0.45, 0.7 * shut, 6 * shut, 0.75 * gain); } return; }
+        if (t < CUES.rupture) { if (shut > 0 && open > 0) { this.run(L, 0, open, 0.7 * shut, 4.5 * shut, 0.7 * gain * flare * (0.85 + 0.15 * sin(t * 23 + i * 2))); if (open > 0.55) this.run(this.forks[i], 0, (open - 0.55) / 0.45, 0.55 * shut, 3.5 * shut, 0.5 * gain); } return; }
         /* gold tears off the rim: a narrow ivory head, an amber tail, dark behind it */
         const h = (t - CUES.rupture - LEAD[i]) / STREAM_TIME; if (h < 0 || h > 1.5) return; const tail = 0.38;
         if (shut > 0) this.run(L, min(1, h), 1, 0.6, 5, 0.5 * gain); /* what is still to be drained */
