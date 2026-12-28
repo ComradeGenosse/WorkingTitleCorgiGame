@@ -46,4 +46,6 @@ for (const level of [null, true]) {
   const log = [], day = { walk: { prompt: { say() {} }, again_() { log.push('again'); }, game: { ui: { menu() { log.push('menu'); } } } }, dawn() { log.push('dawn'); }, after: Day.prototype.after, level: level && ((who) => log.push(['level', who.dogs])), scene: { fade() {}, piece(a, b, at, done) { assert(a === T.lean && b === T.end); done(); done(); } } };
   Day.prototype.last.call(day); assert.deepEqual(log, level ? [['level', [0]]] : ['dawn', 'again', 'menu']);
 }
+/* every shader that reads the frame's numbers names only ones that the text replacement understands (a name it misses is found by the graphics card alone, as a black picture) */
+{ const { fx } = await import('../src/engine/frame.js'), magic = await import('../src/fx/magic.wgsl.js'); for (const [name, code] of Object.entries(magic)) if (typeof code === 'string') assert(!/\bF\.[a-zA-Z]/.test(fx(code)), `${name} reads a number of the frame that is not replaced`); }
 console.log('rupture: the clock, the growth, the silence after and the way on are in order');

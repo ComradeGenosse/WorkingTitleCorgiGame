@@ -163,7 +163,7 @@ class Cast extends Brains {
   middle(o = new V3()) { const t = this.scene.t; if (t < T.blam) return super.middle(o); const d = this.dogs[PRANA]; return o.set(d.x, 0, d.z); }
 }
 
-const FAULT_SLOTS = [0, 1, 2].flatMap((i) => ['a', 'b', 'c', 'd', 'e'].map((k) => 'fault' + i + k));
+const FAULT_SLOTS = [0, 1, 2].flatMap((i) => ['A', 'B', 'C', 'D', 'E'].map((k) => 'fault' + k + i));
 /* where the ground is disturbed: by the three stones and along the split in the drive */
 const SHAKEN = [...STONES.map(([x, z]) => [x, z]), ...SEAM.slice(1, 7)];
 /* the long look at the yard, which does not move | a place in house metres, over the garage floor */
@@ -315,9 +315,9 @@ export class Opening {
       const open = fault(t, i), left = scar(t, i) * (i === 2 ? (1 - soft(CUES.snap, CUES.snap + 0.1, t)) : 1); if (open <= 0.001 && left <= 0.001) return;
       let deep = 0; const uv = line.map((w) => { deep += max(0.3, -p.set(...w).applyMatrix4(view).z) / line.length; p.set(...w).project(this.cam); return [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; }); if (line.some((w) => p.set(...w).applyMatrix4(view).z > -0.3)) return; /* behind the eye */
       const at = TEARS[i], flare = exp(-max(0, t - at) / 0.35) + (i === 2 ? 2.2 * exp(-(((t - CUES.snap) / 0.07) ** 2)) : 0) + ringAt(t, 3) * 0.6;
-      set('fault' + i + 'a', uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('fault' + i + 'b', uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('fault' + i + 'c', uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
-      set('fault' + i + 'd', open * calm, deep, soft(at, at + 0.45, t), (0.35 * left + 0.65 * min(1.4, open) + 1.3 * flare) * q.gain);
-      set('fault' + i + 'e', [0.026, -0.030, 0.022][i], [0.085, -0.075, 0.12][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
+      set('faultA' + i, uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('faultB' + i, uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('faultC' + i, uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
+      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), (0.35 * left + 0.65 * min(1.4, open) + 1.3 * flare) * q.gain);
+      set('faultE' + i, [0.026, -0.030, 0.022][i], [0.085, -0.075, 0.12][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
     });
   }
   /* the morning after, put there under black: the sun low and warm, no crater, nothing left in the air */

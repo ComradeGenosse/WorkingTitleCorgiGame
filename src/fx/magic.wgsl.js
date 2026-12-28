@@ -110,7 +110,7 @@ export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture
   if (F.riftCore.x > 0.0) {
     let asp = vec2<f32>(dim.x / dim.y, 1.0); let p = uv * asp; let fine = 1.0 / dim.y; var moved = vec2<f32>(0.0); let free = 1.0 - max(mg_dog(f, tn, uv), 0.0);
     for (var i = 0; i < 3; i++) { var A: vec4<f32>; var B: vec4<f32>; var C: vec4<f32>; var D: vec4<f32>; var E: vec4<f32>;
-      if (i == 0) { A = F.fault0a; B = F.fault0b; C = F.fault0c; D = F.fault0d; E = F.fault0e; } else if (i == 1) { A = F.fault1a; B = F.fault1b; C = F.fault1c; D = F.fault1d; E = F.fault1e; } else { A = F.fault2a; B = F.fault2b; C = F.fault2c; D = F.fault2d; E = F.fault2e; }
+      if (i == 0) { A = F.faultA0; B = F.faultB0; C = F.faultC0; D = F.faultD0; E = F.faultE0; } else if (i == 1) { A = F.faultA1; B = F.faultB1; C = F.faultC1; D = F.faultD1; E = F.faultE1; } else { A = F.faultA2; B = F.faultB2; C = F.faultC2; D = F.faultD2; E = F.faultE2; }
       if (D.x <= 0.001 && D.w <= 0.001) { continue; }
       var q = array<vec2<f32>, 6>(A.xy * asp, A.zw * asp, B.xy * asp, B.zw * asp, C.xy * asp, C.zw * asp);
       var best = 1e9; var side = 1.0; var u = 0.0; var on = vec2<f32>(0.0); var tg = vec2<f32>(1.0, 0.0);
