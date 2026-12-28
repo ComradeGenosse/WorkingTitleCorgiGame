@@ -1,6 +1,6 @@
 // The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
 // Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
-import { porchY, frontX, frontY, splitGround, FLOWER, PRANA_AT, MORNING_AT } from '../yard/cinema.js';
+import { SOLIDS } from '../yard/aftermath.js'; import { porchY, frontX, frontY, splitGround, FLOWER, PRANA_AT, MORNING_AT } from '../yard/cinema.js';
 import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, RETURNS, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
@@ -59,7 +59,8 @@ export class YardRoom {
     if (on === !!this.split) return; const hx = X(0);
     for (const b of this.solids) if (b.part) { const was = (b.was ||= { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }); if (!on) { Object.assign(b, was); continue; } const map = b.part === 1 ? porchY : frontY; b.y0 = BASE + map(was.y0 - BASE)[0]; b.y1 = BASE + map(was.y1 - BASE)[0]; if (b.part === 2) { b.x0 = hx + frontX(was.x0 - hx)[0]; b.x1 = hx + frontX(was.x1 - hx)[0]; } }
     this.split = on ? splitGround(this.ground) : null; this.walls = this.solids.filter((b) => !b.ghost);
-    if (on) { const x = FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], z = FLOWER[1] + MORNING_AT[1] - PRANA_AT[1], y = this.ground.height(x, z), r = 0.05; this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + 2.4, z0: z - r, z1: z + r, r, x, z, kind: 'yard', thin: true, i: this.solids.length }); }
+    if (on) { const x = FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], z = FLOWER[1] + MORNING_AT[1] - PRANA_AT[1], y = this.ground.height(x, z), r = 0.05; this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + 2.4, z0: z - r, z1: z + r, r, x, z, kind: 'yard', thin: true, i: this.solids.length });
+      /* the boulders and the grown bushes have bodies too */ for (const [hx, hz, r, h] of SOLIDS) { const x = X(hx), z = Z(hz), y = this.ground.height(x, z); this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + h, z0: z - r, z1: z + r, r, x, z, kind: 'yard', i: this.walls.length + 1000 }); } }
   }
   reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */

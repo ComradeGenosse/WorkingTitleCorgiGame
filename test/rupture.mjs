@@ -4,7 +4,7 @@ import { BLAM, CUES, BACK, SHUT, REACH, TEARS, MACHINES, STUFF, sampleRupture, g
 import { T, slow, flung, slip, recoil } from '../src/scene/opening.js'; import { Day } from '../src/scene/day.js';
 
 for (const k in CUES) assert.equal(T[k], CUES[k], `the opening has another time for ${k}`);
-assert(T.blam === 45.8 && BLAM === T.blam && T.end === CUES.end && Math.abs(CUES.end - BLAM - 31.6) < 0.01);
+assert(T.blam === 45.8 && BLAM === T.blam && T.end === CUES.end && Math.abs(CUES.end - BLAM - 35.7) < 0.01);
 /* one thing causes the next: core, stillness, reversal, stretching, tears, gold, machines, back, collapse, wave, her, dark, morning */
 { const order = ['core', 'glide', 'malfunction', 'reverse', 'stretch', 'tear', 'tear2', 'tear3', 'twin', 'snap', 'rupture', 'tools', 'vacuum', 'mower', 'returnDog', 'collapse', 'wave', 'face', 'cut', 'wind', 'breath', 'reveal', 'rise', 'end']; order.forEach((k, i) => { assert(k in CUES, k); if (i) assert(CUES[k] > CUES[order[i - 1]], `${k} is not after ${order[i - 1]}`); }); }
 /* no machine stirs before the gold has reached it */

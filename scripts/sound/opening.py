@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nara_musi
 OUT_ = os.path.join(here, '..', '..', 'play', 'data', 'opening.ogg'); TAU = 2 * np.pi
 SHADOWS, STAR, RUN, LAND, PEEK, CREEP, POP, NOSE, LEAN, HUSH, SWELL, BLAM, FACE, CUT = 8, 12, 16.7, 18.5, 21.6, 23.6, 26.7, 29.5, 38, 44.4, 45.2, 45.8, 48.2, 52.6; NARA_, KOBA_ = (41.3, 42.1, 43.3), (42.5, 43.2, 44.25); rs.seed(700)   # CUT: where the first mix ends. It is still rendered whole, so that everything up to SPLICE sounds exactly as it did
 # after the blast, the same numbers as CUES in src/scene/rupture.js (test/rupture.mjs compares them)
-CUES = dict(core=47.20, glide=47.60, malfunction=48.30, reverse=48.80, stretch=49.80, tear=51.80, tear2=52.60, tear3=53.50, twin=54.60, snap=55.40, rupture=55.90, tools=57.80, vacuum=59.10, mower=60.40, returnDog=62.40, collapse=64.00, wave=64.80, face=65.80, cut=68.40, wind=70.10, breath=70.45, reveal=71.30, rise=73.70, end=77.40)
+CUES = dict(core=47.20, glide=47.60, malfunction=48.30, reverse=48.80, stretch=49.80, tear=51.80, tear2=52.60, tear3=53.50, twin=54.60, snap=55.40, rupture=55.90, tools=57.80, vacuum=59.60, mower=61.60, returnDog=64.60, collapse=66.20, wave=67.00, face=68.00, cut=70.60, wind=72.30, breath=72.65, reveal=73.50, rise=75.50, end=81.50)
 END = CUES['end']
 new = lambda s: Stage(s / B)
 def take(M): return M.bus['dry'] + M.bus['sfx'], M.bus['wet']
@@ -148,7 +148,7 @@ head *= np.interp(tk, [0, 47.2, 48.0, CUES['malfunction'] + .03, END], [1, 1, .5
 # ---- the new ending, on its own desk. Everything after the blast has one cause, and the sounds come in that order
 C_ = CUES; N.M = T_ = new(END + 1)
 PULSES = [(C_['stretch'], .13), (51.20, .15), (52.70, .16), (54.15, .18)]; RING = 7.5; FRONT = 11      # src/scene/rupture.js: the rings of stretching and how fast they, and the last wave, travel
-MACH = dict(drill=dict(start=57.80, contact=58.22, awake=58.60, end=C_['vacuum']), vacuum=dict(start=58.80, contact=59.42, awake=59.82, end=C_['mower']), mower=dict(start=60.40, contact=61.14, awake=61.42, pull1=61.50, pull2=61.92, end=C_['returnDog']))   # MACHINES there
+MACH = dict(drill=dict(start=57.80, contact=58.22, awake=58.60, end=C_['vacuum']), vacuum=dict(start=59.30, contact=59.90, awake=60.30, end=C_['mower']), mower=dict(start=61.60, contact=62.34, awake=62.62, pull1=62.75, pull2=63.55, end=C_['returnDog']))   # MACHINES there
 def soft_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
 def pulse(t): s = t - C_['reverse']; return np.where((s > 0) & (t < C_['collapse']), np.sin(TAU * .85 * s) * soft_(0, .12, s) * (1 - .7 * soft_(50.6, 51.4, t)) * (1 - soft_(C_['collapse'] - .6, C_['collapse'], t)), 0.0)   # pulse() there
 def span(a, b): t = secs(b - a); return t, t + a                       # own time, time of the scene
@@ -178,7 +178,7 @@ T_.put(hiss(len(t), 300, 2400, 1000) * u ** 2.2 * (.65 + .35 * np.sin(TAU * np.c
 t, at = span(C_['reverse'], C_['wave']); d = len(t) / SR; p = pulse(at); warped = soft_(C_['stretch'], 56.0, at)
 f = 46 * (1 + .035 * p + .05 * warped * np.sin(TAU * np.cumsum(.7 + 2.3 * warped) / SR))
 low = tone_(f) + .55 * tone_(2 * f) + .34 * tone_(3 * f) + .22 * warped * tone_(f * 4.27) + .35 * hiss(len(t), 60, 240, 900)
-amp = (.62 + .38 * np.where(p != 0, p, 0)) * np.interp(at, [C_['reverse'], 49.3, 49.8, 51.0, 54.2, 55.9, 57.7, 57.9, 60.4, 61.0, C_['returnDog'], C_['returnDog'] + .05, C_['collapse'], C_['wave']], [1.0, .95, .55, .5, .7, .62, .5, .13, .12, 0, 0, .28, .5, .2])
+amp = (.62 + .38 * np.where(p != 0, p, 0)) * np.interp(at, [C_['reverse'], 49.3, 49.8, 51.0, 54.2, 55.9, 57.7, 57.9, 61.6, 62.2, C_['returnDog'], C_['returnDog'] + .05, C_['collapse'], C_['wave']], [1.0, .95, .55, .5, .7, .62, .5, .13, .12, 0, 0, .28, .5, .2])
 T_.put(np.tanh((2.0 + 2.6 * warped) * low * amp) * edges(t, d, .08, .05) * (.55 + .45 * (amp > 0)), C_['reverse'], .24, 0, .12)
 d = 57.6 - C_['stretch']; t = secs(d); x = endless(d, lambda q: -.12 - .5 * np.clip(q / d, 0, 1) ** 1.5, 48, 7, .9)      # a fall that never arrives, rougher all the time
 T_.put2(np.tanh(x * (1 + 3.5 * np.clip(t / d, 0, 1))[:, None]) * (np.clip(t / d, 0, 1) ** 1.2 * edges(t, d, .6, .25))[:, None], C_['stretch'], .15, 0, .35)
@@ -216,7 +216,7 @@ def shimmer(a, b, f0, f1, g_, p0, p1, seed):                            # the go
     N.M.sweep(x * u ** .6 * edges(t, b - a, .08, .03), a, g_, p0, p1, .35)
 shimmer(C_['rupture'] + .6, C_['tools'], 620, 1150, .045, .5, .9, 1160)
 # ---- the garage. A closed room, a faint hum of it
-t, at = span(C_['tools'], C_['returnDog']); T_.put(hiss(len(t), 70, 320, 1200) * np.interp(at, [C_['tools'], C_['tools'] + .2, 60.4, 61.05, C_['returnDog']], [0, 1, 1, .12, .1]) * edges(t, len(t) / SR, .02, .01), C_['tools'], .05, 0, .2)
+t, at = span(C_['tools'], C_['returnDog']); T_.put(hiss(len(t), 70, 320, 1200) * np.interp(at, [C_['tools'], C_['tools'] + .2, 61.6, 62.25, C_['returnDog']], [0, 1, 1, .12, .1]) * edges(t, len(t) / SR, .02, .01), C_['tools'], .05, 0, .2)
 def touch(at_, m, pan):                                                 # the gold touches a thing: one small note, and the light drains into it
     T_.put(bell(m, .5, 8), at_, .12, pan, .35, 'sfx'); t = secs(.3); T_.put(tone_(1800 * np.exp(-t * 7) + 180) * np.exp(-t * 9) * np.minimum(1, t / .004), at_, .13, pan, .25, 'sfx')
 # the drill: ticking through its seams, then the chuck spins up, the trigger clicks and the motor bites
@@ -225,17 +225,17 @@ s, k_ = q['contact'] + .03, 0
 while s < q['awake'] - .02: click(s, .16 + .02 * k_, -.25 + .05 * (-1) ** k_, 1220 + k_, 3000, 8000, 220); s += max(.022, .085 * .83 ** k_); k_ += 1
 t, at = span(q['contact'], q['awake']); u = t / (len(t) / SR); T_.put(tone_(180 + 420 * u ** 2) * u * edges(t, len(t) / SR, .02, .02), q['contact'], .07, -.25, .2, 'sfx')
 click(q['awake'], .55, -.25, 1240, 1500, 7000, 140); click(q['awake'] + .045, .25, -.22, 1241, 2500, 9000, 160); thud(q['awake'] + .02, 260, 120, .1, .25, -.25)
-t, at = span(q['awake'] + .03, q['end'] + .2); d = len(t) / SR; up = (1 - np.exp(-t * 14)) * np.where(at < 58.98, 1, np.exp(-(at - 58.98) * 6))
+t, at = span(q['awake'] + .03, q['end'] + .2); d = len(t) / SR; up = (1 - np.exp(-t * 14)) * np.where(at < 59.4, 1, np.exp(-(at - 59.4) * 6))
 f = 120 + 760 * up; whine = tone_(f) + .5 * tone_(f * 2.02) + .3 * tone_(f * 3.03) + .18 * tone_(f * 5.9)
 T_.put((np.tanh(2.0 * whine) * .5 + .35 * hiss(len(t), 1200, 6000, 1250)) * up * edges(t, d, .005, .05), q['awake'] + .03, .22, -.25, .18, 'sfx')
 for k_ in np.arange(q['awake'] + .08, q['awake'] + .4, .047): click(k_, .08, -.25, 1260 + int(k_ * 1000) % 97, 900, 3500, 200)     # it rattles on its hook
 # the shop vacuum: a hum inside, the wheels roll, the motor winds up, the hose creaks stiff and it starts to eat
 q = MACH['vacuum']; shimmer(q['start'], q['contact'], 700, 1000, .035, .2, .45, 1310); touch(q['contact'], 89, .35); thud(q['contact'], 130, 50, .4, .35, .35)
-t, at = span(q['contact'], q['end'] + .55); d = len(t) / SR; fade = np.interp(at, [q['contact'], q['end'], 60.9, q['end'] + .55], [1, 1, .15, 0])
+t, at = span(q['contact'], q['end'] + .55); d = len(t) / SR; fade = np.interp(at, [q['contact'], q['end'], 62.2, q['end'] + .55], [1, 1, .15, 0])
 T_.put((tone_(np.full(len(t), 97.0)) + .5 * tone_(np.full(len(t), 196.5))) * (.75 + .25 * np.sin(TAU * 11 * t)) * soft_(0, .3, t) * fade * edges(t, d, .02, .05), q['contact'], .09, .35, .25, 'sfx')
 t, at = span(q['awake'] - .04, q['awake'] + .45); T_.put(np.tanh(3 * hiss(len(t), 90, 520, 1320)) * (.55 + .45 * np.abs(np.sin(TAU * 7 * t))) * np.sin(np.pi * t / (len(t) / SR)) ** .7, q['awake'] - .04, .10, .35, .2, 'sfx')       # wheels
 for k_ in (.02, .13, .22, .30, .39): click(q['awake'] + k_, .14, .42, 1330 + int(k_ * 100), 700, 2600, 180)
-t, at = span(q['awake'], q['end'] + .55); d = len(t) / SR; up = 1 - np.exp(-t * 5.5); fade = np.interp(at, [q['awake'], q['end'], 60.9, q['end'] + .55], [1, 1, .18, 0]); f = 70 + 330 * up
+t, at = span(q['awake'], q['end'] + .55); d = len(t) / SR; up = 1 - np.exp(-t * 5.5); fade = np.interp(at, [q['awake'], q['end'], 62.2, q['end'] + .55], [1, 1, .18, 0]); f = 70 + 330 * up
 motor = tone_(f) + .5 * tone_(f * 2.0) + .28 * tone_(f * 4.03); air = hiss(len(t), 280, 1400, 1340) + hiss(len(t), 1800, 5200, 1341) * up ** 2
 T_.put((np.tanh(1.5 * motor) * .38 + air * .75 * up) * fade * edges(t, d, .02, .05), q['awake'], .26, .3, .15, 'sfx')
 creak(q['awake'] + .08, q['awake'] + .50, 230, 390, .11, .2, 1350); creak(q['awake'] + .2, q['awake'] + .55, 640, 900, .045, .2, 1351)
@@ -263,7 +263,7 @@ roar = np.tanh(1.7 * (engine + .35 * rattle + .4 * tone_(52 + 60 * t / d))) * (.
 T_.put(roar, q['pull2'], .50, -.15, .12, 'sfx')
 # ---- back outside: the mower still roars, far off behind walls; wood settles; she listens
 far = filt(np.tile(roar[len(roar) // 2:], 9)[:int(1.6 * SR)], 90, 620); t = secs(len(far) / SR); T_.put(far * np.exp(-t * 2.0) * np.minimum(1, t / .03) * edges(t, len(t) / SR, .02, .3), C_['returnDog'] + .03, .12, .7, 1.4, 'sfx')
-creak(62.75, 63.3, 170, 135, .06, -.55, 1500); grind(63.0, 63.9, 50, 240, .08, .45, 1501); grains(62.5, 63.9, 14, 4200, 8000, .018, 1502)
+creak(64.95, 65.5, 170, 135, .06, -.55, 1500); grind(65.2, 66.1, 50, 240, .08, .45, 1501); grains(64.7, 66.1, 14, 4200, 8000, .018, 1502)
 # ---- 64: the core falls into itself. Everything goes in after it, higher and thinner, to one point; then nothing at all
 d = C_['wave'] - .25 - C_['collapse']; t = secs(d); u = t / d; f = 62 * 2 ** (4.2 * u ** 2.2)
 T_.put((tone_(f) + .5 * tone_(f * 1.5) + .3 * tone_(f * 2.01)) * (.35 + .65 * u) * (1 - soft_(.72, 1, u) * .8) * edges(t, d, .03, .01), C_['collapse'], .24, 0, .35)

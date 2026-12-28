@@ -2,9 +2,9 @@
    the yard going wrong: the porch climbs, the front of the garage draws itself together, the drive splits, stones rise, clumps of grass and one small flower grow. Plus the garage from inside, with three things that wake (machines.js).
    Everything moves on the processor, so shadows move with it. Nothing here touches collision, the game's own yard or the dogs. World metres, as in plan.js. */
 import { Kit, COL, yard as yardArrays, paving } from './build.js';
-import { interior } from './garage.js'; import { Machines } from './machines.js'; import { fracture, apart } from './fracture.js';
+import { interior } from './garage.js'; import { Machines } from './machines.js'; import { fracture, apart, CUTS } from './fracture.js'; import { Aftermath } from './aftermath.js';
 import { X, Z, LIFT, line, DRIVE, CURB, CRATER } from './plan.js';
-import { CUES, PULSES, grow, ringAt, fault, scar, soft } from '../scene/rupture.js';
+import { CUES, PULSES, grow, grown, ringAt, fault, scar, soft } from '../scene/rupture.js';
 const { sin, cos, min, max, abs, hypot, PI, sqrt } = Math, TAU = 2 * PI;
 const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -118,6 +118,32 @@ export const porchY = through([[-0.6, -0.6], [0, 0], [0.56, 0.56 + UP], [3.18, 0
 export const frontX = through([[-1.72, -1.72], [-1.32, MID - (MID + 1.32) * IN], [4.21, MID + (4.21 - MID) * IN], [4.65, 4.65]]);
 export const frontY = through([[-0.1, -0.1], [0, 0], [2.47, 2.47 * IN], [3.02, 3.02]]);
 
+/* ---- how the house stands at a moment: one description, used for the house itself and for the gold on its broken edges ---- */
+export function houseForm(t) {
+  const C = [CRATER.x, CRATER.z], far = (p) => hypot(p[0] - C[0], p[1] - C[1]), G = (stuff, p) => grow(t, stuff, far(p)), morning = t >= CUES.cut;
+  /* before anything tears, the whole house is drawn out toward the core and up; it lets go when space gives way */
+  const draw = morning ? 0 : soft(CUES.stretch, CUES.tear - 0.25, t) * (1 - soft(CUES.tear - 0.05, CUES.tear + 0.5, t)), k = (i) => fault(t, i) + 0.6 * scar(t, i);
+  return { porch: G('wood', [X(-6), Z(1)]), facade: G('wood', [X(1.45), Z(0)]), house: G('house', [X(-3), Z(0)]), split: [k(0), k(1), 0.85 * k(1)], twist: morning ? 0.05 : 0.05 + 0.10 * ringAt(t, far([X(-6), Z(1)])), draw };
+}
+/* where a point of the ordinary house (house metres; k: which part) has gone, before the cuts move it. Writes the stretch of it into s */
+export function shaped(form, hx, hy, hz, k, out, s, m) {
+  const { porch, facade, house, twist, draw } = form, up = 0.62 * house + 0.55 * draw; let x = hx, y = hy, z = hz, sx = 1, sy = 1;
+  if (k === 1) { const [my, f] = m || porchY(hy); y = mix(hy, my, porch); sy = mix(1, f, porch); x += (twist + 0.06 * house) * sin(hy * 1.7 + hx * 2.3) * clamp((hy - 0.4) / 2); }
+  else if (k === 2) { const [mx, a, my, b] = m || [...frontX(hx), ...frontY(hy)]; x = mix(hx, mx, facade); y = mix(hy, my, facade); sx = mix(1, a, facade); sy = mix(1, b, facade); }
+  else if (hy > 3.02) { y = 3.02 + (hy - 3.02) * (1 + up); sy = 1 + up; }
+  /* the higher, the farther off, and the wider: it looks down on her and draws away at once */ const tall = max(0, y - 2.2), high = soft(1.6, 3.6, hy);
+  z -= house * 0.34 * tall; x += house * 0.055 * tall * (hx + 3);
+  x += (hx + 3) * (0.20 * draw + 0.09 * house * high); z += draw * 0.55 * (0.3 + high); y += draw * 0.22 * hy;
+  out[0] = x; out[1] = y; out[2] = z; if (s) { s[0] = sx; s[1] = sy; } return out;
+}
+/* the two broken edges of cut c as they stand at t, in the world. side: 1 or -1 */
+export function cutEdge(t, c, side, n = 22) {
+  const form = houseForm(t), [a, b] = CUTS[c], o = [X(0), line(0) + LIFT, Z(0)], p = [0, 0, 0], g = [0, 0, 0], out = [];
+  for (let i = 0; i <= n; i++) { const u = 0.04 + 0.92 * i / n, hx = mix(a[0], b[0], u) + 0.07 * sin(i * 5.3 + c), hy = mix(a[1], b[1], u) + 0.07 * sin(i * 3.7 + 2 * c), hz = c === 1 ? 0.05 : hx < -6.6 ? -2.14 : hx < -1.72 ? -0.80 : hy < 3.02 ? 0.05 : -1.04, k = c === 0 && hy < 3.2 ? 1 : c === 1 && hy < 3.02 ? 2 : 0;
+    shaped(form, hx, hy, hz, k, p); const w = [0, 0, 0]; w[c] = side * Math.sin(PI * u) ** 0.55; apart(g, form.split, w, hx, hy); out.push([o[0] + p[0] + g[0], o[1] + p[1] + g[1], o[2] + p[2] + g[2] + 0.04]); }
+  return out;
+}
+
 /* a batch that is built again whenever what it depends on changes. Every build has the same corners in the same order */
 function live(yard, build) {
   const make = (x) => { const k = new Kit(); build(k, x); return k.arrays(); }, prop = yard.makeProp(make(0)), a = prop.body.geometry.attributes; prop.body.frustumCulled = prop.cast.frustumCulled = false; let was = 0;
@@ -132,7 +158,8 @@ function pebbles(k, land, t) {
 export class Cinema {
   constructor(yard) {
     const land = yard.land; this.yard = yard; this.on = false;
-    { const g = fracture(yardArrays(land, yard.play, true), [X(0), line(0) + LIFT, Z(0)]); this.copy = yard.makeProp(g); this.copy.body.frustumCulled = this.copy.cast.frustumCulled = false; this.g = g; this.norm = g.normal.slice(); this.shape = ''; }
+    { const g = fracture(yardArrays(land, yard.play, true), [X(0), line(0) + LIFT, Z(0)]); this.copy = yard.makeProp(g); this.copy.body.frustumCulled = this.copy.cast.frustumCulled = false; this.g = g; this.norm = g.normal.slice(); g.position0 = g.position.slice(); this.shape = ''; this.far = []; const sum = {}; g.block.forEach((b, i) => { if (b < 0) return; this.far.push(i); const e = (sum[b] ||= [0, 0]); e[0] += g.position[i * 3]; e[1]++; }); this.mid = []; for (const b in sum) this.mid[b] = sum[b][0] / sum[b][1]; }
+    this.after = new Aftermath(yard, { flower, clump, Kit, hex });
     this.drive = live(yard, (k, g) => drive(k, land, g)); this.stones = live(yard, (k, gs) => stones(k, land, gs || 0)); this.pebbles = live(yard, (k, t) => pebbles(k, land, t));
     this.clumps = CLUMPS.map((c) => live(yard, (k, q) => { const [g, whip, dx, dz] = q || [0, 0, 0, 0]; clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g), 34, whip, dx, dz); }));
     this.lane = live(yard, (k, g) => clump(k, land, [...LANE, 77], 0.02 + 0.50 * g, 0.004 + 0.003 * g, 9));
@@ -144,33 +171,35 @@ export class Cinema {
     { const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); interior(k, false); this.room = yard.makeProp(k.arrays()); this.room.body.frustumCulled = this.room.cast.frustumCulled = false; }
     yard.machines = new Machines(yard); this.off();
   }
-  props() { return [this.copy, this.drive.prop, this.stones.prop, this.pebbles.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop, this.drops]; }
+  props() { return [this.copy, this.drive.prop, this.stones.prop, this.pebbles.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop, this.drops, ...this.after.props()]; }
   insides() { return [this.room]; }
   /* the ordinary yard again */
   off() { for (const p of [...this.props(), ...this.insides()]) p.show(false); this.yard.machines?.show(false); this.yard.place.show(true); for (const p of this.yard.doorProps || []) p.show(true); this.on = false; }
   /* the house: the porch climbs and twists, the front of the garage draws itself together, the floors above are drawn up and lean away, and along the two cuts it has come apart.
      porch, facade, house: how far each has grown (rupture.js); split: how far apart each cut is */
-  house(porch, facade, house, split, twist) {
-    const key = [porch, facade, house, ...split, twist].map((v) => v.toFixed(4)).join(); if (key === this.shape) return; this.shape = key;
-    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], C = this.cache ??= this.places(), { at, of, lo, hi } = C, up = 0.26 * house, [s0, s1] = split;
-    for (let n = 0; n < at.length; n++) { const i = at[n], j = i * 3, q = n * 13, k = of[q + 3], hx = of[q], hy = of[q + 1], hz = of[q + 2]; let x = hx, y = hy, z = hz, sx = 1, sy = 1;
-      if (k === 1) { y = mix(hy, of[q + 4], porch); sy = mix(1, of[q + 5], porch); x += twist * sin(hy * 1.7 + hx) * clamp((hy - 0.4) / 2); }
-      else if (k === 2) { x = mix(hx, of[q + 4], facade); y = mix(hy, of[q + 6], facade); sx = mix(1, of[q + 5], facade); sy = mix(1, of[q + 6 + 6], facade); }
-      else if (hy > 3.02) { y = 3.02 + (hy - 3.02) * (1 + up); sy = 1 + up; }
-      /* the higher, the farther off, and the wider: it looks down on her and draws away at once */ const tall = max(0, y - 2.2); z -= house * 0.20 * tall; x += house * 0.025 * tall * (hx + 3);
-      P[j] = o[0] + x + C.gap[n * 6] * s0 + C.gap[n * 6 + 3] * s1; P[j + 1] = o[1] + y + C.gap[n * 6 + 1] * s0 + C.gap[n * 6 + 4] * s1; P[j + 2] = o[2] + z + C.gap[n * 6 + 2] * s0 + C.gap[n * 6 + 5] * s1;
-      const nx = M[j] / sx, ny = M[j + 1] / sy, nz = M[j + 2], l = sqrt(nx * nx + ny * ny + nz * nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
-    /* only the house is sent to the card again, not the whole yard with it */ for (const b of [a.position, a.normal]) { b.clearUpdateRanges?.(); b.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3); b.needsUpdate = true; }
+  house(form) {
+    const key = [form.porch, form.facade, form.house, ...form.split, form.twist, form.draw].map((v) => v.toFixed(4)).join(); if (key === this.shape) return; this.shape = key;
+    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], C = this.cache ??= this.places(), { at, of, gap, lo, hi } = C, [s0, s1, s2] = form.split, p = [0, 0, 0], s = [1, 1], m1 = [0, 0], m2 = [0, 0, 0, 0];
+    for (let n = 0; n < at.length; n++) { const i = at[n], j = i * 3, q = n * 13, k = of[q + 3];
+      if (k === 1) { m1[0] = of[q + 4]; m1[1] = of[q + 5]; } else if (k === 2) { m2[0] = of[q + 4]; m2[1] = of[q + 5]; m2[2] = of[q + 6]; m2[3] = of[q + 12]; }
+      shaped(form, of[q], of[q + 1], of[q + 2], k, p, s, k === 1 ? m1 : k === 2 ? m2 : null);
+      const g = n * 9; P[j] = o[0] + p[0] + gap[g] * s0 + gap[g + 3] * s1 + gap[g + 6] * s2; P[j + 1] = o[1] + p[1] + gap[g + 1] * s0 + gap[g + 4] * s1 + gap[g + 7] * s2; P[j + 2] = o[2] + p[2] + gap[g + 2] * s0 + gap[g + 5] * s1 + gap[g + 8] * s2;
+      const nx = M[j] / s[0], ny = M[j + 1] / s[1], nz = M[j + 2], l = sqrt(nx * nx + ny * ny + nz * nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
+    /* and the neighbourhood: each house farther off has been set down wrong */
+    const away = this.far, R = this.g.rest; for (let n = 0; n < away.length; n++) { const i = away[n], b = this.g.block[i], j = i * 3, e = form.house, lift = (0.5 + 1.9 * ((b * 7) % 5) / 4) * (b % 3 === 1 ? -0.35 : 1), tip = 0.055 * ((b * 3) % 5 - 2), cx = this.mid[b]; const r = this.g.position0; P[j] = r[j] + e * 0.25 * ((b % 4) - 1.5); P[j + 1] = r[j + 1] + e * (lift + tip * (r[j] - cx)); P[j + 2] = r[j + 2] + e * 0.9 * ((b % 3) - 1); }
+    for (const b of [a.position, a.normal]) { b.clearUpdateRanges?.(); b.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3); if (away.length) b.addUpdateRange?.(away[0] * 3, (away[away.length - 1] - away[0] + 1) * 3); b.needsUpdate = true; }
   }
   /* what does not change from picture to picture, worked out once: for every corner of the house its place, where the growth would take it, and how far a unit of each tear carries it */
   places() {
     const { rest, part, weight } = this.g, at = []; for (let i = 0; i < part.length; i++) if (part[i] >= 0) at.push(i);
-    const of = new Float32Array(at.length * 13), gap = new Float32Array(at.length * 6), d = [0, 0, 0];
+    const of = new Float32Array(at.length * 13), gap = new Float32Array(at.length * 9), d = [0, 0, 0];
     at.forEach((i, n) => { const j = i * 3, q = n * 13, k = part[i], hx = rest[j], hy = rest[j + 1]; of.set([hx, hy, rest[j + 2], k], q);
       if (k === 1) { const [my, s] = porchY(hy); of.set([my, s], q + 4); } else if (k === 2) { const [mx, a] = frontX(hx), [my, b] = frontY(hy); of.set([mx, a, my], q + 4); of[q + 12] = b; }
-      for (let c = 0; c < 2; c++) { apart(d, c ? [0, 1] : [1, 0], weight[0][i], weight[1][i], hx, hy); gap.set(d, n * 6 + c * 3); } });
+      const w = [weight[0][i], weight[1][i], weight[2][i]]; for (let c = 0; c < 3; c++) { apart(d, [0, 1, 2].map((x) => +(x === c)), w, hx, hy); gap.set(d, n * 9 + c * 3); } });
     return { at, of, gap, lo: at[0], hi: at[at.length - 1] };
   }
+  /* what goes on moving in the morning, while one plays */
+  drift(t) { this.after.update(t); }
   /* t: the opening's clock; q: sampleRupture(t) */
   update(t, q) {
     if (!q.bent && !q.insert) { if (this.on) this.off(); return; }
@@ -178,15 +207,15 @@ export class Cinema {
     for (const p of this.props()) p.show(!inside); for (const p of this.insides()) p.show(inside); for (const p of this.yard.doorProps || []) p.show(false);
     if (inside) return; /* opening.js runs the machines */
     const C = [CRATER.x, CRATER.z], far = (p) => hypot(p[0] - C[0], p[1] - C[1]), G = (stuff, p) => grow(t, stuff, far(p)), ring = (p) => ringAt(t, far(p));
-    const split = [0, 1].map((i) => fault(t, i) + 0.6 * scar(t, i));
-    this.house(G('wood', [X(-6), Z(1)]), G('wood', [X(1.45), Z(0)]), G('house', [X(-3), Z(0)]), split, 0.085 * ring([X(-6), Z(1)]) * (morning ? 0 : 1));
+    this.house(houseForm(t));
     this.drive.set(G('concrete', [X(0), Z(4.8)])); const rocks = STONES.map((p) => G('stone', p)); this.stones.set(rocks, rocks.map((v) => v.toFixed(4)).join());
     const falling = morning ? CUES.end : max(t, CUES.stretch) < CUES.wave + 2 ? t : CUES.wave + 2; this.pebbles.set(falling, falling.toFixed(3)); this.pebbles.prop.show(!inside && !morning && t > PULSES[0][0]);
-    this.clumps.forEach((c, i) => { const p = CLUMPS[i], g = G('grass', p), d = far(p) || 1, whip = morning ? 0 : 0.55 * ring(p) + 0.03 * sin(t * 2.3 + i) * soft(CUES.malfunction, CUES.stretch, t); c.set([g, whip, (p[0] - C[0]) / d, (p[1] - C[1]) / d], `${g.toFixed(4)} ${whip.toFixed(4)}`); });
+    /* first drawn in toward the core, then thrown out from it */ const suck = morning ? 0 : -0.75 * soft(CUES.stretch, CUES.tear - 0.2, t) * (1 - soft(CUES.tear - 0.1, CUES.tear + 0.15, t));
+    this.clumps.forEach((c, i) => { const p = CLUMPS[i], g = G('grass', p), d = far(p) || 1, whip = morning ? 0 : suck + 0.9 * ring(p) + 0.03 * sin(t * 2.3 + i) * soft(CUES.malfunction, CUES.stretch, t); c.set([g, whip, (p[0] - C[0]) / d, (p[1] - C[1]) / d], `${g.toFixed(4)} ${whip.toFixed(4)}`); });
     const lane = q.shot === 'face' ? clamp(soft(0.70, 0.80, q.wave * 0.97)) : 0; this.lane.set(lane); this.lane.prop.show(q.shot === 'face');
     /* in the morning flower and chip stand where she now lies. The stem goes up before the bloom opens; where the third tear crossed it, it has not quite closed */
     const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('stem', FLOWER), open = G('bloom', FLOWER), cut = fault(t, 2) + 0.18 * scar(t, 2) * soft(CUES.snap, CUES.snap + 0.2, t);
     this.flower.set([g, at, open, cut], `${g.toFixed(4)} ${open.toFixed(4)} ${cut.toFixed(4)} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
-    this.drops.show(morning); this.stones.prop.show(!morning); /* one of them would stand, a dark lump, against the edge of her morning */ this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], TWIN_WIDE * max(0.02, 1 - k)], k || 0); }
+    this.drops.show(morning); this.after.update(t); this.after.show(morning); this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], TWIN_WIDE * max(0.02, 1 - k)], k || 0); }
   }
 }

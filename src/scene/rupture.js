@@ -15,18 +15,18 @@ export const CUES = {
   snap: 55.40,         // ... until that seam shuts
   rupture: 55.90,      // gold leaves through the tears, toward the garage
   tools: 57.80,        // inside the garage: a drill,
-  vacuum: 59.10,       // a shop vacuum,
-  mower: 60.40,        // a mower
-  returnDog: 62.40,    // back to her and the stretched yard
-  collapse: 64.00,     // the core falls into itself
-  wave: 64.80,         // and lets go once
-  face: 65.80,         // her face, as it comes
-  cut: 68.40,          // black, in one picture
-  wind: 70.10,
-  breath: 70.45,
-  reveal: 71.30,       // the morning comes up
-  rise: 73.70,         // she stands
-  end: 77.40,
+  vacuum: 59.60,       // a shop vacuum,
+  mower: 61.60,        // a mower
+  returnDog: 64.60,    // back to her and the stretched yard
+  collapse: 66.20,     // the core falls into itself
+  wave: 67.00,         // and lets go once
+  face: 68.00,         // her face, as it comes
+  cut: 70.60,          // black, in one picture
+  wind: 72.30,
+  breath: 72.65,
+  reveal: 73.50,       // the morning comes up
+  rise: 75.50,         // she stands
+  end: 81.50,
 };
 export const BACK = CUES.core;
 export const SHUT = CUES.reveal + 0.95; // the black is gone
@@ -34,8 +34,8 @@ export const SHUT = CUES.reveal + 0.95; // the black is gone
 /* the three machines: when the gold starts toward each, when it touches, when the thing moves of itself, when we look away */
 export const MACHINES = {
   drill: { from: 57.80, contact: 58.22, awake: 58.60, end: CUES.vacuum },
-  vacuum: { from: 58.80, contact: 59.42, awake: 59.82, end: CUES.mower },
-  mower: { from: 60.40, contact: 61.14, awake: 61.42, pull1: 61.50, pull2: 61.92, end: CUES.returnDog },
+  vacuum: { from: 59.30, contact: 59.90, awake: 60.30, end: CUES.mower },
+  mower: { from: 61.60, contact: 62.34, awake: 62.62, pull1: 62.75, pull2: 63.55, end: CUES.returnDog },
 };
 
 const { sin, cos, exp, min, max, PI } = Math, TAU = 2 * PI;
@@ -133,8 +133,8 @@ export function sampleRupture(t, calm = false) {
     black: t >= C.cut && t < C.reveal ? 1 : t >= C.reveal && t < SHUT ? 1 - soft(C.reveal, SHUT, t) : 0,
     morning: t >= C.cut && t < C.end,
     breath: t >= C.breath && t < C.end ? max(0, sin((t - C.breath) * TAU / 2.6)) : 0,
-    ear: soft(71.90, 72.25, t) * (t < C.end ? 1 : 0),
-    wake: soft(72.40, 73.20, t) * (t < C.end ? 1 : 0),            // her eyes open, her head comes up
+    ear: soft(74.10, 74.45, t) * (t < C.end ? 1 : 0),
+    wake: soft(74.60, 75.40, t) * (t < C.end ? 1 : 0),            // her eyes open, her head comes up
     rise: soft(C.rise, C.rise + 1.15, t) * (t < C.end ? 1 : 0),   // and she stands
   };
   return out;

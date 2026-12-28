@@ -1,7 +1,7 @@
 // The gold lines of the opening's second half: the light that leaves through the places where space has torn (the tears themselves are drawn by fx/magic.wgsl.js) and runs for the garage, the small flower traced beside the huge one, the one bright point that stays of the black star, dew in the morning.
 // Flat strips turned to the camera, as wide as so many pixels of a 1080 picture, hidden by whatever stands in front. When: src/scene/rupture.js.
 import * as THREE from 'three/webgpu'; import { shaded, mesh, Buf } from '../engine/gpu.js'; import { MATH } from '../engine/light.wgsl.js';
-import { CUES, STREAM_TIME, LEAD, soft, grow } from '../scene/rupture.js'; import { YARD_CAM, FLOWER, TWIN, TWIN_G, TWIN_WIDE, bloomAt, outline, dew } from '../yard/cinema.js';
+import { CUES, STREAM_TIME, LEAD, soft, grow, fault, scar } from '../scene/rupture.js'; import { YARD_CAM, FLOWER, TWIN, TWIN_G, TWIN_WIDE, bloomAt, outline, dew, cutEdge } from '../yard/cinema.js';
 import { X, Z, LIFT, line, CRATER, ground } from '../yard/plan.js';
 const { sin, cos, min, max, hypot, PI } = Math, N = 700;
 const VS = `fn rift_vs(v: u32, i: u32, f: FP, S: ptr<storage, array<vec4<f32>>, read>) -> mat4x4<f32> { let A = (*S)[i * 4u]; let B = (*S)[i * 4u + 1u]; let C = (*S)[i * 4u + 2u]; let D = (*S)[i * 4u + 3u]; if (B.w <= 0.0) { return mat4x4<f32>(vec4<f32>(2.0, 2.0, 2.0, 1.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0)); }
@@ -69,6 +69,12 @@ export class Rifts {
     }
     /* dew catches the low sun: a point of light on each drop, each twinkling in its own time */
     if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 1.9, 2.4 + 6.8 * e * e, [15 * e, 13.8 * e, 10.8 * e], [1.0 * e, 0.84 * e, 0.48 * e]); });
+    /* gold on the broken edges themselves: it only picks out what has really come apart, and stays, faint, where it did not close */
+    if (q.on && t >= CUES.tear && q.shot !== 'tools' && q.shot !== 'mower') for (let c = 0; c < 3; c++) {
+      const i = c === 2 ? 1 : c, open = min(1.3, fault(t, i) + 0.6 * scar(t, i)); if (open < 0.03) continue; const e = gain * (q.morning ? 0.16 : 0.30 + 0.45 * min(1, fault(t, i)));
+      for (const side of [1, -1]) { const E = cutEdge(t, c, side); for (let j = 0; j + 1 < E.length; j++) { const f = e * (0.75 + 0.25 * sin(j * 2.1 + t * 7 + c)); this.seg(E[j], E[j + 1], 1.1, 8, [8 * f, 6.4 * f, 3.6 * f], [2.4 * f, 1.2 * f, 0.2 * f]); }
+        /* specks getting out of it */ for (let n = 0; n < 9; n++) { const u = (t * 0.8 + n * 0.381 + c * 0.17) % 1, a = E[(n * 5 + 3) % E.length], p = [a[0] + 0.25 * u * sin(n * 7), a[1] + 0.45 * u, a[2] + 0.35 * u]; this.seg(p, p, 1.0, 3, [5 * e * (1 - u), 3.8 * e * (1 - u), 1.8 * e * (1 - u)], [e, 0.5 * e, 0.05 * e]); } }
+    }
     this.commit();
   }
   commit() { this.S.attr.needsUpdate = true; this.mesh.visible = this.n > 0; }

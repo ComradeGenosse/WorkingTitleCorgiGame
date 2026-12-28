@@ -189,13 +189,14 @@ const BACK_TO = keys([
   [CUES.wave, { pos: [-1.22, 0.76, 2.90], at: [0.48, 0.34, 0.45], fov: 46, far: 3.4 }],
   [CUES.face, { pos: [-1.55, 1.20, 3.55], at: [0.95, 0.66, -1.0], fov: 53, far: 5 }],
 ]);
-/* the morning, measured from where she lies */
+/* the morning, measured from where she lies: close on her with the rest hidden, up with her eyes to the flower, then back and up over the whole changed yard */
 const MORNING = keys([
-  [CUES.reveal, { pos: [0.30, 0.12, 1.10], at: [0.00, 0.74, -0.20], fov: 70, stops: 4 }],
-  [72.45, { pos: [0.30, 0.20, 1.20], at: [-0.01, 0.48, -0.05], fov: 50, stops: 4 }],
-  [CUES.rise, { pos: [0.36, 0.20, 1.55], at: [-0.02, 0.22, 0.05], fov: 46, stops: 4 }],
-  [75.30, { pos: [0.22, 0.40, 1.90], at: [-0.14, 0.36, -0.16], fov: 48, stops: 5 }],
-  [CUES.end, { pos: [1.45, 0.84, 3.00], at: [-0.22, 0.98, -1.70], fov: 54, stops: 8 }],
+  [CUES.reveal, { pos: [0.24, 0.13, 0.74], at: [0.00, 0.075, 0.08], fov: 36, stops: 2.2 }],
+  [CUES.rise, { pos: [0.34, 0.20, 1.10], at: [-0.02, 0.17, 0.05], fov: 40, stops: 2.8 }],
+  [CUES.rise + 1.1, { pos: [0.34, 0.20, 1.35], at: [-0.16, 0.42, -0.10], fov: 50, stops: 4 }],
+  [CUES.rise + 2.2, { pos: [0.40, 0.24, 1.65], at: [-0.36, 0.95, -0.42], fov: 58, stops: 5 }],
+  [CUES.end - 1.2, { pos: [1.75, 1.45, 4.10], at: [-0.30, 0.90, -1.80], fov: 60, stops: 9 }],
+  [CUES.end, { pos: [1.60, 1.25, 3.70], at: [-0.25, 0.90, -1.75], fov: 58, stops: 9 }],
 ]);
 export const lastLook = (land) => { const [mx, mz] = MORNING_AT, y = land.height(mx, mz), v = along(MORNING, CUES.end); return { pos: [mx + v.pos[0], y + v.pos[1], mz + v.pos[2]], at: [mx + v.at[0], y + v.at[1], mz + v.at[2]], fov: v.fov }; };
 /* the shots: from when, and where the camera is u of the way through (0 … 1). fov: angle of view; far: where it is sharp; stops: small numbers blur more */
@@ -275,7 +276,7 @@ export class Opening {
   /* the yard as the last picture of the ending leaves it, to play in: the same things in the same places, the same low sun */
   morning() { const { yard } = this.game.world; this.breakable(); this.broke = true; this.morned = false; const q = this.dawned = { ...sampleRupture(T.end), bent: true, morning: true, on: false, insert: null }; yard.cinema.update(T.end, q); yard.machines.show(false); this.day_(T.end); this.glint(0); }
   /* the dew goes on catching the sun. t: seconds since the morning began */
-  glint(t) { this.game.world.yard.rifts.update(T.end + t, this.dawned); }
+  glint(t) { this.game.world.yard.rifts.update(T.end + t, this.dawned); yard.cinema?.drift(T.end + t); }
   /* the copy of the yard that can bend, and the gold lines: made before the scene plays, not on a cut */
   breakable() { this.game.world.yard.breakable?.(); }
   /* everything of the second half put away */
@@ -320,8 +321,8 @@ export class Opening {
       let deep = 0; const uv = line.map((w) => { deep += max(0.3, -p.set(...w).applyMatrix4(view).z) / line.length; p.set(...w).project(this.cam); return [p.x * 0.5 + 0.5, 0.5 - p.y * 0.5]; }); if (line.some((w) => p.set(...w).applyMatrix4(view).z > -0.3)) return; /* behind the eye */
       const at = TEARS[i], flare = exp(-max(0, t - at) / 0.35) + (i === 2 ? 2.2 * exp(-(((t - CUES.snap) / 0.07) ** 2)) : 0) + ringAt(t, 3) * 0.6;
       set('faultA' + i, uv[0][0], uv[0][1], uv[1][0], uv[1][1]); set('faultB' + i, uv[2][0], uv[2][1], uv[3][0], uv[3][1]); set('faultC' + i, uv[4][0], uv[4][1], uv[5][0], uv[5][1]);
-      set('faultD' + i, open * calm, deep, soft(at, at + 0.45, t), ((0.22 * left + 0.40 * min(1.4, open)) * (1 - 0.6 * soft(CUES.rupture, CUES.tools, t)) /* once the gold has run out of them they are nearly dark */ + 0.8 * flare) * q.gain);
-      set('faultE' + i, [0.044, -0.050, 0.036][i], [0.13, -0.11, 0.17][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
+      set('faultD' + i, 0.28 * open * calm, deep, 0.18 * soft(at, at + 0.45, t) /* the house itself comes apart now (cinema.js): on the picture only a hint of it, without the branches that read as lightning */, 0.4 * ((0.22 * left + 0.40 * min(1.4, open)) * (1 - 0.6 * soft(CUES.rupture, CUES.tools, t)) /* once the gold has run out of them they are nearly dark */ + 0.8 * flare) * q.gain);
+      set('faultE' + i, [0.020, -0.022, 0.016][i], [0.05, -0.04, 0.07][i], (i < 2 ? soft(at, at + 0.05, t) * (1 - soft(at + 0.55, at + 0.62, t)) : soft(CUES.twin, CUES.twin + 0.05, t) * (1 - soft(CUES.snap - 0.04, CUES.snap, t))) * calm, i); /* how far it slips | how much larger one side is than the other | the other yard that shows through */
     });
   }
   /* the morning after, put there under black: the sun low and warm, no crater, nothing left in the air */

@@ -57,7 +57,7 @@ function drillState(t) {
   let th = 0, trig = 0, kick = 0, buzz = 0;
   for (const [at, long] of BURSTS) { const s = t - at; if (s <= 0) continue; const run = 0.035; /* up to speed at once, stops dead */
     th += 27 * (min(s, long) - run * (1 - exp(-min(s, long) / run))); trig = max(trig, env(t, at - 0.045, 0.045, long, 0.05)); kick += exp(-s / 0.07) * cos(s * 48); if (s < long) buzz = 1; }
-  return { th, trig, kick, buzz, t };
+  return { th, trig, kick, buzz, t, look: soft(D.awake + 0.62, D.awake + 0.95, t) };
 }
 function drill(k, s) {
   const [x, y] = AXIS, from = here(k);
@@ -89,9 +89,15 @@ function drill(k, s) {
     tube(k, [[x, y, -1.318], [x, y, -1.222], [x, y, -1.210]], [0.0062, 0.0062, 0.0008], 'metal', STEEL, 10);
     for (const off of [0, PI]) k.bar(Array.from({ length: 17 }, (_, i) => { const u = i / 16, a = off + u * 9; return [x + cos(a) * 0.0062, y + sin(a) * 0.0062, -1.296 + 0.082 * u]; }), 0.0019, 'paint', DARK, 4);
     turn(k, n, [x, y, 0], 'z', s.th); }
-  /* motor torque twists it on its hook, and it chatters */
-  turn(k, from, [x, y, -1.535], 'z', 0.085 * s.kick); turn(k, from, [x, y + 0.06, -1.535], 'x', -0.040 * s.kick);
-  if (s.buzz) shift(k, from, [0.0016 * sin(s.t * 390), 0.0012 * sin(s.t * 310), 0]);
+  /* motor torque throws it about on its hook, it chatters; then it notices something and comes round to face it */
+  for (let v = from; v < here(k); v++) { const i = v * 3, p = drillMoved([k.P[i] - k.o[0], k.P[i + 1] - k.o[1], k.P[i + 2] - k.o[2]], s), n = drillWay([k.N[i], k.N[i + 1], k.N[i + 2]], s); for (let c = 0; c < 3; c++) { k.P[i + c] = k.o[c] + p[c]; k.N[i + c] = n[c]; } }
+}
+function drillWay([x, y, z], s) {
+  let c = cos(0.34 * s.kick), n = sin(0.34 * s.kick); [x, y] = [x * c - y * n, x * n + y * c]; c = cos(-0.22 * s.kick); n = sin(-0.22 * s.kick); [y, z] = [y * c - z * n, y * n + z * c]; c = cos(-0.85 * s.look); n = sin(-0.85 * s.look); [z, x] = [z * c - x * n, z * n + x * c]; return [x, y, z];
+}
+function drillMoved(p, s) {
+  const P = [AXIS[0], AXIS[1], -1.535], d = drillWay(sub(p, P), s), back = max(0, s.kick), b = s.buzz ? 1 : 0;
+  return [P[0] + d[0] - 0.035 * back - 0.085 * s.look + b * 0.0048 * sin(s.t * 390), P[1] + d[1] + 0.025 * back + b * 0.0036 * sin(s.t * 310), P[2] + d[2] - 0.085 * back + 0.02 * s.look];
 }
 /* what hangs behind it, so that the wall is not bare: a dark board with a few things on it. Stands still */
 function board(k) {
@@ -112,19 +118,20 @@ function board(k) {
 const V = MACHINES.vacuum, AT = [4.08, -2.15];
 function vacState(t) {
   const s = t - V.awake, on = s > 0 ? 1 : 0, stiff = soft(V.contact + 0.08, V.awake, t), rise = s > 0 ? soft(0, 0.38, s) * (1 + 0.20 * exp(-s / 0.20) * sin(s * 17)) : 0;
-  const roll = s > 0 ? soft(0.08, 0.55, s) : 0, breath = s > 0 ? sin(s * TAU * 2.4) * soft(0, 0.2, s) : 0, at = [AT[0] - 0.035 * roll, AT[1] + 0.085 * roll];
-  return { t, s: max(0, s), on, stiff, rise, roll, breath, at };
+  const roll = s > 0 ? soft(0.08, 0.55, s) : 0, breath = s > 0 ? sin(s * TAU * 2.4) * soft(0, 0.2, s) : 0, at = [AT[0] - 0.09 * roll, AT[1] + 0.25 * roll], snap = s > 0 ? soft(0.86, 0.94, s) * (1 - soft(1.04, 1.26, s)) : 0, back = s > 0 ? soft(0.62, 0.84, s) * (1 - soft(0.86, 0.92, s)) : 0;
+  return { t, s: max(0, s), on, stiff, rise, roll, breath, at, snap, back };
 }
 /* the hose: lying on the floor | stiff | up and swaying like something that looks for food */
 const LIE = [[4.015, 0.300, -1.955], [3.975, 0.270, -1.855], [3.955, 0.075, -1.760], [4.040, 0.040, -1.610], [4.200, 0.040, -1.545], [4.300, 0.040, -1.405]];
 const STIFF = [[4.015, 0.300, -1.955], [3.965, 0.320, -1.845], [3.920, 0.190, -1.735], [3.980, 0.075, -1.590], [4.150, 0.060, -1.480], [4.270, 0.075, -1.345]];
-const ALIVE = [[4.015, 0.330, -1.955], [3.920, 0.500, -1.830], [3.870, 0.720, -1.690], [4.030, 0.800, -1.560], [4.150, 0.600, -1.475], [4.060, 0.420, -1.330]];
+const ALIVE = [[4.015, 0.330, -1.955], [3.900, 0.640, -1.830], [3.840, 1.030, -1.680], [4.010, 1.240, -1.520], [4.160, 1.050, -1.380], [4.050, 0.800, -1.230]];
 function hosePoints(q) {
   const move = [q.at[0] - AT[0], 0, q.at[1] - AT[1]];
   const ctl = LIE.map((p, i) => {
     let o = mix3(mix3(p, STIFF[i], q.stiff), ALIVE[i], q.rise); const u = i / (LIE.length - 1);
     if (q.stiff > 0 && !q.on) o = add(o, [sin(q.t * 61 + i * 2), sin(q.t * 47 + i), 0], 0.006 * q.stiff * u); /* it trembles before it moves */
-    if (q.on) o = add(o, [sin(q.s * 9.0 - u * 4.6) * 0.075, sin(q.s * 6.2 - u * 3.1) * 0.040, cos(q.s * 7.4 - u * 4.0) * 0.040], u * soft(0.05, 0.3, q.s));
+    if (q.on) o = add(o, [sin(q.s * 7.0 - u * 3.6) * 0.17, sin(q.s * 5.2 - u * 3.1) * 0.07, cos(q.s * 5.4 - u * 3.0) * 0.06], u * soft(0.05, 0.3, q.s) * (1 - q.snap));
+    /* draws back its head, then strikes at the eye */ o = add(o, [-0.03 * q.snap + 0.10 * q.back, 0.02 * q.snap + 0.10 * q.back, 0.55 * q.snap - 0.24 * q.back], u * u);
     return add(o, move, 1 - u * 0.8);
   });
   return spline(ctl, 44);
@@ -152,7 +159,7 @@ function vac(k, q) {
     for (let i = 0; i < 2; i++) { const a = way / r + i * PI; k.bar([[c[0] - 0.014, r, c[2] - 0.016], [c[0] - 0.014, r + cos(a) * r * 0.7, c[2] - 0.016 + sin(a) * r * 0.7]], 0.004, 'metal', STEEL, 4); }
     k.bar([[c[0], r, c[2] - 0.016], [c[0], 0.085, c[2]]], 0.008, 'metal', STEEL, 6); turn(k, n, [c[0], 0, c[2]], 'y', swing); }
   /* the motor shakes drum and head */
-  if (q.on) shift(k, from, [0.0026 * sin(q.t * 213), 0, 0.0021 * sin(q.t * 171)]);
+  const j = q.on ? 2.2 : 3.5 * q.stiff; if (j) shift(k, from, [0.0026 * j * sin(q.t * 213), 0, 0.0021 * j * sin(q.t * 171)]); /* it shudders before it is awake */
   /* ribbed hose */
   const pts = hosePoints(q), rib = q.on ? 0.0044 + 0.0012 * q.breath : 0.0042; tube(k, pts, pts.map((_, i) => 0.0285 + (i % 2 ? rib : 0)), 'metal', BLACK, 12);
   /* the nozzle: a flat black mouth */
@@ -183,8 +190,8 @@ function loose(k, q) {
 const M = MACHINES.mower, PIVOT = [-1.375, 0.035, -0.86];
 function mowState(t) {
   const a = t - M.pull1, b = t - M.pull2; let lean = 0, hop = 0, spin = 0, blade = 0, shake = 0, cord = 0;
-  if (a > 0) { lean += 0.020 * exp(-a / 0.09) * sin(a * 46); shake += 0.45 * exp(-a / 0.12); spin += 1.1 * (1 - exp(-a / 0.09)); blade += 0.9 * (1 - exp(-a / 0.09)); }
-  if (b > 0) { lean += 0.135 * exp(-b / 0.20) * sin(b * 21) + 0.045 * soft(0, 0.07, b) * (1 + 0.35 * sin(b * 33)); shake += 1.0 + 1.4 * exp(-b / 0.15); hop = 0.030 * max(0, sin(PI * clamp(b / 0.16))) + 0.012 * max(0, sin(PI * clamp((b - 0.19) / 0.12))); spin += 16 * (b - 0.05 * (1 - exp(-b / 0.05))); blade += 44 * (b - 0.07 * (1 - exp(-b / 0.07))); }
+  if (a > 0) { lean += 0.055 * exp(-a / 0.09) * sin(a * 46); shake += 1.1 * exp(-a / 0.12); hop = 0.022 * max(0, sin(PI * clamp(a / 0.14))); spin += 1.1 * (1 - exp(-a / 0.09)); blade += 0.9 * (1 - exp(-a / 0.09)); }
+  if (b > 0) { lean += 0.27 * exp(-b / 0.30) * sin(b * 13) + 0.20 * soft(0, 0.09, b) * (1 + 0.22 * sin(b * 23)); shake += 1.6 + 2.6 * exp(-b / 0.2); hop = 0.125 * max(0, sin(PI * clamp(b / 0.30))) + 0.055 * max(0, sin(PI * clamp((b - 0.34) / 0.20))) + 0.02 * soft(0.5, 0.6, b) * abs(sin(b * 31)); spin += 22 * (b - 0.05 * (1 - exp(-b / 0.05))); blade += 44 * (b - 0.07 * (1 - exp(-b / 0.07))); }
   cord = env(t, M.pull1 - 0.09, 0.09, 0.0, 0.16) * 0.75 + env(t, M.pull2 - 0.10, 0.10, 0.04, 0.20);
   lean = max(-0.022, lean); /* toward the wall there is no room */
   return { t, lean, hop, spin, blade, shake, cord };
@@ -224,7 +231,7 @@ function mow(k, q) {
     tube(k, [[c[0], c[1], face - 0.008], [c[0], c[1], face + 0.008]], [0.015, 0.015], 'metal', STEEL, 8);
     k.bar([[-1.400, y, z], [c[0], c[1], z]], 0.016, 'metal', DARK, 6); });
   /* the starter cord and its grip */
-  const hand = mix3(GRIP, [-1.470, 1.115, -0.520], q.cord); k.bar([GUIDE, mix3(GUIDE, hand, 0.5), hand], 0.0042, 'paint', [0.35, 0.34, 0.30], 5); k.bar([add(hand, [0, 0, -0.042]), add(hand, [0, 0, 0.042])], 0.015, 'paint', RUBBER, 8);
+  const hand = mix3(GRIP, [-1.350, 1.230, -0.420], q.cord); k.bar([GUIDE, mix3(GUIDE, hand, 0.5), hand], 0.0042, 'paint', [0.35, 0.34, 0.30], 5); k.bar([add(hand, [0, 0, -0.042]), add(hand, [0, 0, 0.042])], 0.015, 'paint', RUBBER, 8);
   /* torque: the whole thing rocks on its lower wheels, twists and jumps */
   turn(k, from, PIVOT, 'z', -q.lean); turn(k, from, PIVOT, 'y', 0.35 * q.lean);
   if (q.shake) shift(k, from, [0.0024 * q.shake * sin(q.t * 251), 0.0020 * q.shake * sin(q.t * 197 + 1), 0.0014 * q.shake * sin(q.t * 223 + 2)]);
@@ -318,8 +325,8 @@ export class Machines {
   toolLight(t, v, rifts, gain) {
     trail(rifts, TRAILS.drill, D, t, gain, false); trail(rifts, TRAILS.vacuum, V, t, gain, false);
     /* the drill */
-    if (t >= D.contact) { const fill = soft(D.contact, D.awake - 0.03, t), flare = 1 + 0.9 * env(t, D.awake, 0.02, 0.05, 0.22); seams(rifts, DRILL_SEAMS, fill, 0.85 * gain * flare, t, null, 1.35);
-      if (t >= D.awake) { dot(rifts, [4.36, 1.514, -1.444], 2.4, 15, 1.3 * gain * (0.8 + 0.2 * sin(t * 70))); const s = drillState(t); if (s.buzz) for (let i = 0; i < 12; i++) { const age = (t * 9 + dice(i)) % 1, a = dice(i + 31) * TAU + i, r = 0.02 + 0.13 * age, p = [4.36 + cos(a) * r, AXIS[1] + sin(a) * r - 0.05 * age * age, -1.30 + 0.05 * dice(i + 7)]; stroke(rifts, [p, add(p, [cos(a) * 0.022, sin(a) * 0.022, 0])], 0, 1, 0.55, 2.4, () => 0.9 * gain * (1 - age)); } } }
+    if (t >= D.contact) { const fill = soft(D.contact, D.awake - 0.03, t), flare = 1 + 0.9 * env(t, D.awake, 0.02, 0.05, 0.22); const q_ = drillState(t); seams(rifts, DRILL_SEAMS, fill, 0.85 * gain * flare, t, (p) => drillMoved(p, q_), 1.35);
+      if (t >= D.awake) { dot(rifts, drillMoved([4.36, 1.514, -1.444], q_), 2.4, 15, 1.3 * gain * (0.8 + 0.2 * sin(t * 70))); const s = drillState(t); if (s.buzz) for (let i = 0; i < 12; i++) { const age = (t * 9 + dice(i)) % 1, a = dice(i + 31) * TAU + i, r = 0.02 + 0.13 * age, p = [4.36 + cos(a) * r, AXIS[1] + sin(a) * r - 0.05 * age * age, -1.30 + 0.05 * dice(i + 7)]; stroke(rifts, [p, add(p, [cos(a) * 0.022, sin(a) * 0.022, 0])], 0, 1, 0.55, 2.4, () => 0.9 * gain * (1 - age)); } } }
     /* the vacuum */
     if (t >= V.contact) { const fill = soft(V.contact, V.awake - 0.02, t), throb = 1 + 0.35 * v.breath; seams(rifts, vacSeams(v), fill, 0.75 * gain * throb, t);
       if (t >= V.awake) { const N = mouth(v), on = soft(0, 0.15, v.s);
@@ -340,6 +347,9 @@ export class Machines {
     for (const [at, many, most] of [[M.pull1, 14, 0.45], [M.pull2, 34, 1.0]]) { const s = t - at; if (s <= 0 || s > 0.6) continue;
       for (let i = 0; i < many; i++) { const u = s - 0.05 * dice(i + at); if (u <= 0) continue; const y0 = 0.15 + 0.75 * dice(i + 5), z0 = -1.12 + 0.55 * dice(i + 9), fall = (w) => [-1.31 + (0.05 + 0.25 * dice(i + 13)) * w * most, max(0.006, y0 - 1.6 * w * w), z0 + (dice(i + 17) - 0.3) * 0.25 * w];
         stroke(rifts, [fall(max(0, u - 0.025)), fall(u)], 0, 1, 0.55, 2.0, () => 0.30 * gain * most * (1 - s / 0.6), [4.2, 3.6, 2.6], [0.9, 0.55, 0.16]); } }
+    /* it looks: two green lamps come on in the engine's face, a first sight of what it will be */
+    const eyes = soft(M.pull2 + 0.12, M.pull2 + 0.30, t) * (0.85 + 0.15 * sin(t * 40));
+    if (eyes > 0) for (const x of [-1.622, -1.508]) { stroke(rifts, [[x - 0.022, 0.628, -0.592], [x + 0.022, 0.612 + (x < -1.56 ? 0 : 0.032), -0.592]], 0, 1, 2.6, 15, () => 1.3 * eyes, [2.0, 9.5, 1.4], [0.15, 2.6, 0.08], move); }
     /* the second pull: sparks out of the muffler and from under the lower wheel */
     const s = t - M.pull2; if (s > 0 && s < 0.55) {
       for (let i = 0; i < 30; i++) { const u = s - 0.10 * dice(i + 61) ** 2, life = 0.18 + 0.22 * dice(i + 67); if (u <= 0 || u > life) continue; const muffled = i < 20, o = muffled ? [-1.575, 0.335, -0.54] : [-1.37, 0.045, -0.53], vel = [(dice(i + 71) - (muffled ? 0.2 : 0.35)) * 1.1, (muffled ? 0.1 : 0.5) + dice(i + 73) * 0.9, 0.35 + dice(i + 79) * 1.0], fly = (w) => [o[0] + vel[0] * w, max(0.005, o[1] + vel[1] * w - 3.2 * w * w), o[2] + vel[2] * w];
@@ -369,10 +379,10 @@ const keys = (list, stops, shake = null) => (t) => {
 };
 export const MACHINE_CAMS = {
   /* from the aisle, looking back along the wall: first the gold climbing it, then close on the thing */
-  drill: keys([[D.from, [3.50, 1.50, -0.66], [4.44, 1.06, -1.52], 44], [D.contact, [3.62, 1.56, -0.86], [4.39, 1.36, -1.51], 37], [D.awake, [3.70, 1.60, -0.98], [4.35, 1.465, -1.48], 31], [D.end, [3.76, 1.60, -1.04], [4.34, 1.47, -1.48], 29]], 4),
+  drill: keys([[D.from, [3.50, 1.50, -0.66], [4.44, 1.06, -1.52], 44], [D.contact, [3.62, 1.56, -0.86], [4.39, 1.36, -1.51], 37], [D.awake, [3.62, 1.60, -0.90], [4.33, 1.46, -1.49], 36], [D.end, [3.62, 1.58, -0.88], [4.29, 1.47, -1.49], 36]], 4),
   /* over the fast car's wing (the camera stays right of its side), down the aisle: the drum, the hose rearing up toward the eye, the things on the floor */
-  vacuum: keys([[MACHINES.drill.end, [3.98, 1.28, -0.54], [4.07, 0.30, -1.74], 44], [V.awake, [3.96, 1.23, -0.60], [4.06, 0.31, -1.68], 44], [V.end, [3.93, 1.32, -0.42], [4.05, 0.34, -1.62], 46]], 5),
+  vacuum: keys([[MACHINES.drill.end, [3.96, 1.30, -0.30], [4.05, 0.36, -1.72], 46], [V.awake, [3.95, 1.26, -0.34], [4.04, 0.38, -1.66], 46], [V.awake + 0.5, [3.90, 1.30, -0.02], [4.02, 0.66, -1.55], 52], [V.end, [3.90, 1.30, 0.02], [4.01, 0.68, -1.50], 52]], 5),
   /* low by the open door, clear of the door's upright track: the engine's side and the underside together. In to the engine, back a little when it takes */
-  mower: keys([[M.from, [-0.52, 0.96, 0.30], [-1.34, 0.36, -0.82], 49], [M.contact, [-0.66, 0.90, 0.18], [-1.44, 0.45, -0.76], 45], [M.pull1, [-0.70, 0.86, 0.14], [-1.46, 0.48, -0.78], 42], [M.pull2, [-0.70, 0.86, 0.14], [-1.46, 0.49, -0.78], 42], [M.end, [-0.56, 0.88, 0.30], [-1.42, 0.53, -0.80], 49]], 5,
+  mower: keys([[M.from, [-0.52, 0.96, 0.30], [-1.34, 0.36, -0.82], 49], [M.contact, [-0.66, 0.90, 0.18], [-1.44, 0.45, -0.76], 45], [M.pull1, [-0.70, 0.86, 0.14], [-1.46, 0.48, -0.78], 42], [M.pull2, [-0.70, 0.86, 0.14], [-1.46, 0.49, -0.78], 42], [M.end, [-0.34, 0.98, 0.50], [-1.34, 0.56, -0.80], 53]], 5,
     (t) => { const s = t - M.pull2; if (s <= 0) return [0, 0, 0]; const q = 0.014 * exp(-s * 5) + 0.0022; return [q * sin(s * 73), q * sin(s * 91 + 1), 0]; }),
 };
