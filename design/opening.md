@@ -32,22 +32,45 @@ It already has the real star with bent light, the light draining out of the sky 
 
 **Fifth pass, 27 December 2026, his five wishes, not yet judged by him.** The scene is 52.6 seconds long now. (1) *Gaits:* every dog walks, trots and gallops her own way, `GAIT` in `src/dog/brain.js`, after four videos of his (they stay out of the repository). Prana and Koba are taken from the videos; Nara does not walk in them, only wrestles and leaps, so hers is a guess until there is a video. This holds in the whole game, not only here. (2) *The star* hangs small in the sky, then comes down with about 95 m/s and bursts the ground open. The dogs see it coming and scatter in three directions (`AWAY`), look up one after the other (`T.peek`), and creep back (`T.creep`; at `T.pop` the hole spits and they freeze) to the same three noses. (3) *Koba and Nara* fall into it as real things fall into a black hole: near parts first and faster, drawn out into a thread that is swept round (`fell`, `fx_fall`). (4) *PRANA* is cut into her tag (`NAME` in `src/dog/parts.wgsl.js`), and the last picture shows it. (5) *Eyes, noses, tag and window panes* mirror the burning hole, the star and the sparks (`lamp_look`, frame slots `lamp` and `lampB`). He liked it ("that was great!"), except that the noses shone and the eyes seemed to glow. Since then noses only have a breath of light, and the eyes mirror the hole as a round wet ball does: small, low and dim, no halo (`eye_lamp`). Keep it that quiet.
 
-**The new ending, 28 December 2026, from his plan "When the yard breaks", not yet judged by him.** Everything up to the ejection at 46.2 s is as it was, picture and sound. Then, instead of Prana alone, her face and black at 52.6 s (items 6 and 7 above end differently now):
+**The ending, second pass, 28 December 2026, from his plan "Rupture cinematic and continuity polish", not yet judged by him.** Everything up to the ejection is as it was. The idea that holds it together is his: the stretching causes the fractures, the fractures release the gold, the gold wakes the machines, the collapse changes the world for good. Seconds are on the opening's clock; the blow is at 45.8.
 
-| Seconds | Picture | Sound |
+| Seconds | Picture |
+|---|---|
+| 45.8 | the blow and the two thrown dogs, now left to finish |
+| 47.2 | the black core gathers again inside the dying blast, then stands unnaturally still |
+| 48.8 | its rings run backwards, gravity pulses, Prana braces and slips |
+| 49.8 | rings of stretching run out through grass, stone, concrete, wood and the house |
+| 51.8 | space tears: three jagged openings whose two sides do not meet; the flower is cut, doubled, and snaps shut |
+| 55.9 | gold leaves the rim toward the garage |
+| 57.8 | the drill, then the vacuum, then the mower: each is touched, fills with the gold, and wakes |
+| 62.4 | back to the yard, grown |
+| 64.0 | the core falls to a point; one last wave finishes the growing |
+| 65.8 | her face, gold in her eyes; black at 68.4 |
+| 71.3 | morning under the flower; she wakes, stands, and the camera draws back until the house stands over her |
+| 77.4 | **the game goes on there**: region 1A |
+
+Where it is: times `src/scene/rupture.js` (the one sheet); shots and acting `src/scene/opening.js`; the growing yard `src/yard/cinema.js`, the cut house `src/yard/fracture.js`, the machines `src/yard/machines.js`; gold and grit `src/fx/rifts.js`; the tears `src/fx/magic.wgsl.js`; sound the last part of `scripts/sound/opening.py`; tests `test/rupture.mjs` and `test/morning.mjs`.
+
+**Region 1A, as far as it goes.** `?place=game&at=morning`. Prana alone, the yard as the ending leaves it, free to walk, run and jump. What she can walk into has followed the picture: the porch steps are now a climb of three jumps, the front of the garage is drawn together, the split drive slopes to the break, the flower's stem stands. It is a start, not a designed level: nothing to do, nothing to collect, no enemies; only his house and drive have changed; the grown grass and stones have no body.
+
+**Measured** on his PC (RTX 5090, built-in browser, `?q=ultra`, seconds 40 to 72, the same way for both), before and after:
+
+| | before (`dcd8855`) | after (`8a17eb0` and the commit before it) |
 |---|---|---|
-| 46.2 | the black core and its rings stop dead, then run backwards | silence, then a rough low breathing rumble |
-| 48.2 | a long low look at the yard that does not move: the drive splits, stones and grass rise, a small bent flower becomes taller than her, the porch climbs, the garage draws itself together. She and the pale chip by her paw stay the same size | stone and wood |
-| 54.7 | three hairlines in the empty air; for half a second the small flower and the huge one side by side | three glass ticks, a sucked-in snap |
-| 59.2 | gold leaves along the tears | a climbing hiss |
-| 60.1 | the garage: a tool jumps, the vacuum comes on, the mower coughs twice | the same |
-| 62.7 | the core falls to one bright point; a last wave finishes the growing; her face, gold in her eyes | everything falls in, then pressure |
-| 65.2 | black | three silent seconds, wind, her breathing |
-| 69.2 | morning under the flower; she breathes, an ear lifts, she opens her eyes | the same |
+| first play, worst picture | 2314 ms | 157 ms |
+| first play, worst 1 % | 204 ms | 32 ms |
+| second play, average picture | 6.8 ms | 7.9 ms |
+| second play, worst picture | 36 ms | 34 ms |
 
-Where it is: times `src/scene/rupture.js`; shots and acting `src/scene/opening.js`; the growing yard and the garage things `src/yard/cinema.js`; tears, gold and grit `src/fx/rifts.js`; bent pictures `src/fx/magic.wgsl.js`; sound the last part of `scripts/sound/opening.py`; test `test/rupture.mjs`.
+The frame numbers were taken at `36236bd`; only two camera positions changed after it.
 
-Where it differs from the plan: the camera of the long look stands at [-1.6, 0.70, 3.15] looking at [0.90, 0.72, -0.40], not at the plan's starting marks; the tears and the gold are their own ribbons drawn into the picture, not worked out inside the magic pass; the small flower beside its twin is drawn somewhat larger than it was, its head wider, and lit brighter than the night, so that it can be read.
+**Left to do, or not as planned.**
+
+- Nobody has listened to the new soundtrack, and its match with the picture has not been checked by ear.
+- A first play still hitches three times (about 157, 138 and 75 ms, near 45.8, 46.4 and 57.8).
+- The different magnification and the other yard seen through a tear are done in the finished picture, not on the things themselves. The house and drive are really cut.
+- In the last half-second of the close-up the gold covers most of each eye and the pupils are hard to see.
+- The black comes at 22.6 s after the blow (plan: 22) and the morning at 25.5 (plan: 25).
 
 ## What the star looks like
 
