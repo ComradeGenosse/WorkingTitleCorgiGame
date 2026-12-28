@@ -94,7 +94,7 @@ class Cast extends Brains {
       if (t < T.face) { /* flattened by the blast, then on her feet and braced against two changes of pull, then a tense crouch */ const flat = 0.9 * (1 - soft(0.9, 1.9, b)), up = soft(46.9, 47.35, t), braced = up * (1 - soft(49.3, 50.2, t)); w.low = max(flat, up * mix(0.42, 0.78, braced)); w.ear = -0.5 + 0.28 * soft(49.4, 50.6, t); w.squint = 0.9 * (1 - soft(0.7, 1.6, b)); w.nod = 0.1 * (1 - up); w.quick = 9;
         if (t >= T.yardView) look(t >= CUES.twin && t < 57.6 ? bloomAt(FLOWER, 0.7, this.land).head : t >= 59.35 && t < T.tools ? [X(2.9), 1.0, Z(0)] : core); }
       else if (t < T.cut) { /* left, right, and then at the light that is coming */ const k = (t - T.face) / (T.cut - T.face), c = this.scene.cam.position; w.ear = k > 0.55 ? 0.05 : 0.25; w.quick = 16; look(k < 0.26 ? [2.6, 0.9, -1.2] : k < 0.55 ? [-1.9, 1.75, -0.4] : [c.x, c.y + 0.05, c.z]); if (k >= 0.55) w.browOdd = 0.10; }
-      else { /* asleep in the morning */ const q = sampleRupture(t); w.lie = 1; w.pupil = 0.02; w.brow = 0.3; w.nod = mix(0.42, 0.05, q.wake); w.ear = -0.1 + 0.35 * q.ear; w.quick = 4; w.tailUp = 0.1; } }
+      else { /* asleep in the morning: brace() lays her down */ w.pupil = 0.02; w.brow = 0.3; w.tailUp = 0.1; } }
     return w;
   }
   apart(dt) { if (this.scene.t < PULL[NARA][0]) super.apart(dt); }
@@ -107,7 +107,10 @@ class Cast extends Brains {
   }
   /* Prana against the pull of what is left: forepaws apart once, chest down, rocking against it, ears a moment behind. Later: asleep */
   brace(s, t) {
-    if (t >= T.cut) { /* curled up asleep, as in the game's own morning; waking, only her head comes up */ const q = sampleRupture(t); curled({ i: 0, sleeping: false, rising: 0.95 * q.wake }, s, t); s.lidL = s.lidR = 1 - q.wake; s.breath = q.breath; s.bob += 0.006 * q.breath; s.earL += 0.22 * q.ear; s.jaw = 0; s.tongue = 0; s.pant = 0; return; }
+    if (t >= T.cut) { /* asleep flat on her belly with the hind legs out behind, as in the game's own morning (moves.js, sploot); waking, only her head comes up */ const q = sampleRupture(t), up = q.wake;
+      s.bob = -0.128 + 0.004 * q.breath; s.pitch = -0.03; s.arch = -0.10; s.roll = 0; s.rear = 0; s.sit = s.lie = 0; s.shift = 0; s.neckPitch = 1.23 - 0.80 * up; s.headPitch = -1.01 + 0.62 * up; s.headYaw = 0.10 - 0.04 * up; s.headRoll = 0.10 * (1 - up);
+      s.feet = { FL: [0.030, 0.012, 0.205, 0.10], FR: [-0.030, 0.012, 0.205, 0.10], HL: [0.035, 0.040, -0.215, 1.55], HR: [-0.035, 0.040, -0.215, 1.55] };
+      s.lidL = s.lidR = 1 - up; s.breath = q.breath; s.earL = -0.12 + 0.34 * q.ear; s.earR = -0.14 + 0.14 * up; s.jaw = 0; s.tongue = 0; s.pant = 0; s.tail = 0; return; }
     const set_ = soft(46.95, 47.35, t) * (1 - soft(T.face, T.face + 0.4, t)), braced = set_ * (1 - soft(49.3, 50.2, t)), l = pullLean(t);
     s.bob -= 0.035 * braced; s.pitch -= l.pitch * braced; for (const [k, side] of [['FL', 1], ['FR', -1]]) s.feet[k] = [s.feet[k][0] + side * 0.018 * set_, s.feet[k][1], s.feet[k][2], s.feet[k][3]]; s.earL += 2.5 * l.ears * braced; s.earR += 2.5 * l.ears * braced;
   }
@@ -150,7 +153,7 @@ const SHOTS = [
   { name: 'The mower', t: T.mower, cam: () => ({ pos: G([-0.34, 0.70, 0.02]), at: G([-1.28, 0.52, -0.86]), fov: 59, stops: 8 }) },
   { name: 'What is left', t: T.returnDog, cam: () => YARD },
   { name: 'Prana', t: T.face, end: T.cut, cam: (u, t, s) => { const h = s.head(PRANA), k = soft(0, 1, u) ** 1.2; return { pos: mix3([0.34, 0.30, 1.35], [h[0] + 0.04, 0.300, h[2] + 0.56], k), at: [h[0], h[1] - mix(0.015, 0.026, k), h[2]], fov: mix(32, 31, k), stops: 4, far: null }; } },
-  { name: 'Morning', t: T.wind, cam: (u, t, s) => { const [mx, mz] = MORNING_AT, y = s.ground(mx, mz), h = s.head(PRANA), pos = [mx + 0.35, y + 0.16, mz + 1.75], up = soft(70.6, 72.0, t), far = hypot(h[0] - pos[0], h[2] - pos[2]); return { pos, at: mix3([h[0], h[1] - 0.02, h[2]], [h[0] - 0.09, pos[1] + far * 0.33, h[2]], up), fov: 47, stops: 4, far: hypot(h[0] - pos[0], h[1] - pos[1], h[2] - pos[2]) }; } },
+  { name: 'Morning', t: T.wind, cam: (u, t, s) => { const [mx, mz] = MORNING_AT, y = s.ground(mx, mz), h = [mx, y + 0.17, mz + 0.19], pos = [mx + 0.35, y + 0.16, mz + 1.75], up = soft(70.6, 72.0, t), far = hypot(h[0] - pos[0], h[2] - pos[2]); return { pos, at: mix3([h[0], h[1] - 0.02, h[2]], [h[0] - 0.09, pos[1] + far * 0.33, h[2]], up), fov: 47, stops: 4, far: hypot(h[0] - pos[0], h[1] - pos[1], h[2] - pos[2]) }; } },
 ];
 export const shotAt = (t) => { let i = 0; while (i < SHOTS.length - 1 && SHOTS[i + 1].t <= t + 1e-6) i++; return i; };
 
