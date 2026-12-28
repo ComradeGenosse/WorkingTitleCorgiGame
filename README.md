@@ -4,7 +4,8 @@ That is what the owner calls it until it has a name. Its first prototype, the me
 
 Three places so far:
 
-- **The block room**, the first thing one plays: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
+- **The game** (Play), so far its first minutes: you are Prana in the yard of the house on an ordinary day and can run, jump, dash and crouch about while Koba and Nara stroll around. How it goes on: `design/playable-opening.md`.
+- **The block room**, for trying out how it feels: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
 - **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
 - **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Menu, Place, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; **Enter** plays the first rough version of the opening (also Menu, Play the opening).
 
@@ -86,6 +87,7 @@ On a 4K screen Ultra draws 2560 × 1440 and builds the 4K picture from many fram
 | | |
 |---|---|
 | `src/main.js` | the game: start, one frame, settings, photo, benchmark |
+| `src/play/yardroom.js`, `walk.js` | **the game in the yard.** The place as the controls see it (sloping ground, walls, round trunks, the edge), and Prana in it with Koba and Nara. `test/walk.mjs` runs into everything |
 | `src/play/` | **the block room.** `tune.js` every number; `body.js` the controls, an invisible cylinder in steps of 1/240 s; `room.js` the course, a list of boxes in metres; `moves.js` how the dog's body follows: gallop, jump, slide, dash; `play.js` puts it together, with the change of dogs and Nara; `view.js` the camera; `pad.js` controllers and keys; `panel.js` what is written on the screen; `blocks.js` how the room is drawn; `sound.js` |
 | `test/` | what can be tested without a graphics card, see below |
 | `src/fx/` | **The boop.** `magic.js` sets timing, size and light. `magic.wgsl.js` draws the star and pop. `dog/dogs.wgsl.js` keeps the coat attached and sends extra strands into orbit. |

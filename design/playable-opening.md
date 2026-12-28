@@ -1,11 +1,12 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Nothing of this is built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and waits for his verdict; the rest is not built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
 - No HUD, health, map, objectives or tutorial screens. A line of text only when a control is new or something can be used; it goes away once it has been done.
-- Nothing is compulsory, nothing is counted, nobody can fail or die. No bark.
+- Nobody can fail or die, nothing is counted on the screen. No bark.
+- **The star only comes once every activity has been done** (his decision, 27 December 2026; it replaces "nothing is compulsory"). Whatever has not been used yet has a small sparkling swirl around it, which goes away once she has done the thing.
 - Koba and Nara are dogs with their own ideas, not characters waiting to explain something.
 - The dogs, their gaits, their tunes, the impact, the black hole and the last close-up stay as they are.
 - "Play" in the menu starts here. All other places stay in the menu for testing.
@@ -37,7 +38,7 @@ The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same ma
 
 **Proposal**, all of it.
 
-- **The day has no clock one can see.** The golden specks begin once she has tried about four of the seven things, or after three minutes. Unease follows about 40 seconds later, the star about 40 seconds after that. It waits for her while she is in the garage, under the hedge or in the air.
+- **When it starts.** Decided: only after all of the activities. *Proposal:* the golden specks begin when two are left, the birds stop with the last one, and the star comes about 40 seconds later. It waits for her while she is in the garage, under the hedge or in the air.
 - **Into the cutscene:** the first picture is the sky. During that cut all three dogs are put where the scene needs them, so it does not matter where she was.
 - **Into the last scene:** she takes the last half step to her place by herself, then the camera cuts.
 - **The cutscene is used in two pieces:** 12 to 23.6 s (star to creeping back) and 38 s to the end. What lies between them is now played, and so are the first 12 seconds. The whole film of 52.6 seconds stays in the menu, untouched.
@@ -46,8 +47,8 @@ The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same ma
 
 ## What is in the way
 
-1. **Prana gets Zoomies only in 2A, and the crouch in 1A** ([progression.md](progression.md)), but here she has both. *Proposal:* here they are just what a corgi does. The blast knocks both out of her, and what she finds later is the magic version. One tries them early, loses them and wants them back.
-2. **There is no attack and no boop button.** *Proposal:* X nips, B boops; dash stays on RT and RB, crouch on LT and LB, Y stays for changing dogs. On the keyboard: left click nips, F boops, full screen moves to F11. X and B stop being second buttons for dash and crouch, in the block room too.
+1. **Prana gets Zoomies only in 2A, and the crouch in 1A** ([progression.md](progression.md)), but here she has both. **Decided (27 December 2026):** here they are just what a corgi does. The blast knocks both out of her, and what she finds later is the magic version. One tries them early, loses them and wants them back.
+2. **There is no attack and no boop button.** **Decided (27 December 2026), built with pass 2:** X nips, B boops; dash stays on RT and RB, crouch on LT and LB, Y stays for changing dogs. On the keyboard: left click nips, F boops, full screen moves to F11. X and B stop being second buttons for dash and crouch, in the block room too.
 3. **"The boop" is already the name of the effect when dogs change.** In the code the new one is called `nose`.
 4. **The controls only know flat boxes.** A lawn that slopes, round trunks and a crater are new to them. This is the hardest part, and the block room must feel exactly the same afterwards.
 5. **The soundtrack is one fixed recording.** Play lasts as long as one likes, so the day needs loops that can be layered and bent, and the recording has to be cut in two.
@@ -58,18 +59,21 @@ The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same ma
 Each pass can be played and is shown to the owner before the next one starts.
 
 **Pass 1: Prana in the yard.** *Is it nice to walk about there?*
-- [ ] `src/play/yardroom.js` (new): the yard in the form the controls expect (`floor`, `feel`, `solids`): slopes from `YardLand.height`, walls, hedge, trunks, posts, boxes, kerb, the invisible edge
-- [ ] `src/play/body.js`: standing on sloping ground, round obstacles
-- [ ] `src/play/play.js`: the parts that belong to the block room (vacuums, bones, bed, tuning, signs) come out of the common part, so that the yard can use the rest
-- [ ] `src/play/view.js`: camera above the lawn, not in hedge or wall
-- [ ] `src/main.js`, `src/game/ui.js`: place `game`, first in the menu as **Play**; the others stay
-- [ ] `test/yard.mjs`: walk along every wall, over the kerb and through the crater without falling through; `npm test` for the block room gives the same numbers as before
+- [x] `src/play/yardroom.js` (new): the yard in the form the controls expect (`floor`, `feel`, `solids`): slopes from `YardLand.height`, walls, hedge, trunks, posts, boxes, kerb, the invisible edge
+- [x] `src/play/body.js`: standing on sloping ground, round obstacles
+- [x] `src/play/play.js`: the parts that belong to the block room (vacuums, bones, bed, tuning, signs) come out of the common part, so that the yard can use the rest
+- [x] `src/play/view.js`: camera above the lawn, not in hedge or wall
+- [x] `src/main.js`, `src/game/ui.js`: place `game`, first in the menu as **Play**; the others stay
+- [x] `test/yard.mjs`: walk along every wall, over the kerb and through the crater without falling through; `npm test` for the block room gives the same numbers as before
+
+Built as `src/play/yardroom.js` (the place) and `src/play/walk.js` (Prana, her friends, the hints). The hints simply follow each other until each has its activity.
 
 **Pass 2: the whole way through, rough.** *Does the arc work?*
 - [ ] `src/scene/day.js` (new): the phases, what has been tried, when the star comes
 - [ ] waking up, and handing over control without a cut
 - [ ] `src/scene/opening.js`: play a piece from a to b and give control back; the dogs' places during the cut; the last half step
 - [ ] night after the impact while one plays; Koba and Nara come out and line up beside her
+- [ ] the sparkling swirl around what can be used, gone once it has been used
 - [ ] the prompt: one line at the bottom, with the button of whatever one plays with
 - [ ] `src/play/pad.js`: nip and boop; the boop on the star
 - [ ] `scripts/sound/opening.py`: the two pieces as separate recordings

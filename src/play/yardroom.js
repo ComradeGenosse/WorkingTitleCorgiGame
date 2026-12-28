@@ -13,7 +13,7 @@ function solids(land) {
   house(-1.72, 4.65, -1, 9, -11, 0); house(-6.6, -1.72, -1, 9, -11, -0.85); house(-10.7, -6.6, -1, 9, -11, -2.2);
   /* porch: slab, steps, posts, rails (src/yard/build.js, house) */
   const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1));
-  for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20, { thin: true }); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36, { thin: true });
+  for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36);
   /* what grows and stands there */
   { const h = HEDGE, y = on((h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2); box(X(h.x0 + 0.05), X(h.x1 - 0.05), y - 0.5, y + h.h - 0.05, Z(h.z0 + 0.05), Z(h.z1 - 0.05)); }
   round(CEDAR.x, CEDAR.z, 1.5, CEDAR.h); round(POT.x, POT.z, 0.26, 0.365); for (const [x, z, s] of [[6.6, 1.0, 0.62], [6.8, -1.6, 0.55], [-13.6, 1.0, 0.55]]) round(x, z, 1.0 * s, 2.2 * s);
