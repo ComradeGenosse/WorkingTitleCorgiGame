@@ -57,7 +57,7 @@ export class Day {
   live(dt) {
     const S = this.yard.sparks, { friends, lead } = this.walk; for (const q of this.things) if (q.who) { const d = friends.dogs[q.who]; q.c[0] = d.x - sin(d.yaw) * 0.04; q.c[1] = d.y; q.c[2] = d.z - cos(d.yaw) * 0.04; }
     if (!S?.swirl || !(dt > 0)) return; const day = this.phase !== 'night' && this.phase !== 'touch'; S.shine = day ? 1 : 0.16;
-    if (day && this.t > ALL - 0.5) for (const q of this.things) if (!q.used) for (let n = S.due(q.id, 105, dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 0.8);
+    if (day && this.t > ALL - 0.5) for (const q of this.things) if (!q.used) for (let n = S.due(q.id, 105, dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 1.15);
     if (this.phase === 'dust' || this.phase === 'shadows') { const k = this.phase === 'dust' ? soft(0, DUST, this.since) : 1; for (let n = S.due('speck', 130 * k, dt); n > 0; n--) { const a = S.rnd() * 6.283, r = 7 * Math.sqrt(S.rnd()); S.speck(lead.x + r * cos(a), lead.z + r * sin(a), 0.25 + 0.5 * k); } }
     if (this.phase === 'night') { this.hole[1] = -0.30; for (let n = S.due('hole', 90, dt); n > 0; n--) S.swirl(this.hole, 0.62, 1.0); }
     if (day) S.step(dt, [HOLE[0], 0, HOLE[1]], 0);
@@ -103,7 +103,7 @@ export class Day {
   }
   /* the camera while she wakes up: before her face, then round and behind her until it is the player's. c: the camera as the player would have it */
   camera(c, far) {
-    if (this.phase !== 'wake') return far; const t = this.t, k = soft(UP - 0.1, ALL, t), L = this.walk.lead, rise = 0.12 * soft(3.5, 4.4, t) + 0.10 * soft(UP, UP + 0.8, t), h = [L.x + sin(L.yaw) * 0.33, L.y + 0.12 + rise, L.z + cos(L.yaw) * 0.33], u = min(t, UP) / UP, from = new V3(h[0] - 1.02 + 0.16 * u, L.y + 0.19 + 0.06 * u + 0.4 * rise, h[2] - 0.86 + 0.06 * u), eye = (this.eye ||= new THREE.PerspectiveCamera()); eye.position.copy(from); eye.up.set(0, 1, 0); eye.lookAt(h[0] + 0.16, h[1] + 0.02, h[2] + 0.02);
+    if (this.phase !== 'wake') return far; const t = this.t, k = soft(UP - 0.1, ALL, t), L = this.walk.lead, rise = 0.12 * soft(3.5, 4.4, t) + 0.10 * soft(UP, UP + 0.8, t), h = [L.x + sin(L.yaw) * 0.33, L.y + 0.12 + rise, L.z + cos(L.yaw) * 0.33], u = min(t, UP) / UP, from = new V3(h[0] - 1.02 + 0.16 * u, L.y + 0.33 - 0.05 * u + 0.3 * rise, h[2] - 0.86 + 0.06 * u), eye = (this.eye ||= new THREE.PerspectiveCamera()); eye.position.copy(from); eye.up.set(0, 1, 0); eye.lookAt(h[0] + 0.16, h[1] + 0.02, h[2] + 0.02);
     const near = from.distanceTo(new V3(...h)); if (k <= 0) { c.position.copy(eye.position); c.quaternion.copy(eye.quaternion); c.fov = 36; return near; } /* round her, not through her */ const to = c.position.clone(), a0 = atan2(from.x - h[0], from.z - h[2]), a1 = a0 + wrap(atan2(to.x - h[0], to.z - h[2]) - a0), a = a0 + (a1 - a0) * k, r0 = hypot(from.x - h[0], from.z - h[2]), r1 = hypot(to.x - h[0], to.z - h[2]), r = r0 + (r1 - r0) * k + 0.35 * sin(PI * k); c.position.set(h[0] + sin(a) * r, from.y + (to.y - from.y) * k, h[2] + cos(a) * r); const q = c.quaternion.clone(); eye.position.copy(c.position); eye.lookAt(h[0], h[1] - 0.02, h[2]); c.quaternion.copy(eye.quaternion).slerp(q, soft(0.45, 1, k)); c.fov = 36 + (c.fov - 36) * k; return near + (far - near) * k;
   }
 }
