@@ -191,7 +191,7 @@ const BACK_TO = keys([
 ]);
 /* the morning, measured from where she lies */
 const MORNING = keys([
-  [CUES.reveal, { pos: [0.16, 0.13, 0.55], at: [0.02, 1.45, -0.22], fov: 60, stops: 4 }],
+  [CUES.reveal, { pos: [0.20, 0.13, 0.74], at: [0.02, 0.92, -0.22], fov: 60, stops: 4 }],
   [72.45, { pos: [0.30, 0.20, 1.20], at: [-0.01, 0.48, -0.05], fov: 50, stops: 4 }],
   [CUES.rise, { pos: [0.36, 0.20, 1.55], at: [-0.02, 0.22, 0.05], fov: 46, stops: 4 }],
   [75.30, { pos: [0.48, 0.30, 1.85], at: [-0.12, 0.36, -0.10], fov: 47, stops: 5 }],

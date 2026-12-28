@@ -7,6 +7,7 @@ export const CUTS = [[[-8.4, 2.9], [-5.4, 0.2]], [[-2.0, 0.35], [4.6, 2.5]]];
 const FRAMES = CUTS.map(([a, b]) => { const l = hypot(b[0] - a[0], b[1] - a[1]), t = [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; return { a, l, t, n: [-t[1], t[0]], mid: [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2] }; });
 const local = (f, p) => { const x = p[0] - f.a[0], y = p[1] - f.a[1]; return [(x * f.t[0] + y * f.t[1]) / f.l, x * f.n[0] + y * f.n[1]]; }; // how far along (0 … 1), how far to the side (m)
 const near = (tri, f) => { const p = tri.map((v) => local(f, v.h)), us = p.map((q) => q[0]), ds = p.map((q) => q[1]); if (max(...us) < -0.05 || min(...us) > 1.05) return false; return min(...ds) < 1.5 && max(...ds) > -1.5; };
+const DEEP = [0.030, 0.019, 0.015, 0]; // the inside of a wall
 const between = (a, b, k) => ({ h: a.h.map((x, i) => x + (b.h[i] - x) * k), n: a.n.map((x, i) => x + (b.n[i] - x) * k), c: a.c, u: a.u.map((x, i) => x + (b.u[i] - x) * k) });
 /* small enough, near a cut */
 function fine(tri, out, depth = 0) {
@@ -15,11 +16,12 @@ function fine(tri, out, depth = 0) {
   const a = tri[at], b = tri[(at + 1) % 3], c = tri[(at + 2) % 3], m = between(a, b, 0.5); fine([a, m, c], out, depth + 1); fine([m, b, c], out, depth + 1);
 }
 /* cut through by the line, within its length */
-function part(tri, f, out) {
+function part(tri, f, out, seams) {
   const d = tri.map((v) => local(f, v.h)), lo = min(d[0][1], d[1][1], d[2][1]), hi = max(d[0][1], d[1][1], d[2][1]), um = (d[0][0] + d[1][0] + d[2][0]) / 3;
   if (lo > -1e-4 || hi < 1e-4 || um < -0.02 || um > 1.02) { out.push(tri); return; }
   const sides = [[], []];
   for (let i = 0; i < 3; i++) { const a = tri[i], b = tri[(i + 1) % 3], da = d[i][1], db = d[(i + 1) % 3][1]; if (da >= -1e-6) sides[0].push(a); if (da <= 1e-6) sides[1].push(a); if ((da > 1e-6 && db < -1e-6) || (da < -1e-6 && db > 1e-6)) { const m = between(a, b, da / (da - db)); sides[0].push(m); sides[1].push(m); } }
+  if (seams) { const on = sides[0].filter((v) => sides[1].includes(v)); if (on.length === 2) seams.push(on); }
   for (const s of sides) for (let i = 1; i + 1 < s.length; i++) out.push([s[0], s[i], s[i + 1]]);
 }
 /* g: the arrays of a Kit, with tags; origin: where the house's [0, 0, 0] is in the world. Only what is tagged 'house' is cut. Gives new arrays, and for every corner: rest (house metres),
@@ -33,8 +35,10 @@ export function fracture(g, origin) {
   for (let t = 0; t < g.index.length; t += 3) {
     const ids = [g.index[t], g.index[t + 1], g.index[t + 2]], k = kind(ids[0]);
     if (k < 0) { for (const i of ids) { let to = shared.get(i); if (to === undefined) shared.set(i, to = emit(vert(i), -1, null)); I.push(to); } continue; }
-    let pieces = []; fine(ids.map(vert), pieces); for (const f of FRAMES) { const next = []; for (const tri of pieces) part(tri, f, next); pieces = next; }
+    let pieces = []; const seams = FRAMES.map(() => []); fine(ids.map(vert), pieces); FRAMES.forEach((f, c) => { const next = []; for (const tri of pieces) part(tri, f, next, seams[c]); pieces = next; });
     for (const tri of pieces) { const mid = [0, 1].map((a) => (tri[0].h[a] + tri[1].h[a] + tri[2].h[a]) / 3), sides = FRAMES.map((f) => (local(f, mid)[1] >= 0 ? 1 : -1)); for (const v of tri) I.push(emit(v, k, sides)); }
+    /* what one would see through the break: without it the two sides stand open and the back of the house shows as a pale bar */
+    seams.forEach((list, c) => { for (const [a, b] of list) { const mid = [(a.h[0] + b.h[0]) / 2, (a.h[1] + b.h[1]) / 2], at = (v, s) => emit({ ...v, c: DEEP }, k, FRAMES.map((f, o) => (o === c ? s : local(f, mid)[1] >= 0 ? 1 : -1))); const q = [at(a, 1), at(b, 1), at(b, -1), at(a, -1)]; I.push(q[0], q[1], q[2], q[0], q[2], q[3], q[0], q[2], q[1], q[0], q[3], q[2]); } });
   }
   return { position: new Float32Array(P), normal: new Float32Array(N), tint: new Float32Array(C), uv: new Float32Array(U), index: new Uint32Array(I), rest: new Float32Array(rest), part: Int8Array.from(part_), weight: W.map((w) => new Float32Array(w)) };
 }

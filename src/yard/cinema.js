@@ -31,7 +31,7 @@ const along = (() => { const l = [0]; for (let i = 1; i < SEAM.length; i++) l.pu
 const onSeam = (z) => { /* x of the crack at this z, and how far along it that is */ let i = 0; while (i < SEAM.length - 2 && SEAM[i + 1][1] > z) i++; const a = SEAM[i], b = SEAM[i + 1], k = clamp((z - a[1]) / (b[1] - a[1])); return [mix(a[0], b[0], k), mix(along[i], along[i + 1], k)]; };
 const Z0 = Z(-0.2), Z1 = Z(CURB[0]), ROWS = (() => { const o = []; for (let z = Z0; z < Z1; z += 0.13) o.push(z); o.push(Z1, ...SEAM.map((p) => p[1])); return [...new Set(o)].sort((a, b) => a - b); })();
 function drive(k, land, g) {
-  const x0 = X(DRIVE[0]), x1 = X(DRIVE[1]), jag = rng(61), dark = COL.concrete.map((c) => c * 0.06), rows = ROWS.map((z) => {
+  const x0 = X(DRIVE[0]), x1 = X(DRIVE[1]), jag = rng(61), dark = COL.concrete.map((c) => c * 0.06), broken = COL.concrete.map((c) => c * 0.46), rows = ROWS.map((z) => {
     const [sx, s] = onSeam(z), inside = z <= SEAM[0][1] && z >= SEAM[SEAM.length - 1][1], rough = [jag() - 0.5, jag() - 0.5, jag(), jag()];
     const w = !inside || g <= 0 ? 0 : 0.5 * mix(0.005, 0.42, soft(0.15, 1, g)) * clamp((g * 1.55 - s) / 0.22) * clamp(s / 0.06) * clamp((1 - s) / 0.10) * (0.72 + 0.5 * rough[2]);
     const mid = sx + 0.035 * rough[0], l = max(x0 + 0.002, mid - w), r = min(x1 - 0.002, mid + w), y = (x) => paving(land, x, z) + 0.002, up = min(1, w / 0.18);
@@ -40,7 +40,9 @@ function drive(k, land, g) {
   const top = (x, y, z) => k.corner([x, y, z], [0, 1, 0], 'drive', COL.concrete, x - x0, z - Z0), quad = (a, b, c, d) => k.I.push(a, b, c, a, c, d);
   for (let i = 0; i + 1 < rows.length; i++) { const a = rows[i], b = rows[i + 1];
     quad(top(x0, a.y0, a.z), top(x0, b.y0, b.z), top(b.l, b.yl, b.z), top(a.l, a.yl, a.z)); quad(top(a.r, a.yr, a.z), top(b.r, b.yr, b.z), top(x1, b.y1, b.z), top(x1, a.y1, a.z));
-    k.flat([[a.l, a.floor, a.z], [b.l, b.floor, b.z], [b.l, b.yl, b.z], [a.l, a.yl, a.z]], 'slab', dark); k.flat([[b.r, b.floor, b.z], [a.r, a.floor, a.z], [a.r, a.yr, a.z], [b.r, b.yr, b.z]], 'slab', dark);
+    /* deep in the split it is black; the broken edge of the slab itself is raw concrete */ const al = max(a.floor, a.yl - 0.10), bl = max(b.floor, b.yl - 0.10), ar = max(a.floor, a.yr - 0.16), br = max(b.floor, b.yr - 0.16);
+    k.flat([[a.l, a.floor, a.z], [b.l, b.floor, b.z], [b.l, bl, b.z], [a.l, al, a.z]], 'slab', dark); k.flat([[b.r, b.floor, b.z], [a.r, a.floor, a.z], [a.r, ar, a.z], [b.r, br, b.z]], 'slab', dark);
+    k.flat([[a.l, al, a.z], [b.l, bl, b.z], [b.l, b.yl, b.z], [a.l, a.yl, a.z]], 'slab', broken); k.flat([[b.r, br, b.z], [a.r, ar, a.z], [a.r, a.yr, a.z], [b.r, b.yr, b.z]], 'slab', broken);
     k.flat([[a.l, a.floor, a.z], [a.r, a.floor, a.z], [b.r, b.floor, b.z], [b.l, b.floor, b.z]].reverse(), 'star', COL.black);
     for (const [x, ya, yb, s] of [[x0, a.y0, b.y0, -1], [x1, a.y1, b.y1, 1]]) { const p = [[x, ya - 0.14, a.z], [x, yb - 0.14, b.z], [x, yb, b.z], [x, ya, a.z]]; k.flat(s < 0 ? p : p.reverse(), 'drive', COL.concrete); }
   }
