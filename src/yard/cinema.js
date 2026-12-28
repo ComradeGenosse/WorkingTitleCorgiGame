@@ -1,11 +1,11 @@
 /* The copy of the yard that the opening can break (src/scene/opening.js, when: src/scene/rupture.js). Built once before the scene plays, out of the same flat pieces as the yard, and swapped in for it while the pictures show
-   the yard going wrong: the porch climbs, the front of the garage draws itself together, the drive splits, stones rise, clumps of grass and one small flower grow. Plus the garage from inside, with three things that can move.
+   the yard going wrong: the porch climbs, the front of the garage draws itself together, the drive splits, stones rise, clumps of grass and one small flower grow. Plus the garage from inside, with three things that wake (machines.js).
    Everything moves on the processor, so shadows move with it. Nothing here touches collision, the game's own yard or the dogs. World metres, as in plan.js. */
 import { Kit, COL, yard as yardArrays, paving } from './build.js';
-import { interior, mower, cordless, vacuum } from './garage.js';
+import { interior } from './garage.js'; import { Machines } from './machines.js'; import { fracture, apart } from './fracture.js';
 import { X, Z, LIFT, line, DRIVE, CURB, CRATER } from './plan.js';
-import { grow, arrive, soft } from '../scene/rupture.js';
-const { sin, cos, min, max, hypot, PI, sqrt } = Math, TAU = 2 * PI;
+import { CUES, PULSES, grow, ringAt, fault, scar, soft } from '../scene/rupture.js';
+const { sin, cos, min, max, abs, hypot, PI, sqrt } = Math, TAU = 2 * PI;
 const mix = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 const rng = (s) => () => { s |= 0; s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const hex = (h) => [1, 3, 5].map((i) => { const c = parseInt(h.slice(i, i + 2), 16) / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
@@ -20,10 +20,10 @@ export const TWIN = [FLOWER[0] - 0.27, FLOWER[1] - 0.15];  // the flower as it w
 export const TWIN_G = 0.11, TWIN_WIDE = 1.6;              // a little grown and its head wider than it was, so that it can be told: a third of the huge one
 export const CHIP = [PRANA_AT[0] + 0.19, PRANA_AT[1] + 0.17];   // a pale stone right beside one paw: the measure of everything
 const LANE = [0.0, 0.40];                                  // a few blades between her and the camera of the last picture of her
-const SEAM = [[-1.65, 6.6], [-1.0, 6.15], [-0.95, 5.6], [-0.25, 5.2], [-0.15, 4.6], [0.55, 4.25], [0.6, 3.7], [1.4, 3.0]].map(([x, z]) => [X(x), Z(z)]);
+export const SEAM = [[-1.65, 6.6], [-1.0, 6.15], [-0.95, 5.6], [-0.25, 5.2], [-0.15, 4.6], [0.55, 4.25], [0.6, 3.7], [1.4, 3.0]].map(([x, z]) => [X(x), Z(z)]);
 /* a place in the long look: across the picture (-1 left … 1 right), so many metres from the camera */
 const seen = (across, deep) => { const c = YARD_CAM, l = hypot(c.at[0] - c.pos[0], c.at[2] - c.pos[2]), f = [(c.at[0] - c.pos[0]) / l, (c.at[2] - c.pos[2]) / l], half = deep * Math.tan(c.fov * PI / 360) * 16 / 9; return [c.pos[0] + f[0] * deep - f[1] * across * half, c.pos[2] + f[1] * deep + f[0] * across * half]; };
-const STONES = [[0.66, 4.3, 0.12], [0.88, 3.0, 0.09], [-0.70, 4.6, 0.15]].map(([a, d, r]) => [...seen(a, d), r]); // x, z, radius before
+export const STONES = [[0.66, 4.3, 0.12], [0.88, 3.0, 0.09], [-0.70, 4.6, 0.15]].map(([a, d, r]) => [...seen(a, d), r]); // x, z, radius before
 const CLUMPS = [[-0.93, 3.1], [-0.78, 4.4], [-0.97, 5.6], [0.95, 3.5], [0.80, 5.6], [-0.52, 6.4], [0.60, 7.4]].map(([a, d], i) => [...seen(a, d), 40 + i]);
 
 /* ---- the drive, laid anew so that it can split: two slabs, dark sides, and nothing at the bottom ---- */
@@ -47,33 +47,34 @@ function drive(k, land, g) {
 }
 
 /* ---- stones for a garden, out of the lawn ---- */
-function stones(k, land, g) {
-  STONES.forEach(([x, z, r0], n) => { const R = rng(90 + n), r = r0 * mix(1, 4, g), s = mix(0.4, 1.35, g), y = land.height(x, z) + mix(-0.04, 0.05 * mix(1, 5, g), soft(0, 0.12, g)), sides = 8;
+function stones(k, land, gs) {
+  STONES.forEach(([x, z, r0], n) => { const g = gs ? gs[n] : 0, R = rng(90 + n), r = r0 * mix(1, 4, g), s = mix(0.4, 1.35, g), y = land.height(x, z) + mix(-0.04, 0.05 * mix(1, 5, g), soft(0, 0.12, g)), sides = 8;
     /* broken faces, the same ones at every size */
     const rings = [[0.82, -0.40], [1.0, 0.0], [0.90, 0.30], [0.58, 0.52]].map(([w, h], j) => Array.from({ length: sides }, (_, i) => { const a = (i + 0.5 * (j % 2) + 0.5 * (R() - 0.5)) * TAU / sides, d = r * w * (0.78 + 0.42 * R()); return [x + cos(a) * d, y + r * s * (h + 0.16 * (R() - 0.5)), z + sin(a) * d]; })), top = [x + r * 0.1, y + r * s * 0.66, z - r * 0.08], col = COL.stone.map((c) => c * 0.42);
     for (let i = 0; i < sides; i++) { const j = (i + 1) % sides; for (let q = 0; q + 1 < rings.length; q++) k.flat([rings[q][j], rings[q][i], rings[q + 1][i], rings[q + 1][j]], 'stone', col); k.flat([rings[3][j], rings[3][i], top], 'stone', col); } });
 }
 
 /* ---- blades of grass as long as an arm. Each clump grows from its own root ---- */
-function clump(k, land, [x, z, seed], h, wide, many = 34) {
+/* whip: how hard it is being thrown, away from what stretches it (dx, dz) */
+function clump(k, land, [x, z, seed], h, wide, many = 34, whip = 0, dx = 0, dz = 0) {
   const R = rng(seed), y = land.height(x, z), green = [hex('#506f25'), hex('#3f5c22'), hex('#6c8a30')];
   for (let i = 0; i < many; i++) { const a = R() * TAU, out = sqrt(R()) * 0.085, root = [x + cos(a) * out, y - 0.01, z + sin(a) * out], way = a + (R() - 0.5), tall = h * (0.45 + 0.75 * R()), bend = 0.15 + 0.55 * R(), col = green[i % 3], w = wide * (0.7 + 0.6 * R()), side = [-sin(way), 0, cos(way)];
-    const P = (u) => [root[0] + cos(way) * bend * u * u * tall, root[1] + tall * u * (1 - 0.28 * bend * u), root[2] + sin(way) * bend * u * u * tall], W = (u) => w * (1 - u * u * 0.96);
+    const lash = whip * (0.55 + 0.9 * R()) * tall, P = (u) => [root[0] + cos(way) * bend * u * u * tall + dx * lash * u * u, root[1] + tall * u * (1 - 0.28 * bend * u) - abs(lash) * 0.45 * u * u * u, root[2] + sin(way) * bend * u * u * tall + dz * lash * u * u], W = (u) => w * (1 - u * u * 0.96);
     for (let j = 0; j < 4; j++) { const u = j / 4, v = (j + 1) / 4, a0 = P(u), a1 = P(v); k.flat([add(a0, side, -W(u)), add(a0, side, W(u)), add(a1, side, W(v)), add(a1, side, -W(v))], 'leaf', col); }
   }
 }
 
 /* ---- the flower: a hooked stem, five petals where six belong, pale underneath. g 0: a weed one hardly sees, 1: it stands over her like a tree ---- */
-export function bloomAt(at, g, land) {
+export function bloomAt(at, g, land, open = g) {
   const h = mix(0.16, 1.85, g), y = land.height(at[0], at[1]), to = [0.871, 0, 0.489];
   /* its crook: a sharp elbow low down and a smaller one back above it. The same at every size, which is how one knows it again from below */
   const bend = (t, c, w) => max(0, 1 - Math.abs(t - c) / w);
   const P = (t) => { const u = 1 - t, a = 3 * u * u * t, b = 3 * u * t * t, c = t * t * t, side = -0.15 * a + 0.11 * b + 0.27 * c - 0.095 * bend(t, 5 / 24, 4 / 24) + 0.038 * bend(t, 10 / 24, 3 / 24), up = 0.52 * a + 1.14 * b + 0.93 * c; return [at[0] + to[0] * side * h, y + up * h, at[1] + to[2] * side * h]; };
-  return { P, h, D: mix(0.08, 0.72, g), head: P(1) };
+  return { P, h, D: mix(0.08, 0.72, open), head: P(1) };
 }
 /* the head of it: where each petal lies. j: which of the five that are left; s: out along it, 0 … 1; w: across, -1 … 1 */
-function head(at, g, land, wide) {
-  const { P, h, D } = bloomAt(at, g, land), R = D / 2 * wide, n = unit([0.18, 0.70, -0.69]), u = unit(cross([0, 1, 0], n)), v = cross(n, u), c = add(P(1), n, R * 0.06);
+function head(at, g, land, wide, open = g, off = null) {
+  const { P, h, D } = bloomAt(at, g, land, open), R = D / 2 * wide, n = unit([0.18, 0.70, -0.69]), u = unit(cross([0, 1, 0], n)), v = cross(n, u), c = add(add(P(1), n, R * 0.06), off || [0, 0, 0]);
   const petal = (j, s, w = 0) => { const a = j * TAU / 6 + 0.42, out = add(add([0, 0, 0], u, cos(a)), v, sin(a)), side = add(add([0, 0, 0], u, -sin(a)), v, cos(a)); return add(add(add(c, out, R * (0.14 + 0.86 * s)), n, R * (0.20 * s - 0.34 * s * s)), side, w * R * 0.37 * sin(PI * (0.14 + 0.83 * s)) ** 0.8); };
   return { P, h, R, n, u, v, c, petal };
 }
@@ -83,11 +84,12 @@ export function outline(land, at, g, wide = 1) {
   const q = head(at, g, land, wide);
   return [Array.from({ length: 25 }, (_, i) => q.P(i / 24)), ...PETALS.map((j) => [...Array.from({ length: 6 }, (_, i) => q.petal(j, i / 5, -1)), ...Array.from({ length: 6 }, (_, i) => q.petal(j, 1 - i / 5, 1))])];
 }
-function flower(k, land, at, g, wide = 1, bright = 1) {
-  const { P, h, R, n, u, v, c, petal } = head(at, g, land, wide), tone = (x) => hex(x).map((q) => q * bright), stem = tone('#56752c'), leafC = tone('#4c6b28'), top = tone('#8168d6'), under = tone('#efe8d8'), gold = tone('#e3a92c'), thick = mix(0.0045, 0.042, g) * wide;
-  k.bar(Array.from({ length: 25 }, (_, i) => P(i / 24)), thick, 'leaf', stem, 7);
+/* open: how far the bloom has followed its stem; split: how far the stem has come apart, a third of the way down, and stayed so */
+function flower(k, land, at, g, wide = 1, bright = 1, open = g, split = 0) {
+  const h_ = bloomAt(at, g, land).h, off = [0.085 * h_ * split, 0.030 * h_ * split, -0.035 * h_ * split], { P, h, R, n, u, v, c, petal } = head(at, g, land, wide, open, off), moved = (t) => add(P(t), off), CUT = 10 / 24, tone = (x) => hex(x).map((q) => q * bright), stem = tone('#56752c'), leafC = tone('#4c6b28'), top = tone('#8168d6'), under = tone('#efe8d8'), gold = tone('#e3a92c'), thick = mix(0.0045, 0.042, g) * wide;
+  k.bar(Array.from({ length: 11 }, (_, i) => P(i / 24)), thick, 'leaf', stem, 7); k.bar(Array.from({ length: 15 }, (_, i) => moved(CUT + i / 24)), thick, 'leaf', stem, 7);
   k.bar([P(4 / 24), P(5 / 24), P(6 / 24)], thick * 1.35, 'leaf', stem.map((x) => x * 0.55), 7); /* a knot at the elbow */
-  for (const [t, a, len] of [[5 / 24, 2.5, 0.24], [0.45, -0.7, 0.19]]) { const root = P(t), dir = [cos(a), 0.35, sin(a)], side = unit(cross(dir, [0, 1, 0])), l = len * h, mid = add(root, dir, l * 0.55), tip = add(add(root, dir, l), [0, -1, 0], l * 0.22); k.flat([root, add(mid, side, l * 0.2 * wide), tip, add(mid, side, -l * 0.2 * wide)], 'leaf', leafC); }
+  for (const [t, a, len] of [[5 / 24, 2.5, 0.24], [0.45, -0.7, 0.19]]) { const root = t > CUT ? moved(t) : P(t), dir = [cos(a), 0.35, sin(a)], side = unit(cross(dir, [0, 1, 0])), l = len * h, mid = add(root, dir, l * 0.55), tip = add(add(root, dir, l), [0, -1, 0], l * 0.22); k.flat([root, add(mid, side, l * 0.2 * wide), tip, add(mid, side, -l * 0.2 * wide)], 'leaf', leafC); }
   for (const j of PETALS) for (let i = 0; i < 5; i++) { const s = i / 5, t = (i + 1) / 5, q = [petal(j, s, -1), petal(j, t, -1), petal(j, t, 1), petal(j, s, 1)]; k.flat(q.slice().reverse(), 'leaf', top.map((x) => x * (0.75 + 0.35 * t))); /* a petal is thin: seen from below it takes the light that falls on it from above */ k.flat(q.map((p) => add(p, n, -0.0035 - 0.004 * g)).reverse(), 'leaf', under.map((x, c) => mix(x, top[c], 0.45 * t * t))); }
   for (let j = 0; j < 5; j++) { const a = j * TAU / 5, out = add(add([0, 0, 0], u, cos(a)), v, sin(a)), side = add(add([0, 0, 0], u, -sin(a)), v, cos(a)), low = add(c, n, -0.012 - 0.03 * R), tip = add(add(c, out, R * 0.40), n, -0.008 - 0.012 * g); k.flat([low, add(add(c, side, R * 0.11), n, -0.01), tip, add(add(c, side, -R * 0.11), n, -0.01)], 'leaf', stem); }
   k.flat(Array.from({ length: 10 }, (_, i) => { const a = -i * TAU / 10; return add(add(add(c, u, cos(a) * R * 0.2), v, sin(a) * R * 0.2), n, R * 0.09); }), 'leaf', gold);
@@ -115,50 +117,60 @@ function live(yard, build) {
   return { prop, set(x, key = x) { if (key === was) return; was = key; const g = make(x); a.position.array.set(g.position); a.normal.array.set(g.normal); a.position.needsUpdate = a.normal.needsUpdate = true; } };
 }
 
+/* what comes off the stones as they are pushed up and out: small ones, thrown with every ring of stretching, that fall and stay */
+function pebbles(k, land, t) {
+  STONES.forEach(([x, z, r0], n) => { const R = rng(300 + n); for (let i = 0; i < 14; i++) { const at = PULSES[i % PULSES.length][0] + 0.25 + 0.5 * R(), a = R() * TAU, out = 0.25 + 0.55 * R(), up = 0.7 + 1.6 * R(), r = 0.007 + 0.016 * R(), from = r0 * 2.4, age = t - at, y0 = land.height(x, z) + 0.10 + 0.25 * R(), fly = age <= 0 ? 0 : min(age, (up + sqrt(up * up + 19.6 * (y0 - land.height(x, z)))) / 9.8), px = x + cos(a) * (from + out * fly), pz = z + sin(a) * (from + out * fly), size = age <= 0 ? 0 : r, py = age <= 0 ? -5 : max(land.height(px, pz) + r * 0.6, y0 + up * fly - 4.9 * fly * fly);
+    k.lathe(px, pz, py, [[0.001, -size], [size * 1.1, -size * 0.2], [size * 0.8, size * 0.6], [0.001, size]], 'stone', COL.stone.map((c) => c * 0.4), 5); } });
+}
 export class Cinema {
   constructor(yard) {
     const land = yard.land; this.yard = yard; this.on = false;
-    { const g = yardArrays(land, yard.play, true); this.copy = yard.makeProp(g); this.rest = g.position.slice(); this.norm = g.normal.slice(); this.tags = g.tags; this.bentAt = { porch: 0, facade: 0 }; }
-    this.drive = live(yard, (k, g) => drive(k, land, g)); this.stones = live(yard, (k, g) => stones(k, land, g));
-    this.clumps = CLUMPS.map((c) => live(yard, (k, g) => clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g))));
+    { const g = fracture(yardArrays(land, yard.play, true), [X(0), line(0) + LIFT, Z(0)]); this.copy = yard.makeProp(g); this.copy.body.frustumCulled = this.copy.cast.frustumCulled = false; this.g = g; this.norm = g.normal.slice(); this.shape = ''; }
+    this.drive = live(yard, (k, g) => drive(k, land, g)); this.stones = live(yard, (k, gs) => stones(k, land, gs || 0)); this.pebbles = live(yard, (k, t) => pebbles(k, land, t));
+    this.clumps = CLUMPS.map((c) => live(yard, (k, q) => { const [g, whip, dx, dz] = q || [0, 0, 0, 0]; clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g), 34, whip, dx, dz); }));
     this.lane = live(yard, (k, g) => clump(k, land, [...LANE, 77], 0.02 + 0.50 * g, 0.004 + 0.003 * g, 9));
-    this.flower = live(yard, (k, q) => { const [g, at] = q || [0, FLOWER]; flower(k, land, at, g); });
+    this.flower = live(yard, (k, q) => { const [g, at, open, split] = q || [0, FLOWER, 0, 0]; flower(k, land, at, g, 1, 1, open, split); });
     /* the small one is lit as by day: at its own size, at night, it would not be seen at all */ this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, TWIN_WIDE]; flower(k, land, at, TWIN_G, wide, 3.2); });
     { const k = new Kit(); drops(k, land); this.drops = yard.makeProp(k.arrays()); this.drops.body.frustumCulled = this.drops.cast.frustumCulled = false; }
     this.chip = live(yard, (k, at) => { const [x, z] = at || CHIP; k.lathe(x, z, land.height(x, z) - 0.01, [[0.046, 0], [0.050, 0.035], [0.040, 0.062], [0.022, 0.074], [0.001, 0.078]], 'stone', hex('#e9e5d8'), 9); });
     /* inside the garage, on its own floor */
-    const inside = (build) => { const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); build(k); const p = yard.makeProp(k.arrays()); p.body.frustumCulled = p.cast.frustumCulled = false; return p; };
-    this.room = inside((k) => interior(k, false)); this.mower = inside(mower); this.tool = inside((k) => cordless(k, -1.54)); this.vacuum = inside(vacuum);
-    this.off();
+    { const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); interior(k, false); this.room = yard.makeProp(k.arrays()); this.room.body.frustumCulled = this.room.cast.frustumCulled = false; }
+    yard.machines = new Machines(yard); this.off();
   }
-  props() { return [this.copy, this.drive.prop, this.stones.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop, this.drops]; }
-  insides() { return [this.room, this.mower, this.tool, this.vacuum]; }
+  props() { return [this.copy, this.drive.prop, this.stones.prop, this.pebbles.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop, this.drops]; }
+  insides() { return [this.room]; }
   /* the ordinary yard again */
-  off() { for (const p of [...this.props(), ...this.insides()]) p.show(false); this.yard.place.show(true); for (const p of this.yard.doorProps || []) p.show(true); this.on = false; }
-  bend(name, g, map) {
-    if (this.bentAt[name] === g) return; this.bentAt[name] = g; const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, R = this.rest, M = this.norm, o = [X(0), line(0) + LIFT];
-    for (const [from, to] of this.tags[name] || []) for (let i = from; i < to; i++) { const j = i * 3, hx = R[j] - o[0], hy = R[j + 1] - o[1], [mx, sx, my, sy] = map(hx, hy), kx = mix(1, sx, g), ky = mix(1, sy, g), nx = M[j] / kx, ny = M[j + 1] / ky, nz = M[j + 2], l = hypot(nx, ny, nz) || 1;
-      P[j] = R[j] + (mx - hx) * g; P[j + 1] = R[j + 1] + (my - hy) * g; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
+  off() { for (const p of [...this.props(), ...this.insides()]) p.show(false); this.yard.machines?.show(false); this.yard.place.show(true); for (const p of this.yard.doorProps || []) p.show(true); this.on = false; }
+  /* the house: the porch climbs and twists, the front of the garage draws itself together, the floors above are drawn up and lean away, and along the two cuts it has come apart.
+     porch, facade, house: how far each has grown (rupture.js); split: how far apart each cut is */
+  house(porch, facade, house, split, twist) {
+    const key = [porch, facade, house, ...split, twist].map((v) => v.toFixed(4)).join(); if (key === this.shape) return; this.shape = key;
+    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, { rest, part, weight } = this.g, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], d = [0, 0, 0];
+    for (let i = 0; i < part.length; i++) { const k = part[i]; if (k < 0) continue; const j = i * 3, hx = rest[j], hy = rest[j + 1], hz = rest[j + 2]; let x = hx, y = hy, z = hz, sx = 1, sy = 1;
+      if (k === 1) { const [my, s_] = porchY(hy); y = mix(hy, my, porch); sy = mix(1, s_, porch); x += twist * sin(hy * 1.7 + hx) * clamp((hy - 0.4) / 2); }
+      else if (k === 2) { const [mx, a_] = frontX(hx), [my, b_] = frontY(hy); x = mix(hx, mx, facade); y = mix(hy, my, facade); sx = mix(1, a_, facade); sy = mix(1, b_, facade); }
+      else if (hy > 3.02) { const up = 0.26 * house; y = 3.02 + (hy - 3.02) * (1 + up); sy = 1 + up; }
+      /* the higher, the farther off, and the wider: it looks down on her and draws away at once */ const tall = max(0, y - 2.2); z -= house * 0.20 * tall; x += house * 0.025 * tall * (hx + 3);
+      apart(d, split, weight[0][i], weight[1][i], hx, hy);
+      P[j] = o[0] + x + d[0]; P[j + 1] = o[1] + y + d[1]; P[j + 2] = o[2] + z + d[2]; const nx = M[j] / sx, ny = M[j + 1] / sy, nz = M[j + 2], l = hypot(nx, ny, nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
     a.position.needsUpdate = a.normal.needsUpdate = true;
   }
   /* t: the opening's clock; q: sampleRupture(t) */
   update(t, q) {
     if (!q.bent && !q.insert) { if (this.on) this.off(); return; }
-    this.on = true; this.yard.place.show(false); const inside = q.insert, morning = q.morning;
-    for (const p of this.props()) p.show(!inside); for (const p of this.insides()) p.show(!!inside); for (const p of this.yard.doorProps || []) p.show(!inside);
-    if (inside) { /* small kicks: the tool jumps, the housing of the mower jerks with every pull at its starter */
-      const hop = (at, high, long) => (t > at && t < at + long ? high * sin(PI * (t - at) / long) : 0), jerk = (at) => (t > at ? 0.013 * Math.exp(-(t - at) / 0.04) * cos((t - at) * 90) : 0);
-      this.tool.at.set(0, hop(60.52, 0.022, 0.16), 0, 0); const k = jerk(61.96) + jerk(62.31); this.mower.at.set(k * 0.8, max(0, k) * 0.4, k * 0.3, 0);
-      this.vacuum.at.set(t > 60.87 ? 0.0022 * sin(t * 160) : 0, 0, t > 60.87 ? 0.0018 * sin(t * 131) : 0, 0); return; }
-    const C = [CRATER.x, CRATER.z], far = (p) => arrive(hypot(p[0] - C[0], p[1] - C[1])), G = (name, p) => grow(t, name, far(p));
-    this.bend('porch', G('porch', [X(-6), Z(1)]), (x, y) => { const [my, sy] = porchY(y); return [x, 1, my, sy]; });
-    this.bend('facade', G('garage', [X(1.45), Z(0)]), (x, y) => [...frontX(x), ...frontY(y)]);
-    this.drive.set(G('seam', [X(0), Z(4.8)])); this.stones.set(G('stones', STONES[2]));
-    this.clumps.forEach((c, i) => c.set(G('clumps', CLUMPS[i])));
+    this.on = true; this.yard.place.show(false); const inside = !!q.insert, morning = q.morning;
+    for (const p of this.props()) p.show(!inside); for (const p of this.insides()) p.show(inside); for (const p of this.yard.doorProps || []) p.show(false);
+    if (inside) return; /* opening.js runs the machines */
+    const C = [CRATER.x, CRATER.z], far = (p) => hypot(p[0] - C[0], p[1] - C[1]), G = (stuff, p) => grow(t, stuff, far(p)), ring = (p) => ringAt(t, far(p));
+    const split = [0, 1].map((i) => fault(t, i) + 0.6 * scar(t, i));
+    this.house(G('wood', [X(-6), Z(1)]), G('wood', [X(1.45), Z(0)]), G('house', [X(-3), Z(0)]), split, 0.085 * ring([X(-6), Z(1)]) * (morning ? 0 : 1));
+    this.drive.set(G('concrete', [X(0), Z(4.8)])); const rocks = STONES.map((p) => G('stone', p)); this.stones.set(rocks, rocks.map((v) => v.toFixed(4)).join());
+    const falling = morning ? CUES.end : max(t, CUES.stretch) < CUES.wave + 2 ? t : CUES.wave + 2; this.pebbles.set(falling, falling.toFixed(3)); this.pebbles.prop.show(!inside && !morning && t > PULSES[0][0]);
+    this.clumps.forEach((c, i) => { const p = CLUMPS[i], g = G('grass', p), d = far(p) || 1, whip = morning ? 0 : 0.55 * ring(p) + 0.03 * sin(t * 2.3 + i) * soft(CUES.malfunction, CUES.stretch, t); c.set([g, whip, (p[0] - C[0]) / d, (p[1] - C[1]) / d], `${g.toFixed(4)} ${whip.toFixed(4)}`); });
     const lane = q.shot === 'face' ? clamp(soft(0.70, 0.80, q.wave * 0.97)) : 0; this.lane.set(lane); this.lane.prop.show(q.shot === 'face');
-    /* in the morning flower and chip stand where she now lies */
-    const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('flower', FLOWER);
-    this.flower.set([g, at], `${g} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
+    /* in the morning flower and chip stand where she now lies. The stem goes up before the bloom opens; where the third tear crossed it, it has not quite closed */
+    const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('stem', FLOWER), open = G('bloom', FLOWER), cut = fault(t, 2) + 0.18 * scar(t, 2) * soft(CUES.snap, CUES.snap + 0.2, t);
+    this.flower.set([g, at, open, cut], `${g.toFixed(4)} ${open.toFixed(4)} ${cut.toFixed(4)} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
     this.drops.show(morning); this.stones.prop.show(!morning); /* one of them would stand, a dark lump, against the edge of her morning */ this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], TWIN_WIDE * max(0.02, 1 - k)], k || 0); }
   }
 }

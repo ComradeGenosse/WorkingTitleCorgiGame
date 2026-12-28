@@ -104,18 +104,43 @@ export const STRAYS = (first, most) => `fn fx_strays(i: u32, f: FP, B: ptr<unifo
 /* The finished picture once more: every point near the star is looked up where its ray really comes from */
 export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture_2d<f32>, ts: sampler, td: texture_depth_2d, tn: texture_2d<f32>, env: texture_2d<f32>, es: sampler) -> mat4x4<f32> {
   let dim = vec2<f32>(textureDimensions(t)); let uv = px.xy / dim; let nd = vec2<f32>(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0); let ray = normalize(F.fwd.xyz + F.right.xyz * nd.x + F.up.xyz * nd.y); let eye = F.cam.xyz; let ri = normalize(F.right.xyz); let up = normalize(F.up.xyz); let z0 = mg_far(f, td, uv) / dot(ray, F.fwd.xyz); var at = uv; var col = vec3<f32>(0.0); var done = false; var add = vec3<f32>(0.0);
-  // the yard out of register: inside each wedge the same picture, a little shifted and a little larger. And just before black the rim of the picture is pulled outward
-  if (F.riftCore.x > 0.5) {
-    for (var i = 0; i < 3; i++) { var p: vec4<f32>; var q: vec4<f32>; if (i == 0) { p = F.riftA0; q = F.riftA1; } else if (i == 1) { p = F.riftB0; q = F.riftB1; } else { p = F.riftC0; q = F.riftC1; }
-      if (q.w > 0.5 && abs(q.z) + abs(q.w - 1.0) > 1e-4) { let s0 = mg_side(uv, p.xy, p.zw); let s1 = mg_side(uv, p.zw, q.xy); let s2 = mg_side(uv, q.xy, p.xy); if ((s0 >= 0.0 && s1 >= 0.0 && s2 >= 0.0) || (s0 <= 0.0 && s1 <= 0.0 && s2 <= 0.0)) { let mid = (p.xy + p.zw + q.xy) / 3.0; at = clamp(mid + (uv - mid) / q.w + vec2<f32>(q.z, q.z * 0.45), F.res.zw * 0.5, vec2<f32>(1.0) - F.res.zw * 0.5); } } }
-    if (F.riftLens.z > 0.0) { let e = smoothstep(0.45, 1.0, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0); at = vec2<f32>(0.5) + (at - vec2<f32>(0.5)) * (1.0 - 0.12 * F.riftLens.z * e * e); }
-    if (mg_dog(f, tn, uv) > 0.5 || mg_near(f, tn, at) > 0.5) { at = uv; }
+  // where space has given way: the two sides of each tear are not the same place any more. One side is a little larger and slid along the crack, the other smaller and slid back, so that whatever crosses it is broken in two.
+  // For a moment one side shows another yard. The edge itself is thin, ragged and hot; side cracks run off it. Nothing in front of the tear is touched
+  var seam = vec3<f32>(0.0); var other = 0.0;
+  if (F.riftCore.x > 0.0) {
+    let asp = vec2<f32>(dim.x / dim.y, 1.0); let p = uv * asp; let fine = 1.0 / dim.y; var moved = vec2<f32>(0.0); let free = 1.0 - max(mg_dog(f, tn, uv), 0.0);
+    for (var i = 0; i < 3; i++) { var A: vec4<f32>; var B: vec4<f32>; var C: vec4<f32>; var D: vec4<f32>; var E: vec4<f32>;
+      if (i == 0) { A = F.fault0a; B = F.fault0b; C = F.fault0c; D = F.fault0d; E = F.fault0e; } else if (i == 1) { A = F.fault1a; B = F.fault1b; C = F.fault1c; D = F.fault1d; E = F.fault1e; } else { A = F.fault2a; B = F.fault2b; C = F.fault2c; D = F.fault2d; E = F.fault2e; }
+      if (D.x <= 0.001 && D.w <= 0.001) { continue; }
+      var q = array<vec2<f32>, 6>(A.xy * asp, A.zw * asp, B.xy * asp, B.zw * asp, C.xy * asp, C.zw * asp);
+      var best = 1e9; var side = 1.0; var u = 0.0; var on = vec2<f32>(0.0); var tg = vec2<f32>(1.0, 0.0);
+      for (var k = 0; k < 5; k++) { let a0 = q[k]; let e = q[k + 1] - a0; let h = clamp(dot(p - a0, e) / max(dot(e, e), 1e-8), 0.0, 1.0); let w = p - a0 - e * h; let d = length(w); if (d < best) { best = d; side = select(-1.0, 1.0, e.x * w.y - e.y * w.x >= 0.0); u = (f32(k) + h) / 5.0; on = a0 + e * h; tg = normalize(e); } }
+      if (best > 0.34) { continue; }
+      let nm = vec2<f32>(-tg.y, tg.x); let seed = f32(i) * 17.0;
+      let jag = (noise2(vec2<f32>(u * 26.0 + seed, 3.0)) - 0.5) * 0.030 + (noise2(vec2<f32>(u * 90.0 + seed, 9.0)) - 0.5) * 0.010 + (noise2(vec2<f32>(u * 260.0, seed)) - 0.5) * 0.0035;
+      let sd = side * best + jag; let ends = smoothstep(0.0, 0.14, u) * smoothstep(1.0, 0.86, u); let wide = 0.115 * (0.45 + 1.1 * noise2(vec2<f32>(u * 4.3 + seed, 1.0))) * ends;
+      let behind = smoothstep(-0.55, -0.15, z0 - D.y) * free; if (behind <= 0.0) { continue; }
+      let s_ = select(-1.0, 1.0, sd >= 0.0); let rim = wide * select(0.62, 1.0, sd >= 0.0);
+      if (abs(sd) < rim && D.x > 0.0) { /* a shard: hard at the crack and at its own far edge */ let mid = on / asp; let slide = (tg * E.x * s_ + nm * E.x * 0.45 * s_) * D.x * ends; moved += (slide / asp) - (uv - mid) * (E.y * s_ * D.x) * ends; if (sd > 0.0) { other = max(other, E.z); if (E.z > 0.0) { moved -= (uv - mid) * 0.34 * E.z; } } }
+      let lit = D.w * ends * behind; if (lit > 0.0) {
+        let flick = 0.75 + 0.25 * noise2(vec2<f32>(u * 40.0 - F.cam.w * 9.0, seed)); let d0 = abs(sd);
+        seam += (vec3<f32>(7.5, 6.4, 4.2) * exp(-pow(d0 / (fine * (0.9 + 1.6 * min(1.0, D.w))), 2.0)) + vec3<f32>(1.3, 0.72, 0.14) * exp(-d0 / 0.0065) * 0.55) * lit * flick;
+        if (D.x > 0.05) { seam += vec3<f32>(1.4, 0.95, 0.35) * exp(-pow((abs(sd) - rim) / (fine * 1.1), 2.0)) * lit * 0.55 * D.x; }
+        for (var k = 0; k < 5; k++) { /* side cracks, growing out from it, each splitting the picture a little on its own */ let h = h4(u32(i * 31 + k * 7 + 3)); let ub = 0.14 + 0.17 * f32(k) + 0.08 * h.x; let seg = min(4, i32(ub * 5.0)); let t_ = ub * 5.0 - f32(seg); let e = q[seg + 1] - q[seg]; let from = q[seg] + e * t_; let et = normalize(e); let en = vec2<f32>(-et.y, et.x) * select(-1.0, 1.0, h.y > 0.5);
+          let dir = normalize(en + et * (h.z - 0.5) * 2.2); let len = (0.035 + 0.085 * h.w) * D.z; if (len <= 0.0) { continue; } let along_ = clamp(dot(p - from, dir), 0.0, len); let away = p - from - dir * along_; let perp = vec2<f32>(-dir.y, dir.x);
+          let off = dot(away, perp) + (noise2(vec2<f32>(along_ * 120.0 + f32(k) * 5.0, seed)) - 0.5) * 0.008 * smoothstep(0.0, 0.02, along_); let over = max(0.0, abs(dot(p - from, dir) - along_)); let d1 = length(vec2<f32>(off, over)); let thin = 1.0 - along_ / max(len, 1e-4);
+          seam += (vec3<f32>(4.2, 3.5, 2.2) * exp(-pow(d1 / (fine * (0.6 + 1.0 * thin)), 2.0)) + vec3<f32>(0.7, 0.38, 0.08) * exp(-d1 / 0.0035) * 0.4) * lit * (0.25 + 0.75 * thin);
+          if (abs(off) < 0.016 && over < 0.003 && D.x > 0.0) { moved += perp / asp * select(-1.0, 1.0, off >= 0.0) * 0.0065 * D.x * thin; } } }
+    }
+    at = clamp(uv + moved, F.res.zw * 0.5, vec2<f32>(1.0) - F.res.zw * 0.5);
+    if (mg_near(f, tn, at) > 0.5) { at = uv; other = 0.0; }
   }
+  if (F.riftLens.z > 0.0) { let e = smoothstep(0.30, 1.0, max(abs(uv.x - 0.5), abs(uv.y - 0.5)) * 2.0); at = vec2<f32>(0.5) + (at - vec2<f32>(0.5)) * (1.0 - 0.24 * F.riftLens.z * e * e); if (mg_near(f, tn, at) > 0.5) { at = uv; } }
   // the shock wave: a thin shell of dense air, strongest where one looks along it
   { let c = F.shockC.xyz - eye; let tc = dot(c, ray); let b = ray * tc - c; let l = length(b); let x = (l - F.shock.x) / max(F.shock.y, 1e-4); if (F.shock.z > 0.0 && tc > 0.0 && abs(x) < 5.0) { let see = smoothstep(-0.05, 0.10, z0 - tc); let k = select(exp(-x * x * 1.6), exp(-x * x * 0.35), x < 0.0); let push = F.shock.z * see * (x + 0.35) * k; let o = vec2<f32>(dot(b, ri), dot(b, up)) / max(l, 1e-4); at += vec2<f32>(o.x, -o.y) * push * vec2<f32>(F.lens.x / F.res.x, F.lens.x / F.res.y) / max(tc, 0.2); add += F.starC.rgb * k * see * F.shock.z * 1.4; if (mg_dog(f, tn, uv) > 0.5 || mg_near(f, tn, at) > 0.5) { at = uv; } } }
   let shift = (at - uv) * 0.10;
   let R = F.star.w; let oc = F.star.xyz - eye; let tc = dot(oc, ray);
-  if (R > 1e-4 && tc > 0.05) { let bv = ray * tc - oc; let q0 = vec2<f32>(dot(bv, ri), dot(bv, up)) / R; let lobe = select(0.0, 0.07 * sin(3.0 * atan2(q0.x, q0.y) - 0.6 * F.riftCore.y) * min(1.0, F.riftCore.w * 2.0), F.riftCore.x > 0.5); let q = q0 * (1.0 - lobe); let r = length(q); let bv2 = dot(bv, bv); let w = smoothstep(2.45, 1.35, r);
+  if (R > 1e-4 && tc > 0.05) { let bv = ray * tc - oc; let q0 = vec2<f32>(dot(bv, ri), dot(bv, up)) / R; let lobe = (0.018 * sin(3.0 * atan2(q0.x, q0.y) - 0.6 * F.riftCore.y) + 0.030 * (noise2(vec2<f32>(atan2(q0.x, q0.y) * 2.3 + F.cam.w * 1.1, F.cam.w * 0.7)) - 0.5)) * min(1.0, F.riftCore.w * 2.0) * step(0.01, F.riftCore.x); /* unsteady, never a shape one can name */ let q = q0 * (1.0 - lobe); let r = length(q); let bv2 = dot(bv, bv); let w = smoothstep(2.45, 1.35, r);
     if (w > 0.0) { // The star covers the departing dog. Walls and blocks in front still hide it. Asked at five places, because between hairs one sees through
       var before = 0.0; var dog = 0.0; for (var i = 0; i < 5; i++) { let o = array<vec2<f32>, 5>(vec2<f32>(0.0), vec2<f32>(1.4, 0.5), vec2<f32>(-0.5, 1.4), vec2<f32>(-1.4, -0.5), vec2<f32>(0.5, -1.4))[i]; let d = mg_far(f, td, uv + o * F.res.zw) / dot(ray, F.fwd.xyz) - tc; let m = mg_dog(f, tn, uv + o * F.res.zw) * step(abs(d), 0.75); before += 0.2 * smoothstep(-0.35 * R, -0.35 * R - 0.08, d) * (1.0 - F.soil.w * m); dog += 0.2 * m; }
       let an = F.starB.x; let am = F.starC.w; let u = star_level(f, q, an, am); let e = 0.02; let g = normalize(vec2<f32>(star_level(f, q + vec2<f32>(e, 0.0), an, am) - u, star_level(f, q + vec2<f32>(0.0, e), an, am) - u) + vec2<f32>(1e-6, 0.0)); let o0 = ri * g.x + up * g.y; let o = normalize(o0 - ray * dot(o0, ray)); let fine = tc / (F.lens.x * dim.y / F.res.y) / R; let edge = sat((u - 1.0) / fine + 0.5); let near = exp(-max(u - 1.0, 0.0) * 1.7); var bent = vec3<f32>(0.0);
@@ -126,12 +151,13 @@ export const MAGIC = `fn magic_fs(a: vec4<f32>, f: FP, px: vec4<f32>, t: texture
       else { bent = textureSampleLevel(t, ts, at, 0.0).rgb; }
       done = true; let plain = textureSampleLevel(t, ts, at, 0.0).rgb; col = mix(mix(plain, bent * (1.0 - F.starB.w * near), (1.0 - dog) * F.starB.y * w) * edge + plain * (1.0 - edge) * F.spare1.y, plain, before); let on = edge * (1.0 - before) * smoothstep(2.45, 2.0, r);
       // light that has gone around it once and more: a thin bright line along the edge
-      let toward = dot(cross(F.disk.xyz, o) * F.disk.w, -ray); let beam = pow(1.0 + 0.42 * toward, 3.0); var live = 0.72 + 0.56 * noise2(vec2<f32>(atan2(g.x, g.y) * 2.6 + F.cam.w * 1.7, F.cam.w * 0.9)); var thin = 0.016 + 0.75 * fine; if (F.riftCore.x > 0.5) { /* bright arcs that ride round the rim, so that one sees it stop and run backwards */ let an2 = atan2(g.x, g.y) - F.riftCore.y; let arc = pow(0.5 + 0.5 * cos(an2), 14.0) + 0.75 * pow(0.5 + 0.5 * cos(an2 - 2.25), 30.0) + 0.55 * pow(0.5 + 0.5 * cos(an2 + 1.9), 50.0); live = 0.34 + 0.30 * noise2(vec2<f32>(cos(an2), sin(an2)) * 3.1) + 2.6 * arc; thin += 0.055 * arc; } add = add * mix(edge, 1.0, before) + F.starC.rgb * F.starB.z * beam * live * on * (exp(-max(u - 1.0, 0.0) / thin) + 0.075 * exp(-max(u - 1.0, 0.0) / 0.17)); } }
+      let toward = dot(cross(F.disk.xyz, o) * F.disk.w, -ray); let beam = pow(1.0 + 0.42 * toward, 3.0); var live = 0.72 + 0.56 * noise2(vec2<f32>(atan2(g.x, g.y) * 2.6 + F.cam.w * 1.7, F.cam.w * 0.9)); var thin = 0.016 + 0.75 * fine; if (F.riftCore.x > 0.01) { /* bright arcs that ride round the rim, so that one sees it stop and run backwards */ let an2 = atan2(g.x, g.y) - F.riftCore.y; let arc = pow(0.5 + 0.5 * cos(an2), 14.0) + 0.75 * pow(0.5 + 0.5 * cos(an2 - 2.25), 30.0) + 0.55 * pow(0.5 + 0.5 * cos(an2 + 1.9), 50.0); live = mix(live, 0.34 + 0.30 * noise2(vec2<f32>(cos(an2), sin(an2)) * 3.1) + 2.6 * arc, F.riftCore.x); thin += 0.055 * arc * F.riftCore.x; } add = add * mix(edge, 1.0, before) + F.starC.rgb * F.starB.z * beam * live * on * (exp(-max(u - 1.0, 0.0) / thin) + 0.075 * exp(-max(u - 1.0, 0.0) / 0.17)); } }
   if (!done) { col = vec3<f32>(textureSampleLevel(t, ts, at + shift, 0.0).r, textureSampleLevel(t, ts, at, 0.0).g, textureSampleLevel(t, ts, at - shift, 0.0).b); }
-  col = col + add;
+  if (other > 0.0) { /* that other yard: the same place by daylight, cooler and larger than life */ let day = pow(col * 5.5, vec3<f32>(0.85)) * vec3<f32>(1.12, 1.0, 0.86) + vec3<f32>(0.020, 0.034, 0.062); col = mix(col, day, other * (0.75 + 0.25 * noise2(vec2<f32>(F.cam.w * 23.0, uv.y * 7.0)))); }
+  col = col + add + seam;
   // where the wave meets floor and walls, it lights them up; and the flash itself
   if (F.shock.w > 0.0) { let x = (distance(eye + ray * z0, F.shockC.xyz) - F.shock.x) / (F.shock.y * 1.3); col += (col * 0.9 + F.glow.rgb * 0.03) * F.shock.w * exp(-x * x); }
-  if (F.riftWorld.z > 0.5) { let hit = eye + ray * z0; let d = distance(hit.xz, F.shockC.xz); let x = (d - 12.0 * F.riftWorld.w) / 0.42; if (z0 < 60.0) { col += (col * 1.4 + vec3<f32>(0.030, 0.017, 0.004)) * exp(-x * x) * smoothstep(1.5, 2.1, d) * F.riftLens.w; } }
+  if (F.riftWorld.z > 0.5) { /* the last wave: everywhere it runs, except toward her, where it comes slowly and everything bends round her */ let hit = eye + ray * z0; let rel = hit.xz - F.shockC.xz; let d = length(rel); let hers = smoothstep(0.72, 0.97, dot(rel / max(d, 1e-4), F.riftLens.xy)); let front = mix(F.riftWorld.y, F.shock.x, hers); let x = (d - front) / (0.08 + 0.040 * front); if (z0 < 60.0 && mg_dog(f, tn, uv) < 0.5) { col += (col * 2.4 + vec3<f32>(0.075, 0.046, 0.012)) * exp(-x * x) * F.riftLens.w; col *= 1.0 + 0.28 * F.riftLens.w * smoothstep(0.5, -0.5, x) * smoothstep(0.3, 1.0, front); } }
   if (F.shockC.w > 0.0) { let c = F.shockC.xyz - eye; let k = dot(c, ray); let l = length(ray * k - c); col += (F.glow.rgb * exp(-l * l / 0.012) + F.glow.rgb * 0.022 / (1.0 + l * l * 60.0)) * F.shockC.w * step(0.0, k) * smoothstep(0.9, 0.6, k - z0); }
   return mat4x4<f32>(vec4<f32>(max(col, vec3<f32>(0.0)), 1.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0)); }`;
 export const MAGIC_FAR = `

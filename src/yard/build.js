@@ -121,7 +121,7 @@ function things(k, land) {
 /* ---- the whole place ---- */
 /* cine: the copy that the opening bends: without the drive, which it lays itself so that it can split */
 export function yard(land, play = false, cine = false) {
-  const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); house(k,play); if(play) interior(k);
+  const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); k.tag('house', () => house(k, play && !cine)); /* the opening's copy has its garage doors shut and in the walls, so that they can break with them */ if(play) interior(k);
   HOUSES.forEach((h, i) => { const y = flatAt(land, Z(h.z)) + 0.08; if (h.side > 0) k.at(X(h.x0), y, Z(h.z)); else k.at(X(h.x1), y, Z(h.z), -1); neighbour(k, h.side > 0 ? h : { ...h, garage: h.garage === 'left' ? 'right' : 'left' }, i * 17 + 3); drape(k, land, ...h.drive, ...(h.side > 0 ? [h.z - 0.2, CURB[0]] : [CURB[3], h.z + 0.2]), 'drive', COL.concrete.map((q) => q * (0.9 + 0.012 * ((i * 7) % 13))), 0.002); });
   if (!cine) drape(k, land, DRIVE[0], DRIVE[1], -0.2, CURB[0], 'drive', COL.concrete, 0.002); drape(k, land, PATH[0], PATH[1], PATH[2], PATH[3], 'slab', COL.concrete); for (const [a, b] of WALKS) drape(k, land, -FAR, FAR, a, b, 'slab', COL.concrete, 0.004); drape(k, land, -FAR, FAR, CURB[0], CURB[1], 'slab', COL.concrete, 0.001); drape(k, land, -FAR, FAR, CURB[1], CURB[2], 'tar', COL.tar, 0, false); drape(k, land, -FAR, FAR, CURB[2], CURB[3], 'slab', COL.concrete, 0.001);
   hedge(k, land, play);

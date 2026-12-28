@@ -13,12 +13,13 @@ const SLOTS = [
   'dog0', 'dog1', 'dog2',                                                  // where each dog stands, radius
   'star', 'starB', 'starC', 'shock', 'shockC', 'glow', 'disk', 'soil',               // the signature effect (src/fx/magic.js): middle and radius of the black star | turned by, how strongly light bends (1: as in nature), brightness of its ring, how dark it is around it | colour of the ring, how far its points stand out | shock wave: radius, thickness, strength, light on what it meets | where it started, brightness of the flash | light of the burst, its strength | axis of the disc of hairs, which way round | floor height, squash, direction, cover the dog
   'fog', 'fogCol', 'grade', 'field', 'rnd', 'tune0', 'tune1', 'tune2', 'spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', ...Array.from({ length: 16 }, (_, i) => `wall_${i}`),
-  'riftCore', 'riftWorld', 'riftLens', 'riftA0', 'riftA1', 'riftB0', 'riftB1', 'riftC0', 'riftC1', /* the yard breaking (src/scene/rupture.js): [on, turned by, pull, seconds] | [seconds the tears are open or -1, radius of the last wave, wave on, how far it has come 0…1] | [-, -, edge pull, gentle] | three wedges of the picture that are out of register: corners a b, then c, shift, size */ // lamp: what shiny things mirror in the opening, its place and strength; lampB: its colour, radius of the black star in it (0: none) | haze | its colour | picture settings | square of ground around the dogs that remembers steps: x z size | random numbers of this frame | walls beside the dogs, two corners each (play/blocks.js), w of the first: 1 = there is one
+  'riftCore', 'riftWorld', 'riftLens', ...[0, 1, 2].flatMap((i) => ['a', 'b', 'c', 'd', 'e'].map((k) => 'fault' + i + k)), /* the yard breaking (src/scene/rupture.js): [how much the core has taken over, turned by, pull, seconds] | [seconds the tears are open or -1, radius of the last wave, wave on, how far it has come to her 0…1] | [the way from the core to her x z, edge pull, gentle] |
+    for each of three tears: a b c its line on the screen, two points each, uv | d [how far apart, metres in front of the eye, how far the side cracks have run, light of its edge] | e [slip, difference in size, the other yard showing through, which] */
 ];
-export const FRAME_N = 124, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
+export const FRAME_N = 136, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
 if (SLOTS.length > FRAME_N) throw new Error('too many frame slots');
 export const F = Array.from({ length: FRAME_N }, () => new Vector4());
-for (const n of ['spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', 'riftCore', 'riftWorld', 'riftLens', 'riftA0', 'riftA1', 'riftB0', 'riftB1', 'riftC0', 'riftC1']) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
+for (const n of SLOTS.filter((n) => /^(spare|drain|lamp|rift|fault)/.test(n))) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
 export const frameNode = uniformArray(F, 'vec4');
 export const FP = `ptr<uniform, array<vec4<f32>, ${FRAME_N}>>`;            // the type of `f` in every shader function
 export const set = (name, x, y = 0, z = 0, w = 0) => { F[slot[name]].set(x, y, z, w); };
