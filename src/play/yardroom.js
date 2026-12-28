@@ -1,5 +1,6 @@
 // The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
 // Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
+import { porchY, frontX, frontY, splitGround, FLOWER, PRANA_AT, MORNING_AT } from '../yard/cinema.js';
 import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, RETURNS, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
@@ -14,16 +15,16 @@ function solids(land) {
   house(4.52,4.65,-1,9,-7,0);
   house(-1.71,4.52,-1,9,-7,-6.43);
   house(-1.71,4.52,3.31,9,-6.43,0);
-  for(const [a,b] of [[-1.71,-1.22],[1.22,1.672],[4.112,4.52]]) house(a,b,-1,9,-.18,0);
+  for(const [a,b] of [[-1.71,-1.22],[1.22,1.672],[4.112,4.52]]) house(a,b,-1,9,-.18,0,{part:2});
   for(const x of BAYS){
-    house(x-1.22,x+1.22,2.13,9,-.2,0);
-    house(x-1.22,x+1.22,0,2.13,-.2,-.1,{door:true});
+    house(x-1.22,x+1.22,2.13,9,-.2,0,{part:2});
+    house(x-1.22,x+1.22,0,2.13,-.2,-.1,{door:true,part:2});
   }
   for(const [x,z,w,d,h] of CONTENTS) house(x-w/2,x+w/2,-.1,h,z-d/2,z+d/2);
   house(-6.6, -1.72, -1, 9, -11, -0.85); house(-10.7, -6.6, -1, 9, -11, -2.2);
   /* porch: slab, steps, posts, rails (src/yard/build.js, house) */
-  const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1));
-  for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36);
+  const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ, {part:1}); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1), {part:1});
+  for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095, {part:1}); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20, {part:1}); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36, {part:1});
   /* what grows and stands there */
   const {x,half,roof,back,front} = GAP;
   const top = land.height(x,front)+SHRUB.h;
@@ -53,9 +54,16 @@ export class YardRoom {
     this.robots = []; this.bones = []; this.movers = []; this.sides = []; this.events = []; this.deep = -50; this.stepUp = 0.20; /* the porch steps are walked up */ this.lacks = { airDash: false, spring: false, charge: false }; this.start = [0.2, land.height(0.2, 0.9), 0.9, PI]; this.t = 0;
   }
   doors(t) { for(const b of this.solids) if(b.door) b.y0=BASE+Math.min(2.12,2.55*t); }
+  /* the yard as the ending leaves it (src/yard/cinema.js): the porch has climbed, the front of the garage has drawn itself together, the drive has split and a flower's stem stands on the lawn. on false: an ordinary day */
+  transform(on) {
+    if (on === !!this.split) return; const hx = X(0);
+    for (const b of this.solids) if (b.part) { const was = (b.was ||= { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }); if (!on) { Object.assign(b, was); continue; } const map = b.part === 1 ? porchY : frontY; b.y0 = BASE + map(was.y0 - BASE)[0]; b.y1 = BASE + map(was.y1 - BASE)[0]; if (b.part === 2) { b.x0 = hx + frontX(was.x0 - hx)[0]; b.x1 = hx + frontX(was.x1 - hx)[0]; } }
+    this.split = on ? splitGround(this.ground) : null; this.walls = this.solids.filter((b) => !b.ghost);
+    if (on) { const x = FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], z = FLOWER[1] + MORNING_AT[1] - PRANA_AT[1], y = this.ground.height(x, z), r = 0.05; this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + 2.4, z0: z - r, z1: z + r, r, x, z, kind: 'yard', thin: true, i: this.solids.length }); }
+  }
   reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */
-  land(x, z) { return x>=X(-1.71) && x<=X(4.52) && z<Z(0) ? BASE+.003 : this.ground.height(x, z); }
+  land(x, z) { if (x>=X(-1.71) && x<=X(4.52) && z<Z(0)) return BASE+.003; return this.split?.(x, z) ?? this.ground.height(x, z); }
   /* near the edge the way out gets heavier and heavier, along it nothing changes. way: where the stick points, in the world */
   edge(p, way) { const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= x>-1.71 && x<4.52 ? 1 : out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
   over(b, x, z) { return b.r ? hypot(x - b.x, z - b.z) < b.r : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }

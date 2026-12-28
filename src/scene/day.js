@@ -4,7 +4,7 @@ import { Games } from './friends.js';
 import { YardMusic } from './yardMusic.js';
 // The ordinary day, from waking up to the black: what there is to do in the yard, when the star comes, and who has control. Staged play and garage (design/playable-opening.md, pass 4).
 // The cutscene itself is src/scene/opening.js; here it is played in two pieces, and its light, smoke and sound also go on while Prana is played.
-import * as THREE from 'three/webgpu'; import { T, PLACES, HOLE } from './opening.js'; import { GAP, STONES, X, Z, BAYS } from '../yard/plan.js'; import { NAMES } from '../play/pad.js';
+import * as THREE from 'three/webgpu'; import { T, PLACES, HOLE, lastLook } from './opening.js'; import { MORNING_AT } from '../yard/cinema.js'; import { GAP, STONES, X, Z, BAYS } from '../yard/plan.js'; import { NAMES } from '../play/pad.js';
 const { sin, cos, min, max, hypot, atan2, abs, PI } = Math, V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), soft = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)), KOBA = 1, NARA = 2;
 const UP = 6.0, ALL = 9.0; // getting up, then handing over the camera and movement
 const DUST = 9;                        // seconds of golden dust before the shadows begin to turn
@@ -27,14 +27,14 @@ export class Day {
     this.panels=doors(this.yard);
     this.butterfly=visitor(this.yard);
     this.games=new Games(this);
-    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); this.dawn(new URLSearchParams(globalThis.location?.search || '').get('at'));
+    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); const at = new URLSearchParams(globalThis.location?.search || '').get('at'); this.dawn(at === 'morning' ? null : at); /* 'morning' is taken up by Walk.begin, once the scene is in place */
   }
   stop() { this.scene?.hush(); this.score.stop(); this.air.stop(); if (this.scene) this.scene.on = false; }
   get yard() { return this.walk.world.yard; }
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
     const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
-    this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.doors(0); this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
+    this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.transform?.(false); room.doors(0); this.walk.friends.alone=false; this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
     body.place(BED[0], room.land(BED[0], BED[1]), BED[1], BED[2]); walk.settle(PI); lead.extra = { nod: 0.1, happy: 0, wag: 0, turn: 0.12 }; lead.sploot = 1; lead.headUp = 0; lead.k.low = lead.k.slide = 1; lead.asleep = 1;
     const [,k,n]=friends.dogs;
     for(const [d,x,z,yaw] of [[k,1.26,.52,-1.6],[n,GAP.x+.18,GAP.back-1.04,-.34]]){
@@ -116,7 +116,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); this.use(dt, P, I); return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
@@ -247,7 +247,16 @@ export class Day {
   /* second piece: the pull, the big black, her face. Then the day begins again, with the menu open */
   last() { const { walk, scene } = this; this.phase = 'over'; scene?.fade?.(.13); walk.prompt?.say(null); if (!scene) return; let gone = false; scene.piece(T.lean, T.end, PLACES.hole, () => { if (gone) return; gone = true; this.after(); }); }
   /* where the opening leads, played or skipped. level: the loader of region 1A, once there is one; she goes there alone, and the day does not dawn again. Without it: back to the morning, with the menu open */
-  after() { const { walk } = this; if (this.level) return this.level({ dogs: [0] }); this.dawn(); walk.again_(); walk.game.ui.menu(true); }
+  after() { if (this.level) return this.level({ dogs: [0] }); this.region(); }
+  /* region 1A, as far as it goes yet: she alone in the yard as the ending left it, free to walk, run and jump in it. Where she stands, what one sees first and the light are those of the cinematic's last picture */
+  region() {
+    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; this.dawn(); this.phase = 'morning'; this.since = 0; this.t = ALL; this.told = 2; walk.prompt?.say(null);
+    lead.extra = null; lead.asleep = lead.sploot = lead.headUp = lead.k.low = lead.k.slide = 0; this.butterfly(ALL, lead, null, true);
+    room.transform(true); scene?.morning(); this.dirty = !!scene; this.air.to('day', 1.5);
+    friends.alone = true; for (const d of friends.dogs.slice(1)) { d.sleeping = d.role = d.rising = null; place(d, 900, 900, 0); d.y = -60; }
+    const [x, z] = MORNING_AT, from = (this.from = lastLook(walk.world.land)); body.place(x, room.land(x, z), z, 0); walk.settle(Math.atan2(from.at[0] - from.pos[0], from.at[2] - from.pos[2])); yard.sparks?.clear(); walk.again_();
+    walk.game.ui.toast('Region 1 · Driveway and front yard');
+  }
 
   /* one line at a time: first how to walk and look, then whatever is near */
   say(dt, P) {
@@ -258,6 +267,7 @@ export class Day {
   }
   /* the camera while she wakes up: before her face, then round and behind her until it is the player's. c: the camera as the player would have it */
   camera(c, far) {
+    if (this.phase === 'morning') { /* from the cinematic's last picture into the player's camera, without a cut */ const k = soft(0.3, 2.6, this.since); if (k >= 1) return far; const from = this.from, eye = (this.eye ||= new THREE.PerspectiveCamera()); eye.position.set(...from.pos); eye.up.set(0, 1, 0); eye.lookAt(...from.at); c.position.lerpVectors(eye.position, c.position, k); c.quaternion.slerpQuaternions(eye.quaternion, c.quaternion.clone(), k); c.fov = from.fov + (c.fov - from.fov) * k; return far; }
     if (this.phase !== 'wake') return far; const t = this.t, k = soft(UP - 0.1, ALL, t), L = this.walk.lead, rise = 0.12 * soft(3.5, 4.4, t) + 0.10 * soft(UP, UP + 0.8, t), h = [L.x + sin(L.yaw) * 0.33, L.y + 0.12 + rise, L.z + cos(L.yaw) * 0.33], u = min(t, UP) / UP, from = new V3(h[0] - 1.02 + 0.16 * u, L.y + 0.33 - 0.05 * u + 0.3 * rise, h[2] - 0.86 + 0.06 * u), eye = (this.eye ||= new THREE.PerspectiveCamera()); eye.position.copy(from); eye.up.set(0, 1, 0); eye.lookAt(h[0] + 0.16, h[1] + 0.02, h[2] + 0.02);
     const near = from.distanceTo(new V3(...h)); if (k <= 0) { c.position.copy(eye.position); c.quaternion.copy(eye.quaternion); c.fov = 36; return near; } /* round her, not through her */ const to = c.position.clone(), a0 = atan2(from.x - h[0], from.z - h[2]), a1 = a0 + wrap(atan2(to.x - h[0], to.z - h[2]) - a0), a = a0 + (a1 - a0) * k, r0 = hypot(from.x - h[0], from.z - h[2]), r1 = hypot(to.x - h[0], to.z - h[2]), r = r0 + (r1 - r0) * k + 0.35 * sin(PI * k); c.position.set(h[0] + sin(a) * r, from.y + (to.y - from.y) * k, h[2] + cos(a) * r); const q = c.quaternion.clone(); eye.position.copy(c.position); eye.lookAt(h[0], h[1] - 0.02, h[2]); c.quaternion.copy(eye.quaternion).slerp(q, soft(0.45, 1, k)); c.fov = 36 + (c.fov - 36) * k; return near + (far - near) * k;
   }

@@ -11,7 +11,7 @@ class Friends extends Brains {
   /* everything about them happens here except Prana's own part */
   step(dt, cam) {
     dt = min(0.05, max(0.0005, dt)); this.time += dt; if (cam) { const v = this.camWas.distanceTo(cam) / dt; this.camCalm += ((v < 0.9 ? 1 : 0) - this.camCalm) * (1 - Math.exp(-dt * 1.5)); this.camWas.copy(cam); this.cam.copy(cam); }
-    const [lead, ...two] = this.dogs, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); this.apart(dt); for(const d of two) if(d.sleeping || d.rising!=null) [d.x,d.z]=d.sleeping || d.bed; lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt);
+    const [lead, ...rest_] = this.dogs, two = this.alone ? [] : rest_, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); if (two.length) this.apart(dt); for(const d of two) if(d.sleeping || d.rising!=null) [d.x,d.z]=d.sleeping || d.bed; lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt);
       rest(d,this.states[d.i],this.time); if (d.jumped) { this.herd.dogs[d.i].fresh = true; d.jumped = false; } }
   }
   /* a role from the day comes before their own ideas */
@@ -26,7 +26,7 @@ export class Walk extends Play {
   constructor(game, world, room) { super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room); this.prompt = typeof document === 'undefined' ? null : new Prompt(game.ui.root); }
   company() { this.friends = new Friends(this.world, this.room, this.runners[0]); this.dogs = this.friends.dogs; }
   /* the day around her (src/scene/day.js). scene: the cutscene */
-  begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); }
+  begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); if (new URLSearchParams(globalThis.location?.search || '').get('at') === 'morning') this.day.region(); }
   stop() { this.day?.stop(); super.stop(); this.prompt?.remove(); }
   /* she is alone here: nobody to change into yet */
   great() {}
@@ -35,7 +35,7 @@ export class Walk extends Play {
   settle(a) { this.was = [...this.body.p]; this.view.first = true; this.view.a = a; this.view.e = 0.24; this.view.want = null; this.here(); this.hits = {}; this.acc = 0; }
   again_() { const g = this.game; if (g.brains) { g.brains = this; if (g.eye) g.eye.brains = this; if (g.movie) g.movie.brains = this; } this.tick(1 / 60, { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} }); if (g.world) g.world.cut = true; }
   tick(dt, I = this.pad.read()) {
-    if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { this.again(); return this.far; }
+    if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { if (this.day?.phase === 'morning') this.day.region(); else this.again(); return this.far; }
     const far = super.tick(dt, I);
     const [x,y,z]=this.body.p;
     const day=this.day, pose=this.states[0];

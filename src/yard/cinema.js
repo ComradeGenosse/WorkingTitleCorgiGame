@@ -30,13 +30,18 @@ const CLUMPS = [[-0.93, 3.1], [-0.78, 4.4], [-0.97, 5.6], [0.95, 3.5], [0.80, 5.
 const along = (() => { const l = [0]; for (let i = 1; i < SEAM.length; i++) l.push(l[i - 1] + hypot(SEAM[i][0] - SEAM[i - 1][0], SEAM[i][1] - SEAM[i - 1][1])); return l.map((v) => v / l[l.length - 1]); })();
 const onSeam = (z) => { /* x of the crack at this z, and how far along it that is */ let i = 0; while (i < SEAM.length - 2 && SEAM[i + 1][1] > z) i++; const a = SEAM[i], b = SEAM[i + 1], k = clamp((z - a[1]) / (b[1] - a[1])); return [mix(a[0], b[0], k), mix(along[i], along[i + 1], k)]; };
 const Z0 = Z(-0.2), Z1 = Z(CURB[0]), ROWS = (() => { const o = []; for (let z = Z0; z < Z1; z += 0.13) o.push(z); o.push(Z1, ...SEAM.map((p) => p[1])); return [...new Set(o)].sort((a, b) => a - b); })();
-function drive(k, land, g) {
-  const x0 = X(DRIVE[0]), x1 = X(DRIVE[1]), jag = rng(61), dark = COL.concrete.map((c) => c * 0.06), broken = COL.concrete.map((c) => c * 0.46), rows = ROWS.map((z) => {
+function splitRows(land, g) {
+  const x0 = X(DRIVE[0]), x1 = X(DRIVE[1]), jag = rng(61); return ROWS.map((z) => {
     const [sx, s] = onSeam(z), inside = z <= SEAM[0][1] && z >= SEAM[SEAM.length - 1][1], rough = [jag() - 0.5, jag() - 0.5, jag(), jag()];
     const w = !inside || g <= 0 ? 0 : 0.5 * mix(0.005, 0.42, soft(0.15, 1, g)) * clamp((g * 1.55 - s) / 0.22) * clamp(s / 0.06) * clamp((1 - s) / 0.10) * (0.72 + 0.5 * rough[2]);
     const mid = sx + 0.035 * rough[0], l = max(x0 + 0.002, mid - w), r = min(x1 - 0.002, mid + w), y = (x) => paving(land, x, z) + 0.002, up = min(1, w / 0.18);
     return { z, l, r, yl: y(l) + 0.045 * up * rough[2], yr: y(r) + (0.11 + 0.08 * rough[3]) * up, y0: y(x0), y1: y(x1), floor: land.bare((l + r) / 2, z) + 0.003 };
   });
+}
+/* how high one stands on the split drive: (x, z) to a height, or null off the drive. Each slab tilts from its own edge of the drive up to the broken one */
+export function splitGround(land) { const rows = splitRows(land, 1), x0 = X(DRIVE[0]), x1 = X(DRIVE[1]); return (x, z) => { if (x <= x0 || x >= x1 || z <= rows[0].z || z >= rows[rows.length - 1].z) return null; let i = 0; while (rows[i + 1].z < z) i++; const a = rows[i], b = rows[i + 1], k = (z - a.z) / (b.z - a.z || 1), at = (n) => mix(a[n], b[n], k), l = at('l'), r = at('r'); return x <= l ? mix(at('y0'), at('yl'), (x - x0) / (l - x0)) : x >= r ? mix(at('yr'), at('y1'), (x - r) / (x1 - r)) : at('floor'); }; }
+function drive(k, land, g) {
+  const x0 = X(DRIVE[0]), x1 = X(DRIVE[1]), dark = COL.concrete.map((c) => c * 0.06), broken = COL.concrete.map((c) => c * 0.46), rows = splitRows(land, g);
   const top = (x, y, z) => k.corner([x, y, z], [0, 1, 0], 'drive', COL.concrete, x - x0, z - Z0), quad = (a, b, c, d) => k.I.push(a, b, c, a, c, d);
   for (let i = 0; i + 1 < rows.length; i++) { const a = rows[i], b = rows[i + 1];
     quad(top(x0, a.y0, a.z), top(x0, b.y0, b.z), top(b.l, b.yl, b.z), top(a.l, a.yl, a.z)); quad(top(a.r, a.yr, a.z), top(b.r, b.yr, b.z), top(x1, b.y1, b.z), top(x1, a.y1, a.z));

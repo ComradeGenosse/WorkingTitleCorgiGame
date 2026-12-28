@@ -41,10 +41,10 @@ for (const fps of [30, 60, 120]) for (const calm of [false, true]) {
 assert(phase(CUES.core + 0.1) > phase(CUES.core)); assert.equal(phase(CUES.malfunction), phase(CUES.reverse)); for (let t = CUES.reverse; t < CUES.cut; t += 1 / 60) assert(phase(t + 1 / 60) < phase(t), `the rings do not run back at ${t}`);
 assert.equal(pulse(CUES.malfunction + 0.2), 0); assert(waveK(CUES.wave) === 0 && Math.abs(waveK(CUES.cut) - 1) < 1e-9);
 
-/* afterwards: the next level if there is one, else the morning again; once, however often the piece says that it is over */
+/* afterwards: the next level if there is one, else region 1A as the day has it; once, however often the piece says that it is over */
 for (const level of [null, true]) {
-  const log = [], day = { walk: { prompt: { say() {} }, again_() { log.push('again'); }, game: { ui: { menu() { log.push('menu'); } } } }, dawn() { log.push('dawn'); }, after: Day.prototype.after, level: level && ((who) => log.push(['level', who.dogs])), scene: { fade() {}, piece(a, b, at, done) { assert(a === T.lean && b === T.end); done(); done(); } } };
-  Day.prototype.last.call(day); assert.deepEqual(log, level ? [['level', [0]]] : ['dawn', 'again', 'menu']);
+  const log = [], day = { walk: { prompt: { say() {} }, again_() { log.push('again'); }, game: { ui: { menu() { log.push('menu'); } } } }, region() { log.push('region'); }, after: Day.prototype.after, level: level && ((who) => log.push(['level', who.dogs])), scene: { fade() {}, piece(a, b, at, done) { assert(a === T.lean && b === T.end); done(); done(); } } };
+  Day.prototype.last.call(day); assert.deepEqual(log, level ? [['level', [0]]] : ['region']);
 }
 /* every shader that reads the frame's numbers names only ones that the text replacement understands (a name it misses is found by the graphics card alone, as a black picture) */
 { const { fx } = await import('../src/engine/frame.js'), magic = await import('../src/fx/magic.wgsl.js'); for (const [name, code] of Object.entries(magic)) if (typeof code === 'string') assert(!/\bF\.[a-zA-Z]/.test(fx(code)), `${name} reads a number of the frame that is not replaced`); }
