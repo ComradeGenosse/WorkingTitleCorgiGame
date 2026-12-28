@@ -50,3 +50,5 @@ The game lived in the film project until 27 December 2026. In the entries before
 - 27 December 2026, **the playable opening:** the owner wrote its design (an ordinary day in the yard, things to play that teach the controls, the garage, something slowly going wrong, the impact, and the last boop on the star). Storyboard and edits are in `design/playable-opening.md`; nothing is built yet. The reflections were accepted and the fifth pass was merged into `main`.
 
 - 27 December 2026, **the playable opening, decided:** she can dash and crouch in it, and the blast takes both away; X nips, B boops, dash on RT and RB, crouch on LT and LB; the star only falls once every activity is done; what can be used has a sparkling swirl that goes away once it has been used.
+
+- 28 December 2026: pass 2 of the playable opening and its music (four loops, one per dog and a small band, mixed live; the trio slows down and dies before the star) are in `main`. Pass 3 is written down in `design/pass-3-brief.md` so that anybody can build it.

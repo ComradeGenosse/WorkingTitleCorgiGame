@@ -1,6 +1,6 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 is built and waits for his verdict; the rest is not built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 and the music that follows the player are built and in `main`; pass 3 is next: [pass-3-brief.md](pass-3-brief.md).** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
@@ -80,10 +80,10 @@ Built as `src/play/yardroom.js` (the place) and `src/play/walk.js` (Prana, her f
 
 How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `shadows`, `scene`, `night`, `touch`, `over`) and the list `things`. Until pass 3 there are five of them, three only as plain spots: boop Nara, boop Koba, jump up on the stone bowl, dash on the drive, crouch beside the steps. X nips, but there is nothing to nip yet. Prana's model cannot lie down (only Nara's can), so she sleeps flat on her belly with her hind legs behind her, made from the belly slide. `?at=free`, `star`, `night` or `last` in the address starts at a later part. `test/day.mjs` plays all of it.
 
-**Pass 3: friends and play.** *Are they dogs?*
+**Pass 3: friends and play.** *Are they dogs?* In detail: [pass-3-brief.md](pass-3-brief.md)
 - [ ] `src/scene/friends.js` (new): Nara leads, waits, chases specks; Koba races, shakes the toy, hides; they get out of her way
 - [ ] stones in the bed, the gap in the hedge
-- [ ] the nose boop and the answers of both
+- [x] the nose boop and the answers of both (came with pass 2)
 - [ ] the nip: reach, timing, hit pause; the squirrel toy with squash, tumble, squeak and its big death scene
 - [ ] the hints for walking, dash, jump, crouch, nip and boop
 
@@ -96,8 +96,8 @@ How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `s
 
 **Pass 5: something is wrong.** *Does one notice it a little too late?*
 - [ ] butterflies in the yard
-- [ ] specks rising from the grass, shadows that turn during play, floating leaves and blades
-- [ ] the day's music in loops, one voice per dog; louder when that dog is near; going sour
+- [ ] floating leaves and blades (specks and turning shadows came with pass 2)
+- [x] the day's music in loops, one voice per dog; louder when that dog is near; slowing down and dying after the last activity (`src/scene/yardMusic.js`, `scripts/sound/play.py`)
 - [ ] birds that stop, the dark yard with nothing but wind and embers, the boop bent out of shape
 
 **Pass 6: small things.**

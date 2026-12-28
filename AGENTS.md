@@ -9,7 +9,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | The meadow | all three dogs, a camera to walk around them. **Approved** ("its great!", commit `51abbf4`). Keep it as it is |
 | The block room | Prana and Koba can be played; how it feels is still being tuned with the owner |
 | Changing dogs | a soft black star swallows the whole dog and pops the next one out. **Stage A is built and the owner likes it** |
-| The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Pass 1 of 6 liked, pass 2 (the whole way, rough) waits for his verdict; plan in `design/playable-opening.md` |
+| The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Passes 1 and 2 of 6 and the music that follows the player are built. **Next: pass 3, `design/pass-3-brief.md`**; the whole plan is in `design/playable-opening.md` |
 | The opening | a scene of 53 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them; the quieter reflections in the eyes wait for his verdict: `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 

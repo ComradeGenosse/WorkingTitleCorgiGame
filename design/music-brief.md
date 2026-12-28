@@ -1,5 +1,7 @@
 # Brief: the music of the playable opening
 
+**Done on 27 December 2026.** The loops are `play/data/play_*.ogg`, made by `scripts/sound/play.py`; the game mixes them in `src/scene/yardMusic.js`. What follows is the brief as it was given.
+
 For whoever can listen: a person or an AI. Written on 27 December 2026 by Claude, who made the sound but **cannot hear it**. Everything about how it sounds is worked out, not heard. Trust your ears over this file.
 
 ## The problem

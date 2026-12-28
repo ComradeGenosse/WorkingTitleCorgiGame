@@ -10,7 +10,8 @@
 | [concept/](concept/) | visual explorations and reference art: the [guardian statue](concept/guardian-statue.png) and [The Lawnfather](concept/the-lawnfather.md) |
 | [opening.md](opening.md) | the first minutes, shot by shot, and what the black star looks like |
 | [playable-opening.md](playable-opening.md) | the opening as one plays it: storyboard and the list of edits. **Not built yet** |
-| [music-brief.md](music-brief.md) | what is wrong with the music of the playable opening, and what is wanted; for somebody who can listen |
+| [music-brief.md](music-brief.md) | the brief for the music of the playable opening. Done |
+| [pass-3-brief.md](pass-3-brief.md) | **what to build next:** playing with Koba and Nara, the squeaky squirrel |
 | [signature-effect.md](signature-effect.md) | the magic effect for transforming, switching dogs and teleporting; **built** |
 | [signature-effect-plan.md](signature-effect-plan.md) | the boop is built and the owner likes it. The long version for the opening is not built |
 | [characters.md](characters.md) | Prana, Koba, Nara: powers, combined movement upgrades, attacks, switching dogs |
