@@ -47,7 +47,7 @@ It already has the real star with bent light, the light draining out of the sky 
 
 Where it is: times `src/scene/rupture.js`; shots and acting `src/scene/opening.js`; the growing yard and the garage things `src/yard/cinema.js`; tears, gold and grit `src/fx/rifts.js`; bent pictures `src/fx/magic.wgsl.js`; sound the last part of `scripts/sound/opening.py`; test `test/rupture.mjs`.
 
-Where it differs from the plan: the camera of the long look stands at [-1.6, 0.70, 3.15] looking at [0.90, 0.72, -0.40], not at the plan's starting marks; the tears and the gold are their own ribbons drawn into the picture, not worked out inside the magic pass.
+Where it differs from the plan: the camera of the long look stands at [-1.6, 0.70, 3.15] looking at [0.90, 0.72, -0.40], not at the plan's starting marks; the tears and the gold are their own ribbons drawn into the picture, not worked out inside the magic pass; the small flower beside its twin is drawn somewhat larger than it was, its head wider, and lit brighter than the night, so that it can be read.
 
 ## What the star looks like
 
