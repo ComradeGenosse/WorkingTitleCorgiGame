@@ -147,15 +147,24 @@ export class Cinema {
      porch, facade, house: how far each has grown (rupture.js); split: how far apart each cut is */
   house(porch, facade, house, split, twist) {
     const key = [porch, facade, house, ...split, twist].map((v) => v.toFixed(4)).join(); if (key === this.shape) return; this.shape = key;
-    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, { rest, part, weight } = this.g, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], d = [0, 0, 0];
-    for (let i = 0; i < part.length; i++) { const k = part[i]; if (k < 0) continue; const j = i * 3, hx = rest[j], hy = rest[j + 1], hz = rest[j + 2]; let x = hx, y = hy, z = hz, sx = 1, sy = 1;
-      if (k === 1) { const [my, s_] = porchY(hy); y = mix(hy, my, porch); sy = mix(1, s_, porch); x += twist * sin(hy * 1.7 + hx) * clamp((hy - 0.4) / 2); }
-      else if (k === 2) { const [mx, a_] = frontX(hx), [my, b_] = frontY(hy); x = mix(hx, mx, facade); y = mix(hy, my, facade); sx = mix(1, a_, facade); sy = mix(1, b_, facade); }
-      else if (hy > 3.02) { const up = 0.26 * house; y = 3.02 + (hy - 3.02) * (1 + up); sy = 1 + up; }
+    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], C = this.cache ??= this.places(), { at, of, lo, hi } = C, up = 0.26 * house, [s0, s1] = split;
+    for (let n = 0; n < at.length; n++) { const i = at[n], j = i * 3, q = n * 13, k = of[q + 3], hx = of[q], hy = of[q + 1], hz = of[q + 2]; let x = hx, y = hy, z = hz, sx = 1, sy = 1;
+      if (k === 1) { y = mix(hy, of[q + 4], porch); sy = mix(1, of[q + 5], porch); x += twist * sin(hy * 1.7 + hx) * clamp((hy - 0.4) / 2); }
+      else if (k === 2) { x = mix(hx, of[q + 4], facade); y = mix(hy, of[q + 6], facade); sx = mix(1, of[q + 5], facade); sy = mix(1, of[q + 6 + 6], facade); }
+      else if (hy > 3.02) { y = 3.02 + (hy - 3.02) * (1 + up); sy = 1 + up; }
       /* the higher, the farther off, and the wider: it looks down on her and draws away at once */ const tall = max(0, y - 2.2); z -= house * 0.20 * tall; x += house * 0.025 * tall * (hx + 3);
-      apart(d, split, weight[0][i], weight[1][i], hx, hy);
-      P[j] = o[0] + x + d[0]; P[j + 1] = o[1] + y + d[1]; P[j + 2] = o[2] + z + d[2]; const nx = M[j] / sx, ny = M[j + 1] / sy, nz = M[j + 2], l = hypot(nx, ny, nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
-    a.position.needsUpdate = a.normal.needsUpdate = true;
+      P[j] = o[0] + x + C.gap[n * 6] * s0 + C.gap[n * 6 + 3] * s1; P[j + 1] = o[1] + y + C.gap[n * 6 + 1] * s0 + C.gap[n * 6 + 4] * s1; P[j + 2] = o[2] + z + C.gap[n * 6 + 2] * s0 + C.gap[n * 6 + 5] * s1;
+      const nx = M[j] / sx, ny = M[j + 1] / sy, nz = M[j + 2], l = sqrt(nx * nx + ny * ny + nz * nz) || 1; N[j] = nx / l; N[j + 1] = ny / l; N[j + 2] = nz / l; }
+    /* only the house is sent to the card again, not the whole yard with it */ for (const b of [a.position, a.normal]) { b.clearUpdateRanges?.(); b.addUpdateRange?.(lo * 3, (hi - lo + 1) * 3); b.needsUpdate = true; }
+  }
+  /* what does not change from picture to picture, worked out once: for every corner of the house its place, where the growth would take it, and how far a unit of each tear carries it */
+  places() {
+    const { rest, part, weight } = this.g, at = []; for (let i = 0; i < part.length; i++) if (part[i] >= 0) at.push(i);
+    const of = new Float32Array(at.length * 13), gap = new Float32Array(at.length * 6), d = [0, 0, 0];
+    at.forEach((i, n) => { const j = i * 3, q = n * 13, k = part[i], hx = rest[j], hy = rest[j + 1]; of.set([hx, hy, rest[j + 2], k], q);
+      if (k === 1) { const [my, s] = porchY(hy); of.set([my, s], q + 4); } else if (k === 2) { const [mx, a] = frontX(hx), [my, b] = frontY(hy); of.set([mx, a, my], q + 4); of[q + 12] = b; }
+      for (let c = 0; c < 2; c++) { apart(d, c ? [0, 1] : [1, 0], weight[0][i], weight[1][i], hx, hy); gap.set(d, n * 6 + c * 3); } });
+    return { at, of, gap, lo: at[0], hi: at[at.length - 1] };
   }
   /* t: the opening's clock; q: sampleRupture(t) */
   update(t, q) {
