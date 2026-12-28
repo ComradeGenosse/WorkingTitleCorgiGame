@@ -46,3 +46,5 @@ The game lived in the film project until 27 December 2026. In the entries before
 - 27 December 2026, **the sound of the opening:** the owner wants the dogs' own voices from the films (whistle, clarinet, cello), not something new. Pass 3 with his corrections was merged into `main`.
 
 - 27 December 2026, **gaits after his own videos:** each dog has her own walk, trot and gallop (`GAIT` in `src/dog/brain.js`). **The opening:** the star slams down, the dogs scatter first and creep back, Koba and Nara are distorted as by a real black hole, Prana's tag says PRANA, shiny things mirror the crater. The fourth pass was merged into `main`.
+
+- 27 December 2026, **the playable opening:** the owner wrote its design (an ordinary day in the yard, things to play that teach the controls, the garage, something slowly going wrong, the impact, and the last boop on the star). Storyboard and edits are in `design/playable-opening.md`; nothing is built yet. The reflections were accepted and the fifth pass was merged into `main`.

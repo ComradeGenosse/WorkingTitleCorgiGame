@@ -10,7 +10,7 @@ Decided by the owner on 26 and 27 December 2026, except where it says **Proposal
 6. **The star swells into one big black that fills the picture, then the blast flings Koba and Nara away.** Koba lands in the garage, where the living machines are, and Nara in a floating meadow. Finding the two is part of the game. (27 December 2026.)
 7. **The camera zooms in on Prana's face, and the picture cuts to black. There the opening ends.** (27 December 2026; this replaces the fade to black and Prana waking up.) The game after it begins in the morning: the night belongs to the opening only.
 
-For now it is only watched. Later one plays Prana in its first part.
+For now it is only watched. Next one plays Prana in its first part: [playable-opening.md](playable-opening.md).
 
 ## The light going out
 

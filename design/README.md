@@ -9,6 +9,7 @@
 | [proposed.md](proposed.md) | story ideas that are not agreed: the prophecy, the origin of the seal, the ending |
 | [concept/](concept/) | visual explorations and reference art: the [guardian statue](concept/guardian-statue.png) and [The Lawnfather](concept/the-lawnfather.md) |
 | [opening.md](opening.md) | the first minutes, shot by shot, and what the black star looks like |
+| [playable-opening.md](playable-opening.md) | the opening as one plays it: storyboard and the list of edits. **Not built yet** |
 | [signature-effect.md](signature-effect.md) | the magic effect for transforming, switching dogs and teleporting; **built** |
 | [signature-effect-plan.md](signature-effect-plan.md) | the boop is built and the owner likes it. The long version for the opening is not built |
 | [characters.md](characters.md) | Prana, Koba, Nara: powers, combined movement upgrades, attacks, switching dogs |

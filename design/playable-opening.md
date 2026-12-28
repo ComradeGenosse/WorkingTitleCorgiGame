@@ -1,0 +1,100 @@
+# The playable opening: an ordinary day
+
+The owner's design of 27 December 2026, and the plan for building it. **Nothing of this is built yet.** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+
+An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
+
+- No HUD, health, map, objectives or tutorial screens. A line of text only when a control is new or something can be used; it goes away once it has been done.
+- Nothing is compulsory, nothing is counted, nobody can fail or die. No bark.
+- Koba and Nara are dogs with their own ideas, not characters waiting to explain something.
+- The dogs, their gaits, their tunes, the impact, the black hole and the last close-up stay as they are.
+- "Play" in the menu starts here. All other places stay in the menu for testing.
+
+## Storyboard
+
+| # | What happens | Who has control | Sound | Already there | New |
+|---:|---|---|---|---|---|
+| 1 | **Waking up.** Prana lies in the grass, butterflies over the lawn. Nara comes, sniffs her, bows and trots off. Prana gets up while the camera drifts behind her | nobody, then the player, without a cut | birds, first notes of Nara's cello | lying, sniffing, the bow, butterflies (in the meadow) | getting up into the player's hands; the camera's glide |
+| 2 | **Following Nara.** She waits, looks back, runs on. Butterflies fly up | player | her tune, light | walking dogs with goals | Nara leads and waits |
+| 3 | **Racing Koba.** He tears round the lawn and looks over his shoulder: dash | player | his clarinet joins in | dash, his gallop | Koba lets himself be raced |
+| 4 | **Over the stones.** Nara hops along the landscaping stones: jump | player | | jump | stones in the bed |
+| 5 | **Under the bushes.** A gap in the hedge, Koba's tail sticks out: crouch | player | leaves | crouch | the gap |
+| 6 | **The squeaky squirrel.** Koba shakes it and drops it at her feet: nip. It squeaks, squashes, tumbles and at last falls over with great drama; it never breaks | player | squeak, thump | hit pause, puffs, camera bump | the toy, the nip |
+| 7 | **Noses.** Boop Nara: she melts. Boop Koba: he bows | player | one small, friendly sound | | the boop and their answers |
+| 8 | **The garage.** Boop the door, it rolls up slowly. Mower, leaf blower, shop vacuum, hose, power tools. All of it perfectly ordinary | player | motor, chain | the film's garage: moving doors, mower, shelves, both cars | moving it into the game |
+| 9 | **Golden specks** rise out of the grass. Nara snaps at them as if they were butterflies | player | tunes go on | the motes of the cutscene | rising from the grass |
+| 10 | **Something is wrong.** The birds stop. Shadows turn. Leaves and blades of grass lift off. The tunes go slightly sour. Koba stands and stares at the sky | player | tunes bend | the turning shadows | floating grass, sour tunes |
+| 11 | **Impact.** The cutscene from the falling star to the dogs flat in the grass | nobody | the soundtrack | all of it | the way in |
+| 12 | **The dark yard.** Smoke, embers, the glowing hole. Koba and Nara creep closer, stop, creep on. One has to walk there oneself | player | only wind and embers | the night, crater, smoke, the creeping | playing at night |
+| 13 | **Three noses.** They line up beside her. **Investigate** | player | | the three of them at the edge | they join her wherever she comes from |
+| 14 | **The last boop.** The same friendly sound, bent out of shape. The pull, Koba and Nara are gone, BLAM, her face, black | nobody | the soundtrack | all of it | the bent boop, the way in |
+
+Free things on the side: flowers to sniff, a live squirrel that runs up a tree, butterflies, rolling in the grass.
+
+The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same matte black and neon green, the same handle, no badge, and no hint at all.
+
+## How it hangs together
+
+**Proposal**, all of it.
+
+- **The day has no clock one can see.** The golden specks begin once she has tried about four of the seven things, or after three minutes. Unease follows about 40 seconds later, the star about 40 seconds after that. It waits for her while she is in the garage, under the hedge or in the air.
+- **Into the cutscene:** the first picture is the sky. During that cut all three dogs are put where the scene needs them, so it does not matter where she was.
+- **Into the last scene:** she takes the last half step to her place by herself, then the camera cuts.
+- **The cutscene is used in two pieces:** 12 to 23.6 s (star to creeping back) and 38 s to the end. What lies between them is now played, and so are the first 12 seconds. The whole film of 52.6 seconds stays in the menu, untouched.
+- **The edge of the yard:** she stops at the sidewalk and turns back, and never gets to the street. The house and the neighbours are closed.
+- **After the black** one is back in the menu, until Region 1 exists.
+
+## What is in the way
+
+1. **Prana gets Zoomies only in 2A, and the crouch in 1A** ([progression.md](progression.md)), but here she has both. *Proposal:* here they are just what a corgi does. The blast knocks both out of her, and what she finds later is the magic version. One tries them early, loses them and wants them back.
+2. **There is no attack and no boop button.** *Proposal:* X nips, B boops; dash stays on RT and RB, crouch on LT and LB, Y stays for changing dogs. On the keyboard: left click nips, F boops, full screen moves to F11. X and B stop being second buttons for dash and crouch, in the block room too.
+3. **"The boop" is already the name of the effect when dogs change.** In the code the new one is called `nose`.
+4. **The controls only know flat boxes.** A lawn that slopes, round trunks and a crater are new to them. This is the hardest part, and the block room must feel exactly the same afterwards.
+5. **The soundtrack is one fixed recording.** Play lasts as long as one likes, so the day needs loops that can be layered and bent, and the recording has to be cut in two.
+6. **The film's garage is big** (300 KB of source, made for a renderer that takes its time) and has no shop vacuum and no garden hose. It has to be made lighter, and those two are built new.
+
+## The edits, in order
+
+Each pass can be played and is shown to the owner before the next one starts.
+
+**Pass 1: Prana in the yard.** *Is it nice to walk about there?*
+- [ ] `src/play/yardroom.js` (new): the yard in the form the controls expect (`floor`, `feel`, `solids`): slopes from `YardLand.height`, walls, hedge, trunks, posts, boxes, kerb, the invisible edge
+- [ ] `src/play/body.js`: standing on sloping ground, round obstacles
+- [ ] `src/play/play.js`: the parts that belong to the block room (vacuums, bones, bed, tuning, signs) come out of the common part, so that the yard can use the rest
+- [ ] `src/play/view.js`: camera above the lawn, not in hedge or wall
+- [ ] `src/main.js`, `src/game/ui.js`: place `game`, first in the menu as **Play**; the others stay
+- [ ] `test/yard.mjs`: walk along every wall, over the kerb and through the crater without falling through; `npm test` for the block room gives the same numbers as before
+
+**Pass 2: the whole way through, rough.** *Does the arc work?*
+- [ ] `src/scene/day.js` (new): the phases, what has been tried, when the star comes
+- [ ] waking up, and handing over control without a cut
+- [ ] `src/scene/opening.js`: play a piece from a to b and give control back; the dogs' places during the cut; the last half step
+- [ ] night after the impact while one plays; Koba and Nara come out and line up beside her
+- [ ] the prompt: one line at the bottom, with the button of whatever one plays with
+- [ ] `src/play/pad.js`: nip and boop; the boop on the star
+- [ ] `scripts/sound/opening.py`: the two pieces as separate recordings
+
+**Pass 3: friends and play.** *Are they dogs?*
+- [ ] `src/scene/friends.js` (new): Nara leads, waits, chases specks; Koba races, shakes the toy, hides; they get out of her way
+- [ ] stones in the bed, the gap in the hedge
+- [ ] the nose boop and the answers of both
+- [ ] the nip: reach, timing, hit pause; the squirrel toy with squash, tumble, squeak and its big death scene
+- [ ] the hints for walking, dash, jump, crouch, nip and boop
+
+**Pass 4: the garage.** *Does it look like theirs, and does it run?*
+- [ ] rooms, doors, mower, shelves and cars from the film project, lighter, without badges and plates
+- [ ] new: shop vacuum, garden hose, leaf blower and power tools as things of their own
+- [ ] the mower in the Lawnfather's colours and proportions
+- [ ] the door rolls up after a boop; walls and things inside to bump into; light in there
+- [ ] speed measured on the owner's computer, door open and closed
+
+**Pass 5: something is wrong.** *Does one notice it a little too late?*
+- [ ] butterflies in the yard
+- [ ] specks rising from the grass, shadows that turn during play, floating leaves and blades
+- [ ] the day's music in loops, one voice per dog; louder when that dog is near; going sour
+- [ ] birds that stop, the dark yard with nothing but wind and embers, the boop bent out of shape
+
+**Pass 6: small things.**
+- [ ] sniffing flowers, the live squirrel, rolling in the grass
+- [ ] tuning after the owner has played it, the hints' wording, controller shake
+- [ ] whole run several times at different speeds: standing still, rushing, hiding in the garage when the star is due
