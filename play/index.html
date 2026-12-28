@@ -88,7 +88,27 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .in-game .who-now,.in-game .bones,.in-game .how,.in-game .tools,.in-game .live::after{display:none}
 .prompt{position:absolute;left:50%;bottom:max(9vh,64px);transform:translateX(-50%);margin:0;display:flex;align-items:center;gap:11px;font:500 20px/1.3 var(--sign);color:var(--ink);text-shadow:0 1px 9px rgba(0,0,0,.6);opacity:0;transition:opacity .45s ease;pointer-events:none;white-space:nowrap}
 .prompt.on{opacity:1}.in-photo .prompt,.with-menu .prompt{opacity:0}
-.prompt kbd{min-width:24px;padding:3px 11px;border-radius:8px;background:rgba(24,18,12,.6);font:600 17px/1.5 var(--sign);text-align:center}
+.prompt{padding:9px 19px 10px 12px;border-radius:27px;background:linear-gradient(120deg,#201b17cc,#181610a6);box-shadow:0 4px 22px #20150432,inset 0 0 0 1px #fff3;color:#fff9e7;font-size:clamp(15px,2vw,18px);backdrop-filter:blur(9px);transition:opacity .26s,translate .32s;translate:0 9px}
+.prompt.on{translate:0 0}
+.prompt kbd{display:flex;gap:4px;text-shadow:none;animation:glyphIn .38s cubic-bezier(.2,.85,.28,1.38)}
+.prompt i{position:relative;display:grid;place-items:center;box-sizing:border-box;min-width:32px;height:30px;padding:0 8px;border-radius:8px;background:linear-gradient(#fffdf3,#f8dfac);color:#382711;box-shadow:0 3px #ad8852,0 5px 6px #0003;font:750 15px/1 system-ui;animation:pressKey 2.1s ease infinite}
+.prompt .cluster{display:grid;grid-template-columns:repeat(3,22px);gap:4px}
+.prompt .cluster i{min-width:22px;height:20px;padding:0;font-size:12px;animation:none}
+.prompt .cluster i:first-child{grid-column:2;animation:pressKey 1.55s ease infinite}
+.prompt .cluster i:nth-child(2){grid-column:1}
+.prompt .face i,.prompt .stick i{border-radius:50%;height:32px;border:2px solid #fff9de}
+.prompt .trigger i{border-radius:14px 14px 6px 6px}
+.prompt .stick{background:#171916;border:1px solid #fff7;width:40px;height:40px;border-radius:50%;align-items:center;justify-content:center}
+.prompt .stick i{min-width:28px;height:28px;animation:rockStick 2.4s infinite ease-in-out}
+.prompt .mouse i{min-width:24px;height:35px;border:2px solid #ffeac2;border-radius:13px;background:none;box-shadow:none;animation:rockStick 2.4s infinite}
+.prompt .mouse i:before{content:"";position:absolute;inset:0 0 53%;border-bottom:1px solid #ffedc7;background:linear-gradient(90deg,transparent 47%,#ffedc7 47% 53%,transparent 53%)}
+.prompt .mouse i:after{content:"";width:3px;height:7px;background:#ffedc7;position:absolute;top:5px;border-radius:2px}
+.prompt .mouse i.click{animation:none}
+.prompt .mouse i.click:before{border-radius:12px 12px 0 0;background:linear-gradient(90deg,#ffda82 50%,transparent 50%);animation:pressKey 1.5s infinite}
+@keyframes glyphIn{from{transform:scale(.68);opacity:0}}
+@keyframes pressKey{0%,25%,100%{transform:translateY(0)}10%,17%{transform:translateY(2px);filter:brightness(.86)}}
+@keyframes rockStick{0%,100%{transform:translate(0)}25%{transform:translate(-4px,-3px)}65%{transform:translate(4px,1px)}}
+@media(prefers-reduced-motion:reduce){.prompt kbd,.prompt i,.prompt i:before{animation:none!important}}
 .in-room .tools{left:auto;right:calc(var(--pad) - 8px)}
 /* the block room: who, bones, buttons, and the numbers */
 .who-now{position:absolute;left:var(--pad);bottom:max(16px,env(safe-area-inset-bottom));font:600 24px/1.1 var(--sign);text-shadow:0 1px 10px rgba(0,0,0,.5)}

@@ -1,6 +1,6 @@
 // The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
 // Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
-import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
+import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, RETURNS, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
 export const EDGE = { x0: -13.7, x1: 7.0, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
@@ -27,9 +27,13 @@ function solids(land) {
   /* what grows and stands there */
   const {x,half,roof,back,front} = GAP;
   const top = land.height(x,front)+SHRUB.h;
+  for(const side of RETURNS) box(X(side.x0),X(side.x1),0,top,Z(side.z0),Z(side.z1));
   box(X(SHRUB.x0),x-half,0,top,back,front);
   box(x+half,X(SHRUB.x1),0,top,back,front);
-  box(x-half,x+half,roof,top,back,front);
+  // Follow the grade so a standing dog cannot slip under the downhill lip.
+  const mid=(back+front)/2;
+  box(x-half,x+half,roof,top,back,mid);
+  box(x-half,x+half,roof-.041,top,mid,front);
   STONES.forEach(({x,z,r,h},stone)=>round(x+OX,z+OZ,r,h,{stone}));
   round(CEDAR.x, CEDAR.z, 1.5, CEDAR.h); round(POT.x, POT.z, 0.26, 0.365); for (const [x, z, s] of [[6.6, 1.0, 0.62], [6.8, -1.6, 0.55], [-13.6, 1.0, 0.55]]) round(x, z, 1.0 * s, 2.2 * s);
   for (const s of [-1, 1]) { const x = ARCH.x + (s * ARCH.w) / 2, y = on(x, ARCH.z); box(X(x) - 0.03, X(x) + 0.03, y - 0.5, y + 1.9, Z(ARCH.z - ARCH.d / 2) - 0.02, Z(ARCH.z + ARCH.d / 2) + 0.02, { thin: true }); }

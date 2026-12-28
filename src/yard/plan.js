@@ -67,8 +67,9 @@ export function trees(land) {
 }
 
 /* Play only. Leave a path behind the hedge, along the porch. */
-export const SHRUB = { ...HEDGE, z0: 2.12, z1: 3.14 };
-export const GAP = { x: X(-3.8), back: Z(SHRUB.z0), front: Z(SHRUB.z1), half: .55, roof: .865 };
+export const SHRUB = { ...HEDGE, z0: 2.68, z1: 3.6 };
+export const GAP = { x: X(-3.8), back: Z(SHRUB.z0), front: Z(SHRUB.z1), half: .72, roof: .843 };
+export const RETURNS=[SHRUB.x0,SHRUB.x1].map(x=>({x0:x-.28,x1:x+.28,z0:.94,z1:SHRUB.z0+.44,h:1.29}));
 export const STONES = [-3.65,-2.35,-1.05].map((x,i)=>({x,z:-2.48+.09*(i%2),r:.51,h:.29+.045*(i%2)}));
 
 export const BAYS=[0,2.892];

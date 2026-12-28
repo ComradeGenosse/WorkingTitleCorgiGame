@@ -33,21 +33,22 @@ export class Day {
   get yard() { return this.walk.world.yard; }
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
-    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.doors(0); this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([1,1.8,2.6,3.4].map(x=>[x,-4.17,.48])); this.score.stop(); this.air.to('day', 1.5);
+    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
+    this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.doors(0); this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
     body.place(BED[0], room.land(BED[0], BED[1]), BED[1], BED[2]); walk.settle(PI); lead.extra = { nod: 0.1, happy: 0, wag: 0, turn: 0.12 }; lead.sploot = 1; lead.headUp = 0; lead.k.low = lead.k.slide = 1; lead.asleep = 1;
     const [,k,n]=friends.dogs;
-    for(const [d,x,z,yaw] of [[k,1.26,.52,-1.6],[n,-.68,-4.63,1.33]]){
+    for(const [d,x,z,yaw] of [[k,1.26,.52,-1.6],[n,GAP.x+.18,GAP.back-1.04,-.34]]){
       place(d,x,z,yaw);
-      d.sleeping=[x,z];
+      d.sleeping=d.bed=[x,z]; d.rising=null;
       d.bowTo=d.bow=0;
       friends.set(d,'stand',3);
-      d.c.lie=[d===n?1:0,0]; d.c.low=[d===k?1:0,0];
+      d.c.lie=[d===n?1:0,0]; d.c.low=[0,0]; d.c.sit=[0,0];
       d.role=o=>{
         o.vWant=0; o.yawWant=o.yaw;
-        return {lie:o===n?1:0,low:o===k?1:0,nod:.46,wag:0,happy:0,tailUp:0};
+        return {lie:o===n?1:0,low:0,nod:0,wag:0,happy:0,tailUp:0};
       };
     }
-    this.butterfly(at?ALL:0,lead);
+    this.butterfly(at?ALL:0,lead,null,!!at);
     if(at){
       this.t=ALL; this.told=2; this.phase='play';
       lead.extra=null; lead.asleep=lead.sploot=lead.k.low=lead.k.slide=0;
@@ -105,6 +106,10 @@ export class Day {
       for(const [key,allowed] of Object.entries({crouch:this.told===2,boop:j.crouch.used,jump:j.follow.used,rush:j.koba.used,nip:j.dash.used})){
         if(!allowed) hit[key]=held[key]=false;
       }
+      if(!this.told){
+        hit.behind=held.behind=false;
+        return {...I,hit,held,look:[0,0],swipe:[0,0]};
+      }
       return {...I,hit,held};
     }
     if (this.phase === 'touch' || this.phase === 'over') return still(I); return I;
@@ -115,7 +120,7 @@ export class Day {
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
-      this.butterfly(t,lead);
+      this.butterfly(t,lead,[GAP.x-.82+.12*sin(t*3),.99+.042*sin(t*5),GAP.front+1.01]);
       if(t>=3.65 && t-dt<3.65) walk.sound.play('flutter');
       lead.asleep=1-soft(3.25,3.85,t);
       lead.headUp=soft(3.58,4.42,t);
@@ -135,27 +140,70 @@ export class Day {
   live(dt) {
     const S = this.yard.sparks, { friends, lead } = this.walk; for (const q of this.things) if (q.who || q.track) { const d = friends.dogs[q.who || q.track]; q.c[0] = d.x - sin(d.yaw) * 0.04; q.c[1] = d.y; q.c[2] = d.z - cos(d.yaw) * 0.04; }
     if (!S?.swirl || !(dt > 0)) return; const day = this.phase !== 'night' && this.phase !== 'touch'; S.shine = day ? 1 : 0.16;
-    if (day && this.t > ALL - 0.5) for (const q of this.things) if (q===this.active && !q.hidden) for (let n = S.due(q.id, 105, dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 1.15);
+    if (day && this.t > ALL - 0.5) for (const q of this.things) if (q===this.active && !q.hidden && this.idle>7) for (let n = S.due(q.id, min(78,(this.idle-7)*24), dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 1.15);
     if (this.phase === 'dust' || this.phase === 'shadows') { const k = this.phase === 'dust' ? soft(0, DUST, this.since) : 1; for (let n = S.due('speck', 190 * k, dt); n > 0; n--) { const a = S.rnd() * 6.283, r = 7 * Math.sqrt(S.rnd()); S.speck(lead.x + r * cos(a), lead.z + r * sin(a), 0.25 + 0.5 * k); } }
     if (this.phase === 'night') { this.hole[1] = -0.30; for (let n = S.due('hole', 90, dt); n > 0; n--) S.swirl(this.hole, 0.62, 1.0); }
     if (day) S.step(dt, [HOLE[0], 0, HOLE[1]], 0);
+  }
+  guide(dt,P){
+    const [x,,z]=P.p, q=this.active, {lead,room,sound}=this.walk;
+    if(q!==this.lastStage){this.idle=0; this.lastStage=q; this.best=Infinity;}
+    if(q){
+      const distance=hypot(x-q.c[0],z-q.c[2]);
+      if(distance<this.best-.48){this.best=distance; this.idle=0;}
+      else this.idle+=dt;
+      // A small turn after a pause. Any stick, mouse or movement input takes precedence.
+      const view=this.walk.view;
+      if(this.idle>5 && this.idle<7.6 && view.busy>2 && P.speed<.06 && !q.hidden && distance>1.2){
+        const target=atan2(q.c[0]-x,q.c[2]-z);
+        view.a+=clamp(wrap(target-view.a),-.78,.78)*dt;
+      }
+      if(this.idle>=5 && this.idle-dt<5 && (q.track || q.who)) sound.play('snuffle');
+    }
+    const tunnel=q?.id==='crouch', close=abs(x-GAP.x)<.76 && z<GAP.front+1.35 && z>GAP.front;
+    if(tunnel && !this.peek && close && !P.low && cos(P.yaw)<-.28) this.peek=.001;
+    if(this.peek) this.peek+=dt;
+    this.peekWeight=tunnel && close && !P.low ? soft(0,.46,this.peek)*(1-soft(.86,1.46,this.peek)):0;
+    if(!this.games.jobs.crouch.used){
+      if(this.told) this.flightTime+=dt;
+      const u=soft(0,1.38,this.flightTime);
+      const bx=GAP.x-.82*(1-u)+.12*sin(this.t*3);
+      const bz=GAP.front+.36+(.65-.36*soft(0,1.45,this.moved))*(1-u);
+      const y=room.land(bx,bz)+.2+.34*(1-u)+.042*sin(this.t*5);
+      this.butterfly(this.t,lead,[bx,y,bz]);
+    } else this.butterfly(this.t,lead,null,true);
   }
   /* what can be done here, and has it been done? */
   use(dt, P, I) {
     const { walk } = this, { lead, friends, sound } = walk, busy = lead.doing; this.asked = null; if (this.phase === 'wake') return;
     if(this.phase==='play'){
       this.games.step(dt,P);
+      this.guide(dt,P);
       const q=this.active;
       if(q===this.games.jobs.garage && this.garage(dt,P,I)) return;
-      if(q && !q.hidden && hypot(P.p[0]-q.c[0],P.p[2]-q.c[2])<q.near && abs(P.p[1]-q.c[1])<1.2) this.asked=q;
+      if(q && (q.id!=='crouch' || this.peek>1.1) && !q.hidden && hypot(P.p[0]-q.c[0],P.p[2]-q.c[2])<q.near && abs(P.p[1]-q.c[1])<1.2) this.asked=q;
+      if(q?.id==='follow' && P.p[2]<GAP.front && walk.dogs[NARA].z>GAP.back && !P.low)
+        this.asked={key:'crouch',what:'follow Nara'};
+      if(q?.id==='follow' && walk.dogs[NARA].rising!=null) this.asked=null;
     }
     if (this.phase === 'night') { const d = hypot(P.p[0] - HOLE[0], P.p[2] - HOLE[1]); if (d < 1.75) this.asked = { key: 'boop', what: 'investigate' }; if (d < 1.75 && I.hit.boop && !busy && P.ground) { this.phase = 'touch'; this.wait = 0.75; walk.body.yaw = atan2(HOLE[0] - P.p[0], HOLE[1] - P.p[2]); lead.gesture('boop'); sound.play('wrongboop'); this.air.to(null, 0.5); return; } }
     if (I.hit.nip && !busy) { lead.gesture('nip'); if(this.phase==='play') this.games.bite=.001; sound.play('nip'); }
-    if (I.hit.boop && !busy) { lead.gesture('boop'); const nose = [P.p[0] + sin(lead.yaw) * 0.42, P.p[2] + cos(lead.yaw) * 0.42]; let who = null, best = 0.62; for (const d of friends.dogs.slice(1)) for (const u of [0.30, 0.1, -0.1, -0.28]) { const l = hypot(nose[0] - d.x - sin(d.yaw) * u, nose[1] - d.z - cos(d.yaw) * u); if (l < best) { best = l; who = d; } } if (who && this.phase === 'play' && (!who.sleeping || this.active?.who===who.i)) { who.sleeping=null; sound.play('boop', who.i); this.answer(who); const q = this.things.find((x) => x.who === who.i); if (q && !q.used && this.phase === 'play') this.did(q); } else sound.play('sniff'); }
+    if (I.hit.boop && !busy) { lead.gesture('boop'); const nose = [P.p[0] + sin(lead.yaw) * 0.42, P.p[2] + cos(lead.yaw) * 0.42]; let who = null, best = 0.62; for (const d of friends.dogs.slice(1)) for (const u of [0.30, 0.1, -0.1, -0.28]) { const l = hypot(nose[0] - d.x - sin(d.yaw) * u, nose[1] - d.z - cos(d.yaw) * u); if (l < best) { best = l; who = d; } } if (who && who.rising==null && this.phase === 'play' && (!who.sleeping || this.active?.who===who.i)) { if(who.sleeping){who.sleeping=null;who.rising=0;} sound.play('boop', who.i); this.answer(who); const q = this.things.find((x) => x.who === who.i); if (q && !q.used && this.phase === 'play') this.did(q); } else sound.play('sniff'); }
   }
   wait_(d) { const { friends, lead } = this.walk, h = lead.headAt(); d.vWant = 0; const at = friends.toward(d, ...h), full = wrap(atan2(h[0] - d.x, h[2] - d.z) - d.yaw); d.yawWant = d.yaw + (abs(full) > 0.7 ? full : 0); return { ...at, wag: 0.8, happy: 0.4, brow: 0.7, tailUp: 0.8, tailCurl: 1.3 }; }
   /* Nara melts, Koba wants to play */
-  answer(d) { if(d.i===KOBA) this.games.racing=false; let t = 0; const { friends } = this.walk; d.role = (o, dt) => { t += dt; const w = this.wait_(o); w.happy = 1; w.wag = 1; if (o.i === NARA) { w.sit = t < 2.6 ? 1 : 0; w.squint = 0.55; w.ear = 0.35; o.tiltFor = 0.2; o.tiltTo = 0.32; w.quick = 5; } else o.bowTo = t > 0.25 && t < 2.0 ? 1 : 0; if (t > 3) { o.role = null; o.bowTo = 0; const a = Math.random() * 6.28; friends.set(o, 'go', 9, { x: 2.2 * sin(a), z: -0.6 + 1.6 * cos(a), speed: 1.4, then: 'stand' }); } return w; }; }
+  answer(d) {
+    if(d.rising!=null){
+      d.role=(o,dt)=>{
+        const t=o.rising+=dt;
+        o.vWant=0; o.yawWant=o.yaw;
+        if(t>=.53 && t-dt<.53) this.walk.sound.play('snuffle');
+        if(t>2.6){o.rising=null; o.role=null;}
+        return {lie:o.i===NARA?1-soft(.84,1.86,t):0,happy:soft(1.1,2,t),wag:soft(.74,1.85,t),tailUp:soft(1,2,t)};
+      };
+      return;
+    }
+    if(d.i===KOBA) this.games.racing=false; let t = 0; const { friends } = this.walk; d.role = (o, dt) => { t += dt; const w = this.wait_(o); w.happy = 1; w.wag = 1; if (o.i === NARA) { w.sit = t < 2.6 ? 1 : 0; w.squint = 0.55; w.ear = 0.35; o.tiltFor = 0.2; o.tiltTo = 0.32; w.quick = 5; } else o.bowTo = t > 0.25 && t < 2.0 ? 1 : 0; if (t > 3) { o.role = null; o.bowTo = 0; const a = Math.random() * 6.28; friends.set(o, 'go', 9, { x: 2.2 * sin(a), z: -0.6 + 1.6 * cos(a), speed: 1.4, then: 'stand' }); } return w; }; }
   did(q) { if(q!==this.active) return; q.used = true; this.yard.sparks?.scatter(q.c, 80); this.walk.sound.play('done', this.things.filter((x) => x.used).length); this.walk.pad.shake(0.1, 0.35, 110); }
   /* before the star: Koba stands and stares, then Nara too */
   gazes() { const { friends } = this.walk; for (const d of friends.dogs.slice(1)) { const from = d.i === KOBA ? 2.5 : 6; d.bowTo = 0; d.role = (o) => { o.vWant = 0; o.yawWant = o.yaw; if (this.since < from) return { ...friends.toward(o, o.x + sin(o.yaw), 0.3, o.z + cos(o.yaw)), wag: 0.2 }; const way = wrap(PI - o.yaw); o.yawWant = o.yaw + (abs(way) > 0.4 ? way : 0); return { nod: -0.5, turn: clamp(way, -0.8, 0.8), ear: 0.2, brow: 0.9, wag: 0, tailUp: 0.2, happy: 0 }; }; } }
@@ -178,7 +226,7 @@ export class Day {
   /* one line at a time: first how to walk and look, then whatever is near */
   say(dt, P) {
     const { walk } = this, { prompt, pad } = walk, N = NAMES[pad.kind] || NAMES.pad, keys = pad.kind === 'keys', I = walk.last; if (!prompt) return; if (this.phase === 'wake') return prompt.say(null);
-    this.moved += hypot(P.v[0], P.v[2]) * dt; if (this.told===1) this.looked += hypot(...I.look)*dt + hypot(...I.swipe); if (this.rest > 0) { this.rest -= dt; return prompt.say(null); }
+    this.moved += hypot(P.v[0], P.v[2]) * dt; if (this.told===1 && (hypot(...I.look)>.12 || hypot(...I.swipe)>.0005)) this.looked += hypot(...I.look)*dt + hypot(...I.swipe); if (this.rest > 0) { this.rest -= dt; return prompt.say(null); }
     if (this.asked) return prompt.say(this.asked.key==='walk'?(keys?'W A S D':'Left stick'):N[this.asked.key], this.asked.what); if (this.phase !== 'play' && this.phase !== 'wake') return prompt.say(null);
     if (this.told === 0) { if (this.moved > 1.45) { this.told = 1; this.rest = 0.9; } else return prompt.say(keys ? 'W A S D' : 'Left stick', 'walk'); } else if (this.told === 1) { if (this.looked > 0.18) { this.told = 2; this.rest = 0.6; } else return prompt.say(keys ? 'Mouse' : 'Right stick', 'look around'); } prompt.say(null);
   }
@@ -188,7 +236,7 @@ export class Day {
     const near = from.distanceTo(new V3(...h)); if (k <= 0) { c.position.copy(eye.position); c.quaternion.copy(eye.quaternion); c.fov = 36; return near; } /* round her, not through her */ const to = c.position.clone(), a0 = atan2(from.x - h[0], from.z - h[2]), a1 = a0 + wrap(atan2(to.x - h[0], to.z - h[2]) - a0), a = a0 + (a1 - a0) * k, r0 = hypot(from.x - h[0], from.z - h[2]), r1 = hypot(to.x - h[0], to.z - h[2]), r = r0 + (r1 - r0) * k + 0.35 * sin(PI * k); c.position.set(h[0] + sin(a) * r, from.y + (to.y - from.y) * k, h[2] + cos(a) * r); const q = c.quaternion.clone(); eye.position.copy(c.position); eye.lookAt(h[0], h[1] - 0.02, h[2]); c.quaternion.copy(eye.quaternion).slerp(q, soft(0.45, 1, k)); c.fov = 36 + (c.fov - 36) * k; return near + (far - near) * k;
   }
 }
-const still = (I) => ({ ...I, x: 0, z: 0, held: {}, hit: I.hit.menu ? { menu: true } : {} });
+const still = (I) => ({ ...I, look:[0,0], swipe:[0,0], x: 0, z: 0, held: {}, hit: I.hit.menu ? { menu: true } : {} });
 function place(d, x, z, yaw) { Object.assign(d, { x, z, yaw, yawWant: yaw, v: 0, vWant: 0, rate: 0, trot: 0, face: null }); for (const l of d.legs) { const p = d.under(l.rest); Object.assign(l, { p, from: p, to: p, up: -1, high: 0, since: 9 }); } d.y = d.ground(); d.tilt = [...d.slope]; d.jumped = true; }
 
 /* what one hears of the place itself: birds and a breeze, or wind and embers. Two loops, made by scripts/sound/air.py */

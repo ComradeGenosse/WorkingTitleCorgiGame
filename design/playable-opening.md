@@ -1,12 +1,12 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Pass 4 is on opening-draft for playtesting. The staged opening below supersedes pass 3’s free order.**
+The owner's design of 27 December 2026, and the plan for building it. **Pass 4.5 is on opening-draft for playtesting. The staged opening below supersedes pass 3’s free order.**
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
 - No HUD, health, map, objectives or tutorial screens. A line of text only when a control is new or something can be used; it goes away once it has been done.
 - Nobody can fail or die, nothing is counted on the screen. No bark.
-- **The star only comes once every activity has been done** (his decision, 27 December 2026; it replaces "nothing is compulsory"). Only the current invitation sparkles. Walk and look come first. A boop wakes each dog when it is their turn.
+- **The star only comes once every activity has been done** (his decision, 27 December 2026; it replaces "nothing is compulsory"). Only a delayed hint for the current invitation sparkles. Walk and look come first. A boop wakes each dog when it is their turn.
 - Koba and Nara are dogs with their own ideas, not characters waiting to explain something.
 - The dogs, their gaits, their tunes, the impact, the black hole and the last close-up stay as they are.
 - "Play" in the menu starts here. All other places stay in the menu for testing.
@@ -100,6 +100,14 @@ See src/scene/friends.js for the games and src/yard/spiker.js for the toy. test/
 5. After impact the soundtrack continues, looping the quiet approach while Prana is under player control. The last boop hands it back to the ending.
 
 The garage in src/yard/garage.js uses the film survey dimensions and simpler shapes for both black cars, the upright black and lime mower, racks, steps, freezer and tools. The hose and shop vacuum are new. The garage stays closed in the standalone film. Use ?place=game&at=garage for a shortcut. Tests cover both doors at 30, 60 and 144 fps with individual starting positions. Still to check on the owner's machine: visuals, audio loop, controls and 1440p Ultra frame times with doors open and closed.
+
+**Pass 4.5 — Guided opening and animation polish**
+
+- Walk before controlling the camera. Look around before crouching. Crawl through the hedge before waking Nara. Follow her back out to unlock jumping. Two stone landings unlock Koba’s wake-up. Race him to unlock nip. Earlier controls stay available.
+- The butterfly hovers near the tunnel. At the first standing approach Prana peers under the leaves before the key appears. Bushes wrap around the sheltered space to the porch.
+- The opening uses animated keycaps, mouse and controller glyphs. Waiting brings a snuffle or a gentle camera turn, then a swirl. Moving or steering interrupts the turn.
+- Opening-only poses live in src/scene/rest.js. Koba tucks his nose toward his tail and unfolds before standing. Nara sleeps cheek down and uses her lying pose. Look for paw contact, any clipping in the curl and how the dogs pass in the gap when playtesting.
+- test/day.mjs covers immediate and delayed following. Later tests still use checkpoints.
 
 **Pass 5: something is wrong.** *Does one notice it a little too late?*
 - [ ] butterflies in the yard

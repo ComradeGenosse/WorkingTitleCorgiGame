@@ -1,3 +1,4 @@
+import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
 // The game itself, so far: Prana in her yard on an ordinary day. The controls are those of the block room (play.js), the place is the yard (yardroom.js), and Koba and Nara mind their own business.
 // Plan and storyboard: design/playable-opening.md.
@@ -10,18 +11,15 @@ class Friends extends Brains {
   /* everything about them happens here except Prana's own part */
   step(dt, cam) {
     dt = min(0.05, max(0.0005, dt)); this.time += dt; if (cam) { const v = this.camWas.distanceTo(cam) / dt; this.camCalm += ((v < 0.9 ? 1 : 0) - this.camCalm) * (1 - Math.exp(-dt * 1.5)); this.camWas.copy(cam); this.cam.copy(cam); }
-    const [lead, ...two] = this.dogs, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); this.apart(dt); for(const d of two) if(d.sleeping) [d.x,d.z]=d.sleeping; lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt);
-      if(d.sleeping){
-        const s=this.states[d.i];
-        s.lidL=s.lidR=1; s.jaw=0; s.bob+=.004*sin(this.time*2+d.i);
-      } if (d.jumped) { this.herd.dogs[d.i].fresh = true; d.jumped = false; } }
+    const [lead, ...two] = this.dogs, x = lead.x, z = lead.z; for (const d of two) d.want = this.wants(d, dt); this.apart(dt); for(const d of two) if(d.sleeping || d.rising!=null) [d.x,d.z]=d.sleeping || d.bed; lead.x = x; lead.z = z; for (const d of two) { this.yield_(d, lead, dt); d.move(dt); this.states[d.i] = d.act(dt); this.bows(d, this.states[d.i], dt);
+      rest(d,this.states[d.i],this.time); if (d.jumped) { this.herd.dogs[d.i].fresh = true; d.jumped = false; } }
   }
   /* a role from the day comes before their own ideas */
   wants(d, dt) { return d.role ? d.role(d, dt) : super.wants(d, dt); }
   /* the bow of a dog who wants to play: elbows down, behind up, tail going (as in the cutscene) */
-  bows(d, s, dt) { const b = (d.bow = (d.bow || 0) + ((d.bowTo || 0) - (d.bow || 0)) * (1 - Math.exp(-dt * 9))); if (b < 0.004) return; const t = this.time; s.pitch += 0.40 * b; s.bob -= 0.035 * b; s.neckPitch -= 0.34 * b; s.headPitch -= 0.12 * b; for (const k of ['FL', 'FR']) s.feet[k] = [s.feet[k][0], s.feet[k][1], s.feet[k][2] + 0.13 * b, s.feet[k][3]]; s.rear = (s.rear || 0) + 0.10 * b * sin(t * 17); s.jaw = max(s.jaw, 0.16 * b); s.earL += 0.1 * b; s.earR += 0.1 * b; if (s.tailUp !== undefined) s.tailUp += 0.35 * b; }
+  bows(d, s, dt) { const b = (d.bow = (d.bow || 0) + ((d.bowTo || 0) - (d.bow || 0)) * (1 - Math.exp(-dt * 9))); if (b < 0.004) return; const t = this.time; s.pitch += 0.28 * b; s.bob -= 0.035 * b; s.neckPitch -= 0.34 * b; s.headPitch -= 0.12 * b; s.rear = (s.rear || 0) + 0.10 * b * sin(t * 17); s.jaw = max(s.jaw, 0.16 * b); s.earL += 0.1 * b; s.earR += 0.1 * b; if (s.tailUp !== undefined) s.tailUp += 0.35 * b; }
   /* whoever is run at steps aside */
-  yield_(d, lead, dt) { if(d.sleeping) return; const dx = d.x - lead.x, dz = d.z - lead.z, l = hypot(dx, dz) || 1e-3; if (l < 0.62) { const k = (0.62 - l) * min(1, 0.3 + lead.v) * 2.6 * dt; d.x += (dx / l) * k; d.z += (dz / l) * k; } }
+  yield_(d, lead, dt) { if(d.sleeping || d.rising!=null) return; const dx = d.x - lead.x, dz = d.z - lead.z, l = hypot(dx, dz) || 1e-3; if (l < 0.62) { const k = (0.62 - l) * min(1, 0.3 + lead.v) * 2.6 * dt; d.x += (dx / l) * k; d.z += (dz / l) * k; } }
 }
 
 export class Walk extends Play {
@@ -40,6 +38,18 @@ export class Walk extends Play {
     if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { this.again(); return this.far; }
     const far = super.tick(dt, I);
     const [x,y,z]=this.body.p;
+    const day=this.day, pose=this.states[0];
+    if(day?.phase==='wake') stretch(pose,sin(Math.PI*ease(5.7,7.87,day.t)));
+    if(day?.peekWeight>0){
+      const w=day.peekWeight, cam=this.game.cam;
+      pose.neckPitch+=.58*w; pose.headPitch-=.31*w; pose.pitch+=.07*w;
+      const target=cam.clone();
+      target.position.set(GAP.x+.37,GAP.roof-.108,GAP.front+1.29);
+      target.lookAt(GAP.x+.08,.68,GAP.back-.95);
+      cam.position.lerp(target.position,w); cam.quaternion.slerp(target.quaternion,w);
+      cam.fov+=(37-cam.fov)*w;
+      return this.far=far+(3.05-far)*w;
+    }
     if(this.body.low && Math.abs(x-GAP.x)<GAP.half && z>GAP.back-.24 && z<GAP.front+.24){
       const cam=this.game.cam, a=this.view.a;
       const side=Math.sign(cos(a))||-1;
@@ -65,7 +75,27 @@ export class Walk extends Play {
 /* the only thing written on the picture: what a button does, while it is news */
 class Prompt {
   constructor(root) { root.querySelector('.prompt')?.remove(); const b = (this.box = document.createElement('p')); b.className = 'prompt'; b.setAttribute('role', 'status'); this.k = document.createElement('kbd'); this.t = document.createElement('span'); b.append(this.k, this.t); root.append(b); this.was = null; }
-  say(key, what) { const now = key ? key + what : null; if (now === this.was) return; this.was = now; this.box.classList.toggle('on', !!key); if (key) { this.k.textContent = key; this.t.textContent = what; } }
+  say(key, what) {
+    const now=key ? key+what : null;
+    if(now===this.was) return;
+    this.was=now;
+    this.box.classList.toggle('on',!!key);
+    if(!key) return;
+    this.t.textContent=what;
+    this.box.setAttribute('aria-label',key+' — '+what);
+    const group=document.createElement('kbd');
+    group.setAttribute('aria-hidden','true');
+    const mouse=key==='Mouse' || key==='Left click', stick=key.endsWith('stick');
+    group.className=mouse?'mouse':stick?'stick':key==='W A S D'?'cluster':/^[ABX]$/.test(key)?'face':/^[RL][T2]$/.test(key)?'trigger':'cap';
+    for(const label of key==='W A S D'?key.split(' '):[key]){
+      const cap=document.createElement('i');
+      cap.textContent=mouse?'':stick?key[0]:label;
+      if(mouse && key==='Left click') cap.className='click';
+      group.append(cap);
+    }
+    this.k.replaceWith(group);
+    this.k=group;
+  }
   remove() { this.box.remove(); }
 }
 

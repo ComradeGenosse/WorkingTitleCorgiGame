@@ -11,6 +11,10 @@ for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
   const order=['crouch','nara','follow','jump','koba','dash','nip','garage'];
   assert(w.dogs[1].sleeping && w.dogs[2].sleeping);
   assert.equal(w.day.active,null);
+  const initial=w.view.a;
+  tick(null,{boop:true,jump:true,nip:true,rush:true,crouch:true},[1,0]);
+  assert.equal(w.view.a,initial);
+  assert(!w.body.low && !w.lead.doing && w.body.ground);
   until(()=>w.day.told===1,5,()=>tick([2.2,-3.1]),'walk');
   until(()=>w.day.told===2,4,()=>tick(null,{},[.4,0]),'look');
   const place=(x,z,a)=>{w.body.place(x,room.land(x,z),z,a);w.settle(a);tick(null);};
@@ -35,8 +39,12 @@ for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
         assert(w.dogs[2].sleeping && !jobs.nara.used && !w.lead.doing);
         place(GAP.x,GAP.front+.52,Math.PI);
       }
+      until(()=>w.day.peek>1.1,4,()=>tick([GAP.x,GAP.front]),'peek');
+      assert(!w.body.low);
       until(()=>q.used,5,()=>tick([GAP.x,GAP.back-.45],{crouch:true}),id);
     } else if(id==='jump'){
+      assert(w.dogs[2].z>GAP.front && w.body.p[2]>GAP.front);
+      assert(w.dogs[1].sleeping);
       for(const s of STONES.slice(0,2)){
         place(s.x,s.z+1,Math.PI);
         until(()=>w.day.games.stones.has(STONES.indexOf(s)),6,t=>tick([s.x,s.z],{jump:t%.95<.3}),id);
@@ -49,19 +57,21 @@ for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
         until(()=>!w.day.games.flight,3,()=>tick(null),'toy reset');
       }
     } else if(id==='dash'){
+      assert(jobs.nip.hidden);
       place(0,0,0);
       until(()=>w.day.games.racing && w.dogs[1].z<.7 && w.dogs[1].z>-.95,25,()=>tick(null),'race starts');
       const k=w.dogs[1], a=k.yaw;
       place(k.x-.7*sin(a)+.65*cos(a),k.z-.7*cos(a)-.65*sin(a),a);
       until(()=>q.used,4,t=>tick([k.x+sin(a),k.z+cos(a)],{rush:t%.6<.2}),id);
     } else {
-      if(id==='nara' && !reverse){
-        until(()=>w.body.p[2]<GAP.back-.36,3,()=>tick([GAP.x,GAP.back-.54],{crouch:true}),'clear hedge');
-        until(()=>w.body.p[0]<.32,4,()=>tick([0,GAP.back-.54]),'around hedge');
-      } else if(id!=='follow') place(q.c[0],q.c[2]+.72,Math.PI);
+      if(reverse && id==='follow'){
+        for(let i=0;i<fps*7;i++) tick(null);
+        assert(w.dogs[2].z>GAP.front,'Nara must pass a stationary Prana');
+      }
+      if(id==='koba') place(q.c[0],q.c[2]+.72,Math.PI);
       until(()=>q.used,35,t=>{
         const d=hypot(w.body.p[0]-q.c[0],w.body.p[2]-q.c[2]);
-        tick([q.c[0],q.c[2]],{boop:id!=='follow' && d<.84 && t%.4<.2});
+        tick(id==='follow' && w.body.p[2]<GAP.front+.18 ? [GAP.x-.27,GAP.front+.52] : [q.c[0],q.c[2]],{crouch:id==='follow' && w.body.p[2]<GAP.front+.15,boop:id!=='follow' && d<.84 && t%.4<.2});
       },id);
     }
     assert(q.used,id);

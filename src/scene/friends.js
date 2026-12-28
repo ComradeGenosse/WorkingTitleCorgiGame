@@ -2,8 +2,10 @@ import { GAP, STONES } from '../yard/plan.js';
 import { spiker } from '../yard/spiker.js';
 const {sin,cos,atan2,hypot,abs,min,max,PI}=Math;
 const near=(d,x,z)=>hypot(d.x-x,d.z-z);
-const loop=[[3,1],[-1,2.6],[-3,.4],[-1,-1.35],[2.8,-1.65]];
-const trail=[[-.62,-3.65],[-.18,-2.55],[-1.05,-2.48],[-2.35,-2.39],[-3.65,-2.48],[-4.6,-1],[-2,.15],[.1,-.45]];
+const loop=[[3.15,.26],[1.4,1.45],[-1.5,1.85],[-3,.4],[-1,-1.17],[2.7,-1.34]];
+// A separate lane beside Prana, a broad turn onto the lawn, then a straight run.
+const trail=[[GAP.x+.32,GAP.front+.18],[GAP.x-.14,-2.11],[.46,-2.16],
+  ...STONES.slice().reverse().map(s=>[s.x,s.z]),[-4.55,-2.15]];
 const play={happy:.95,wag:1,tailUp:.9,brow:.45};
 
 export class Games {
@@ -20,32 +22,33 @@ export class Games {
     this.w.lead.doing=null;
     this.draw?.(null);
     this.jobs.nip.hidden=true;
-    for(const d of this.w.dogs) d.lift=0;
+    for(const d of this.w.dogs) {d.lift=0; d.waitTime=0;}
+  }
+  encourage(d,dt){
+    const elapsed=d.waitTime=(d.waitTime||0)+dt;
+    d.bowTo=max(0,sin(elapsed*2.4))**3;
+    if(elapsed>=.8 && elapsed-dt<.8) this.w.sound.play('snuffle');
+    return {...this.day.wait_(d),happy:.85,wag:1};
   }
   nara(d,dt){
     const {lead:p,friends}=this.w, dist=near(d,p.x,p.z);
-    const j=this.jobs;
     d.bowTo=0;
-    const atStones=j.follow.used && STONES.some(s=>near(p,s.x,s.z)<1.6);
-    if(atStones && !j.jump.used && (this.route<2 || this.route>5)) this.route=near(d,-3.65,-2.48)<1?5:2;
-    const hopping=this.route>=2 && this.route<=5;
-    if(!hopping && dist>2.85 && !j.follow.used){
-      this.waiting+=dt;
-      d.bowTo=sin(this.waiting*3)>.3?1:0;
-      return this.day.wait_(d);
+    if(this.jobs.jump.used){d.role=null; return friends.wants(d,dt);}
+    const tunnel=this.route===0;
+    if(!tunnel && (this.route===trail.length || dist>(d.waitTime?1.95:2.95) || (this.route===2 && p.z<GAP.front))){
+      this.waiting=1;
+      return this.encourage(d,dt);
     }
-    if(j.follow.used && j.jump.used) {d.role=null; return friends.wants(d,dt);}
-    if(j.follow.used && this.route<2 && d.z>-3.6) this.route=2;
-    if(this.waiting && dist>2 && !hopping && !j.follow.used) return this.day.wait_(d);
-    if(this.waiting>.5) this.w.sound.play('patter');
-    this.waiting=0;
+    this.waiting=d.waitTime=0;
     const [x,z]=trail[this.route];
-    if(this.day.go(d,x,z,1.85,.28)){
-      if(this.route===1 && !j.follow.used) this.route=6;
-      else this.route=(this.route+1)%trail.length;
-    }
-    if(hopping && d.vWant>.4) d.vWant=min(1.8,d.vWant*1.5);
-    return {...play,...(dist>2 || sin(this.day.t*2)>.65?friends.toward(d,...p.headAt()):{})};
+    const angle=atan2(x-d.x,z-d.z);
+    d.yawWant=angle;
+    const reach=near(d,x,z);
+    const pace=tunnel?.94:this.route===1?1.18:this.route===trail.length-1?min(1.6,1.5*reach):1.7;
+    d.vWant=pace*max(.06,cos(angle-d.yaw));
+    if((tunnel && d.z>GAP.front+.025) || (!tunnel && reach<.42)) this.route++;
+    const look=!tunnel && dist>1.9?friends.toward(d,...p.headAt()):{};
+    return {...play,...look,low:tunnel?1:0,ear:tunnel?.52:0};
   }
   koba(d,dt){
     const {lead:p,friends}=this.w, dist=near(d,p.x,p.z), j=this.jobs;
@@ -62,15 +65,12 @@ export class Games {
       return {...play,turn:.48*sin(this.shake*24),nod:.22};
     }
 
+    if(near(d,...loop[this.lap])<.91) this.lap=(this.lap+1)%loop.length;
     const [x,z]=loop[this.lap];
-    if(near(d,x,z)<.95) this.lap=(this.lap+1)%loop.length;
-    if(dist>4.4 && !j.dash.used){
-      this.away+=dt;
-      if(this.away<2){ d.bowTo=1; return this.day.wait_(d); }
-      if(this.away>5) this.away=0;
-    } else this.away=0;
+    if(dist>(d.waitTime?2.65:4.3) && !j.dash.used) return this.encourage(d,dt);
+    d.waitTime=0;
     d.yawWant=atan2(x-d.x,z-d.z);
-    d.vWant=max(.25,cos(d.yawWant-d.yaw))*(dist<3?3.45:2.1);
+    d.vWant=max(.09,cos(d.yawWant-d.yaw))*(dist<3?3.25:1.72);
     this.racing=d.v>.65;
     return {...play,...(sin(this.day.t*3)>.2?friends.toward(d,...p.headAt()):{})};
   }
@@ -83,8 +83,10 @@ export class Games {
     const dn=near(n,x,z),dk=near(k,x,z);
     if(this.day.active===j.follow && !j.follow.used && dn<3.1 && n.v>.34 && !this.waiting && (P.v[0]*(n.x-x)+P.v[2]*(n.z-z))>.28){
       this.follow+=min(n.v,P.speed)*dt;
-      if(this.follow>1.65) done(j.follow);
+      if(this.follow>1.35 && z>GAP.front+.14) done(j.follow);
     }
+    // Catch up even if she stopped to let Nara go first.
+    if(this.day.active===j.follow && this.route>=2 && z>GAP.front+.14 && dn<2.15) done(j.follow);
     j.dash.near=this.racing?2.7:0;
     if(this.day.active===j.dash && this.racing && dk<1.55 && P.mode==='dash' && abs(P.p[1]-k.y)<.7 && P.dir[0]*sin(k.yaw)+P.dir[1]*cos(k.yaw)>.05){
       if(!j.dash.used) sound.play('race');
@@ -96,7 +98,7 @@ export class Games {
       const dist=min(...STONES.map(s=>near(d,s.x,s.z)));
       const s=STONES.find(s=>near(d,s.x,s.z)===dist);
       const u=min(1,dist/1.12);
-      const crossing=d===n && this.route>=2 && this.route<=5 && d.x>=STONES[0].x && d.x<=STONES[2].x && d.z<-1.95;
+      const crossing=d===n && this.route>=3 && this.route<=6 && d.x>=STONES[0].x && d.x<=STONES[2].x && d.z<-1.95;
       d.lift=crossing ? s.h+.22*4*u*(1-u) : s.h*max(0,1-max(0,dist-.5)/.54)+.12*sin(PI*u)**2;
     }
     if(this.day.active===j.jump && !P.ground && P.v[1]>0) this.air=true;

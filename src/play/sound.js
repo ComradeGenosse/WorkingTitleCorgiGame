@@ -85,6 +85,10 @@ export class Sound {
         for(let i=0;i<35;i++) this.air(1610*r,540,.053,.052+i%4*.009,2,'bandpass',i*.10);
       },
       latch: () => {this.tone(145,53,.17,.19);this.air(1300,420,.13,.13);},
+      snuffle: () => {
+        this.air(620,1350,.105,.064,1.6);
+        this.air(1150,430,.17,.055,1.1,'bandpass',.15);
+      },
       flutter: () => {for(let i=0;i<5;i++) this.air(3200,1550,.052,.034,2,'bandpass',i*.055);},
       patter: () => { for(const t of [0,.073,.21]) this.air(1050,360,.056,.055,1,'bandpass',t); },
       race: () => this.air(380,2150,.22,.14,1.2),
