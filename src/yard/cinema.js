@@ -17,7 +17,7 @@ export const MORNING_AT = [X(-2.45), Z(6.5)];             // and where she wakes
 export const YARD_CAM = { pos: [-1.6, 0.70, 3.15], at: [0.90, 0.72, -0.40], fov: 46 }; // the long look at the yard: it does not move
 export const FLOWER = [PRANA_AT[0] - 0.44, PRANA_AT[1] - 0.48]; // to her left as that camera sees it, and a little behind
 export const TWIN = [FLOWER[0] - 0.27, FLOWER[1] - 0.15];  // the flower as it was, for half a second
-export const TWIN_WIDE = 2.4;                             // its head wider than it was, so that it can be told
+export const TWIN_G = 0.11, TWIN_WIDE = 1.6;              // a little grown and its head wider than it was, so that it can be told: a third of the huge one
 export const CHIP = [PRANA_AT[0] + 0.19, PRANA_AT[1] + 0.17];   // a pale stone right beside one paw: the measure of everything
 const LANE = [0.0, 0.40];                                  // a few blades between her and the camera of the last picture of her
 const SEAM = [[-1.65, 6.6], [-1.0, 6.15], [-0.95, 5.6], [-0.25, 5.2], [-0.15, 4.6], [0.55, 4.25], [0.6, 3.7], [1.4, 3.0]].map(([x, z]) => [X(x), Z(z)]);
@@ -95,12 +95,12 @@ function flower(k, land, at, g, wide = 1, bright = 1) {
 /* dew, in the morning only: under the petals, along the crook, and on the tips of the grass round where she lies. [x, y, z, radius] */
 export function dew(land) {
   const at = [FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], FLOWER[1] + MORNING_AT[1] - PRANA_AT[1]], q = head(at, 0.75 + 0.25, land, 1), R = rng(77), out = [];
-  for (const j of PETALS) for (const [s, w] of [[0.55, -0.7], [0.92, 0.1], [0.72, 0.8]]) { const p = add(q.petal(j, s, w), q.n, -0.022); out.push([...p, 0.008 + 0.004 * R()]); }
-  for (const t of [0.09, 0.16, 0.24, 0.31, 0.37]) { const p = q.P(t); out.push([p[0] + 0.02 * (R() - 0.5), p[1], p[2] + 0.046, 0.006 + 0.003 * R()]); }
-  while (out.length < 110) { const x = MORNING_AT[0] + 1.3 * (R() - 0.5), z = MORNING_AT[1] - 0.15 + 1.35 * R(); if (Math.abs(x - MORNING_AT[0]) < 0.24 && z < MORNING_AT[1] + 0.34) continue; /* not on her */ out.push([x, land.height(x, z) + 0.045 + 0.035 * R(), z, 0.0035 + 0.0035 * R() ** 2]); }
+  for (const j of PETALS) for (const [s, w] of [[0.55, -0.7], [0.92, 0.1], [0.72, 0.8]]) { const p = add(q.petal(j, s, w), q.n, -0.022); out.push([...p, 0.006 + 0.003 * R()]); }
+  for (const t of [0.09, 0.16, 0.24, 0.31, 0.37]) { const p = q.P(t); out.push([p[0] + 0.02 * (R() - 0.5), p[1], p[2] + 0.046, 0.004 + 0.002 * R()]); }
+  while (out.length < 110) { const x = MORNING_AT[0] + 1.3 * (R() - 0.5), z = MORNING_AT[1] - 0.15 + 1.35 * R(); if (Math.abs(x - MORNING_AT[0]) < 0.24 && z < MORNING_AT[1] + 0.34) continue; /* not on her */ out.push([x, land.height(x, z) + 0.045 + 0.035 * R(), z, 0.0018 + 0.0022 * R() ** 2]); }
   return out;
 }
-function drops(k, land) { for (const [x, y, z, r] of dew(land)) k.lathe(x, z, y, [[0.001, -r], [r * 0.87, -r * 0.5], [r, 0], [r * 0.87, r * 0.5], [0.001, r]], 'paint', [0.75, 0.86, 1.0], 8); }
+function drops(k, land) { for (const [x, y, z, r] of dew(land)) k.lathe(x, z, y, [[0.001, -r], [r * 0.87, -r * 0.5], [r, 0], [r * 0.87, r * 0.5], [0.001, r]], 'paint', [0.30, 0.38, 0.46], 8); }
 
 /* ---- the porch climbs, the front of the garage draws itself together: how heights and widths are mapped, in house metres ---- */
 const through = (knots) => (x) => { if (x <= knots[0][0]) return [x, 1]; for (let i = 1; i < knots.length; i++) { const [a, fa] = knots[i - 1], [b, fb] = knots[i]; if (x <= b) { const s = (fb - fa) / (b - a); return [fa + (x - a) * s, s]; } } const [a, fa] = knots[knots.length - 1]; return [fa + (x - a), 1]; };
@@ -123,7 +123,7 @@ export class Cinema {
     this.clumps = CLUMPS.map((c) => live(yard, (k, g) => clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g))));
     this.lane = live(yard, (k, g) => clump(k, land, [...LANE, 77], 0.02 + 0.50 * g, 0.004 + 0.003 * g, 9));
     this.flower = live(yard, (k, q) => { const [g, at] = q || [0, FLOWER]; flower(k, land, at, g); });
-    /* the small one is lit as by day: at its own size, at night, it would not be seen at all */ this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, TWIN_WIDE]; flower(k, land, at, 0, wide, 3.2); });
+    /* the small one is lit as by day: at its own size, at night, it would not be seen at all */ this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, TWIN_WIDE]; flower(k, land, at, TWIN_G, wide, 3.2); });
     { const k = new Kit(); drops(k, land); this.drops = yard.makeProp(k.arrays()); this.drops.body.frustumCulled = this.drops.cast.frustumCulled = false; }
     this.chip = live(yard, (k, at) => { const [x, z] = at || CHIP; k.lathe(x, z, land.height(x, z) - 0.01, [[0.046, 0], [0.050, 0.035], [0.040, 0.062], [0.022, 0.074], [0.001, 0.078]], 'stone', hex('#e9e5d8'), 9); });
     /* inside the garage, on its own floor */
