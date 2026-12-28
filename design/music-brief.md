@@ -8,7 +8,7 @@ For whoever can listen: a person or an AI. Written on 27 December 2026 by Claude
 
 The owner, after playing pass 2: *"the music being messed up, before there was a long intro with music that was tied to each dog, now it seems like it starts suddenly"*.
 
-The music is one fixed recording, `play/data/opening.ogg`, 52.6 s, timed to the cutscene. Its first 8 seconds hold the three tunes of the dogs together, from 8 to about 11 s they are slowed down and pulled apart. Since pass 2 that part is played, as long as one likes. The game now plays only birds and a breeze (`play/data/day.ogg`) and then starts the recording at second 8: at full volume, already falling apart. One hears the tunes break without ever having heard them whole. Prana whistling alone at the very end loses its meaning too.
+The music is one fixed recording, `play/data/opening.ogg`, 72.2 s, timed to the cutscene. Its first 8 seconds hold the three tunes of the dogs together, from 8 to about 11 s they are slowed down and pulled apart. Since pass 2 that part is played, as long as one likes. The game now plays only birds and a breeze (`play/data/day.ogg`) and then starts the recording at second 8: at full volume, already falling apart. One hears the tunes break without ever having heard them whole. Prana whistling alone at the very end loses its meaning too.
 
 ## What is wanted
 
@@ -33,7 +33,7 @@ The music is one fixed recording, `play/data/opening.ogg`, 52.6 s, timed to the 
 | the three tunes one after the other, then together | [3_three_dogs.mp3](https://github.com/ComradeGenosse/LovingFamilyVideos/raw/nara/audio/nara/3_three_dogs.mp3). It ends with howling, which the owner has since rejected |
 | Nara's tune alone, with her band | [1_nara_motif.mp3](https://github.com/ComradeGenosse/LovingFamilyVideos/raw/nara/audio/nara/1_nara_motif.mp3), same remark |
 
-In the recording: 0 the three tunes, 8 they are pulled apart, 12 the star, 16.7 the dogs run, 18.5 the blow, 23.6 creeping back, 26.7 the hole spits, 38 the pull, 41.3 Nara goes, 42.5 Koba goes, 44.4 silence, 45.8 the blast, 48.2 Prana alone, 52.6 the end. While one plays at night it is faded out at 23.6 and begins again at 38.
+In the recording: 0 the three tunes, 8 they are pulled apart, 12 the star, 16.7 the dogs run, 18.5 the blow, 23.6 creeping back, 26.7 the hole spits, 38 the pull, 41.3 Nara goes, 42.5 Koba goes, 44.4 silence, 45.8 the blast, 46.2 everything stops, 46.65 the rumble, 54.7 the air cracks, 59.2 the gold, 60.1 the garage, 63.3 the last wave, 65.2 black and silence, 68.2 wind, 68.55 her breathing, 72.2 the end. While one plays at night it is faded out at 23.6 and begins again at 38.
 
 ## How the sound is made
 

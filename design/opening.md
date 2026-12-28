@@ -32,6 +32,23 @@ It already has the real star with bent light, the light draining out of the sky 
 
 **Fifth pass, 27 December 2026, his five wishes, not yet judged by him.** The scene is 52.6 seconds long now. (1) *Gaits:* every dog walks, trots and gallops her own way, `GAIT` in `src/dog/brain.js`, after four videos of his (they stay out of the repository). Prana and Koba are taken from the videos; Nara does not walk in them, only wrestles and leaps, so hers is a guess until there is a video. This holds in the whole game, not only here. (2) *The star* hangs small in the sky, then comes down with about 95 m/s and bursts the ground open. The dogs see it coming and scatter in three directions (`AWAY`), look up one after the other (`T.peek`), and creep back (`T.creep`; at `T.pop` the hole spits and they freeze) to the same three noses. (3) *Koba and Nara* fall into it as real things fall into a black hole: near parts first and faster, drawn out into a thread that is swept round (`fell`, `fx_fall`). (4) *PRANA* is cut into her tag (`NAME` in `src/dog/parts.wgsl.js`), and the last picture shows it. (5) *Eyes, noses, tag and window panes* mirror the burning hole, the star and the sparks (`lamp_look`, frame slots `lamp` and `lampB`). He liked it ("that was great!"), except that the noses shone and the eyes seemed to glow. Since then noses only have a breath of light, and the eyes mirror the hole as a round wet ball does: small, low and dim, no halo (`eye_lamp`). Keep it that quiet.
 
+**The new ending, 28 December 2026, from his plan "When the yard breaks", not yet judged by him.** Everything up to the ejection at 46.2 s is as it was, picture and sound. Then, instead of Prana alone, her face and black at 52.6 s (items 6 and 7 above end differently now):
+
+| Seconds | Picture | Sound |
+|---|---|---|
+| 46.2 | the black core and its rings stop dead, then run backwards | silence, then a rough low breathing rumble |
+| 48.2 | a long low look at the yard that does not move: the drive splits, stones and grass rise, a small bent flower becomes taller than her, the porch climbs, the garage draws itself together. She and the pale chip by her paw stay the same size | stone and wood |
+| 54.7 | three hairlines in the empty air; for half a second the small flower and the huge one side by side | three glass ticks, a sucked-in snap |
+| 59.2 | gold leaves along the tears | a climbing hiss |
+| 60.1 | the garage: a tool jumps, the vacuum comes on, the mower coughs twice | the same |
+| 62.7 | the core falls to one bright point; a last wave finishes the growing; her face, gold in her eyes | everything falls in, then pressure |
+| 65.2 | black | three silent seconds, wind, her breathing |
+| 69.2 | morning under the flower; she breathes, an ear lifts, she opens her eyes | the same |
+
+Where it is: times `src/scene/rupture.js`; shots and acting `src/scene/opening.js`; the growing yard and the garage things `src/yard/cinema.js`; tears, gold and grit `src/fx/rifts.js`; bent pictures `src/fx/magic.wgsl.js`; sound the last part of `scripts/sound/opening.py`; test `test/rupture.mjs`.
+
+Where it differs from the plan: the camera of the long look stands at [-1.6, 0.70, 3.15] looking at [0.90, 0.72, -0.40], not at the plan's starting marks; the tears and the gold are their own ribbons drawn into the picture, not worked out inside the magic pass.
+
 ## What the star looks like
 
 - A star with five short, rounded points: soft and a little plump, not pointed and not especially threatening. No eyes, no face.

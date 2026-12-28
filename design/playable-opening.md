@@ -28,7 +28,7 @@ An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 
 | 11 | **Impact.** The cutscene from the falling star to the dogs flat in the grass | nobody | the soundtrack | all of it | the way in |
 | 12 | **The dark yard.** Smoke, embers, the glowing hole. Koba and Nara creep closer, stop, creep on. One has to walk there oneself | player | wind, embers and the looping score | the night, crater, smoke, the creeping | playing at night |
 | 13 | **Three noses.** They line up beside her. **Investigate** | player | | the three of them at the edge | they join her wherever she comes from |
-| 14 | **The last boop.** The same friendly sound, bent out of shape. The pull, Koba and Nara are gone, BLAM, her face, black | nobody | the soundtrack | all of it | the bent boop, the way in |
+| 14 | **The last boop.** The same friendly sound, bent out of shape. The pull, Koba and Nara are gone, BLAM, the yard breaks, her face, black, her morning under the flower ([opening.md](opening.md)). Until region 1A exists the day then begins again with the menu open; its loader goes into `Day.level` | nobody | the soundtrack | all of it | the bent boop, the way in |
 
 Free things on the side: flowers to sniff, a live squirrel that runs up a tree, butterflies, rolling in the grass.
 
@@ -41,7 +41,7 @@ The lawn mower is the later [Lawnfather](concept/the-lawnfather.md): the same ma
 - **When it starts.** Decided: only after all of the activities. *Proposal:* the golden specks begin when two are left, the birds stop with the last one, and the star comes about 40 seconds later. The garage stage ends when she is back on the lawn.
 - **Into the cutscene:** the first picture is the sky. During that cut all three dogs are put where the scene needs them, so it does not matter where she was.
 - **Into the last scene:** she takes the last half step to her place by herself, then the camera cuts.
-- **The cutscene is used in two pieces:** 12 to 23.6 s (star to creeping back) and 38 s to the end. What lies between them is now played, and so are the first 12 seconds. The whole film of 52.6 seconds stays in the menu, untouched.
+- **The cutscene is used in two pieces:** 12 to 23.6 s (star to creeping back) and 38 s to the end. What lies between them is now played, and so are the first 12 seconds. The whole film (72.2 seconds since the new ending) stays in the menu.
 - **The edge of the yard:** she stops at the sidewalk and turns back, and never gets to the street. The house and the neighbours are closed.
 - **After the black** one is back in the menu, until Region 1 exists.
 
