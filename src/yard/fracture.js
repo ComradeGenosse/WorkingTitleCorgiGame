@@ -9,10 +9,10 @@ const local = (f, p) => { const x = p[0] - f.a[0], y = p[1] - f.a[1]; return [(x
 const near = (tri, f) => { const p = tri.map((v) => local(f, v.h)), us = p.map((q) => q[0]), ds = p.map((q) => q[1]); if (max(...us) < -0.05 || min(...us) > 1.05) return false; return min(...ds) < 1.5 && max(...ds) > -1.5; };
 const DEEP = [0.030, 0.019, 0.015, 0]; // the inside of a wall
 const between = (a, b, k) => ({ h: a.h.map((x, i) => x + (b.h[i] - x) * k), n: a.n.map((x, i) => x + (b.n[i] - x) * k), c: a.c, u: a.u.map((x, i) => x + (b.u[i] - x) * k) });
-/* small enough, near a cut */
+/* small enough, near a cut. Whether an edge is halved depends on the edge alone, so the triangles on its two sides always agree: otherwise one bends where the other stays straight, and there is a slit */
 function fine(tri, out, depth = 0) {
-  let worst = 0, at = 0; for (let i = 0; i < 3; i++) { const a = tri[i].h, b = tri[(i + 1) % 3].h, l = hypot(b[0] - a[0], b[1] - a[1]); if (l > worst) { worst = l; at = i; } }
-  if (worst < 0.42 || depth > 14 || !FRAMES.some((f) => near(tri, f))) { out.push(tri); return; }
+  let worst = 0, at = -1; for (let i = 0; i < 3; i++) { const a = tri[i], b = tri[(i + 1) % 3], l = hypot(b.h[0] - a.h[0], b.h[1] - a.h[1]); if (l >= 0.42 && l > worst && FRAMES.some((f) => near([a, b], f))) { worst = l; at = i; } }
+  if (at < 0 || depth > 18) { out.push(tri); return; }
   const a = tri[at], b = tri[(at + 1) % 3], c = tri[(at + 2) % 3], m = between(a, b, 0.5); fine([a, m, c], out, depth + 1); fine([m, b, c], out, depth + 1);
 }
 /* cut through by the line, within its length */
