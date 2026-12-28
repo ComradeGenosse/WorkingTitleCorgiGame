@@ -69,7 +69,7 @@ export class Rifts {
     }
     if (q.shot === 'tools' || q.shot === 'mower') this.floor(t, q);
     /* dew catches the low sun: a point of light on each drop, each twinkling in its own time */
-    if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 0.8, 1.6 + 4.5 * e * e, [5 * e, 4.6 * e, 3.6 * e], [0.5 * e, 0.42 * e, 0.24 * e]); });
+    if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 1.9, 2.4 + 6.8 * e * e, [15 * e, 13.8 * e, 10.8 * e], [1.0 * e, 0.84 * e, 0.48 * e]); });
     this.S.attr.needsUpdate = true; this.mesh.visible = this.n > 0;
   }
   /* inside the garage: along the floor, up to the things */
