@@ -1,0 +1,54 @@
+// The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
+// Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
+import { X, Z, OX, OZ, LIFT, line, HEDGE, CEDAR, ARCH, POT, BOXES, MAIL } from '../yard/plan.js';
+const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+/* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
+export const EDGE = { x0: -13.7, x1: 7.0, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
+const BASE = line(0) + LIFT; // the garage floor, from which the house is measured
+
+function solids(land) {
+  const out = [], box = (x0, x1, y0, y1, z0, z1, more) => out.push({ x0, x1, y0, y1, z0, z1, kind: 'yard', ...more }), house = (x0, x1, y0, y1, z0, z1, more) => box(X(x0), X(x1), BASE + y0, BASE + y1, Z(z0), Z(z1), more), on = (hx, hz) => land.height(X(hx), Z(hz));
+  const round = (hx, hz, r, h, more) => { const x = X(hx), z = Z(hz), y = on(hx, hz); box(x - r, x + r, y - 0.5, y + h, z - r, z + r, { r, x, z, ...more }); };
+  /* the walls: garage, stone gable, the part that is set back. The garage doors are closed */
+  house(-1.72, 4.65, -1, 9, -11, 0); house(-6.6, -1.72, -1, 9, -11, -0.85); house(-10.7, -6.6, -1, 9, -11, -2.2);
+  /* porch: slab, steps, posts, rails (src/yard/build.js, house) */
+  const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1));
+  for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20, { thin: true }); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36, { thin: true });
+  /* what grows and stands there */
+  { const h = HEDGE, y = on((h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2); box(X(h.x0 + 0.05), X(h.x1 - 0.05), y - 0.5, y + h.h - 0.05, Z(h.z0 + 0.05), Z(h.z1 - 0.05)); }
+  round(CEDAR.x, CEDAR.z, 1.5, CEDAR.h); round(POT.x, POT.z, 0.26, 0.365); for (const [x, z, s] of [[6.6, 1.0, 0.62], [6.8, -1.6, 0.55], [-13.6, 1.0, 0.55]]) round(x, z, 1.0 * s, 2.2 * s);
+  for (const s of [-1, 1]) { const x = ARCH.x + (s * ARCH.w) / 2, y = on(x, ARCH.z); box(X(x) - 0.03, X(x) + 0.03, y - 0.5, y + 1.9, Z(ARCH.z - ARCH.d / 2) - 0.02, Z(ARCH.z + ARCH.d / 2) + 0.02, { thin: true }); }
+  for (const [x, z, w, h, d] of BOXES) { const y = on(x, z); box(X(x - w / 2) - 0.02, X(x + w / 2) + 0.02, y - 0.5, y + h, Z(z - d / 2) - 0.02, Z(z + d / 2) + 0.02); }
+  BOXES.slice(1).forEach(([x, z, , h], i) => { /* the gaps between them are too narrow for her */ const [u, v, , g] = BOXES[i], y = on(x, z); box(X(min(u, x)), X(max(u, x)), y - 0.5, y + min(g, h) - 0.02, Z(min(v, z)) - 0.1, Z(max(v, z)) + 0.1); });
+  { const y = on(MAIL.x, MAIL.z); box(X(MAIL.x) - 0.05, X(MAIL.x) + 0.05, y - 0.5, y + 1.2, Z(MAIL.z) - 0.05, Z(MAIL.z) + 0.05, { thin: true }); }
+  /* the edge itself, for whoever arrives with a dash. The camera does not see it */
+  const E = EDGE, far = 4; for (const [a, b, c, d] of [[E.x0 - far, E.x0, E.z0 - far, E.z1 + far], [E.x1, E.x1 + far, E.z0 - far, E.z1 + far], [E.x0 - far, E.x1 + far, E.z1, E.z1 + far], [E.x0 - far, E.x1 + far, E.z0 - far, E.z0]]) box(X(a), X(b), -20, 60, Z(c), Z(d), { ghost: true, thin: true });
+  return out;
+}
+
+export class YardRoom {
+  constructor(land) {
+    this.ground = land; this.solids = this.boxes = solids(land); this.solids.forEach((b, i) => { b.i = i; }); this.walls = this.solids.filter((b) => !b.ghost); this.earth = { earth: true, x0: -1e6, x1: 1e6, y0: -1e6, y1: 0, z0: -1e6, z1: 1e6 };
+    this.robots = []; this.bones = []; this.movers = []; this.sides = []; this.events = []; this.deep = -50; this.stepUp = 0.20; /* the porch steps are walked up */ this.lacks = { airDash: false, spring: false, charge: false }; this.start = [0.2, land.height(0.2, 0.9), 0.9, PI]; this.t = 0;
+  }
+  reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
+  /* how high the ground lies, without anything on it */
+  land(x, z) { return this.ground.height(x, z); }
+  /* near the edge the way out gets heavier and heavier, along it nothing changes. way: where the stick points, in the world */
+  edge(p, way) { const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= out(z - E.z0); else way[1] *= out(E.z1 - z); return way; }
+  over(b, x, z) { return b.r ? hypot(x - b.x, z - b.z) < b.r : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }
+  /* the highest thing at (x, z) that is not above y; the ground is always there */
+  floor(x, z, y) { let h = this.land(x, z); for (const b of this.walls) if (b.y1 <= y && b.y1 > h && this.over(b, x, z)) h = b.y1; return h; }
+  /* where a paw comes down, for a dog who stands at height y. Too far down: it hangs level with the others */
+  paw(x, z, y) { const h = this.floor(x, z, y + 0.25); return h < y - 0.32 ? y : min(h, y + 0.32); }
+  /* how far from a in direction d (length 1) until something is in the way. Long feelers are the camera's: they also stop at the ground, and look past thin things */
+  feel(a, d, far, r = 0) {
+    let best = far; const eye = far > 1; for (const b of this.walls) {
+      if (eye && b.thin) continue; let t0 = 0, t1 = best;
+      if (b.r) { /* an upright round */ const ox = a[0] - b.x, oz = a[2] - b.z, A = d[0] * d[0] + d[2] * d[2], R = b.r + r, C = ox * ox + oz * oz - R * R; if (A < 1e-9) { if (C > 0) continue; } else { const B = ox * d[0] + oz * d[2], D = B * B - A * C; if (D <= 0) continue; const q = sqrt(D); t0 = max(t0, (-B - q) / A); t1 = min(t1, (-B + q) / A); } if (abs(d[1]) < 1e-9) { if (a[1] < b.y0 - r || a[1] > b.y1 + r) continue; } else { const u = (b.y0 - r - a[1]) / d[1], v = (b.y1 + r - a[1]) / d[1]; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)); } }
+      else for (const [k, lo, hi] of [[0, b.x0, b.x1], [1, b.y0, b.y1], [2, b.z0, b.z1]]) { if (abs(d[k]) < 1e-9) { if (a[k] < lo - r || a[k] > hi + r) { t1 = -1; break; } continue; } const u = (lo - r - a[k]) / d[k], v = (hi + r - a[k]) / d[k]; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)); if (t0 > t1) break; }
+      if (t0 <= t1 && t0 < best) best = t0;
+    }
+    if (eye && d[1] < 0.15) { const n = 14, low = (t) => a[1] + d[1] * t - this.land(a[0] + d[0] * t, a[2] + d[2] * t) < r; for (let i = 1; i <= n; i++) { const t = (best * i) / n; if (low(t)) { let lo = (best * (i - 1)) / n, hi = t; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (low(m)) hi = m; else lo = m; } best = lo; break; } } } return best;
+  }
+}

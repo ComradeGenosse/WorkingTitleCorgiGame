@@ -14,6 +14,9 @@ export class Body {
     this.safe = [x, y, z, yaw]; this.steady = 0;
   }
   get tall() { return this.low ? SIZE.low[this.who] : SIZE.tall; }
+  /* a place can withhold powers she does not have there yet */
+  get powers() { const no = this.room.lacks; return no ? { ...this.tune.powers, ...no } : this.tune.powers; }
+  get stepUp() { return this.room.stepUp ?? STEP_UP; }
   get speed() { return hypot(this.v[0], this.v[2]); }
   say(what, more = {}) { this.events.push({ what, who: this.who, at: [...this.p], ...more }); }
   // gravity on the way up, and the push that ends exactly at height h
@@ -21,7 +24,7 @@ export class Body {
   push(h) { const g = this.pull(), k = 1 - this.tune.hang; return sqrt(max(0.01, 2 * g * h - (h > 0.1 ? HANG * HANG * (1 / k - 1) : 0))); }
 
   step(I, dt = STEP) {
-    const T = this.tune, P = T.powers, t = (this.t += dt); this.since += dt; this.wall = null;
+    const T = this.tune, P = this.powers, t = (this.t += dt); this.since += dt; this.wall = null;
     if (I.jumpHit) this.jumpAt = t; if (I.rushHit) this.rushAt = t; if (I.crouchHit) this.crouchAt = t; if (I.swapHit) this.swapAt = t;
     if (this.mode === 'gone') { if (this.since > 0.42) { const s = this.safe; this.place(...s); this.say('back'); } return; }
     // what one stands on takes one along
@@ -56,7 +59,7 @@ export class Body {
       const g = this.pull(), v0 = this.v[1]; if (this.rising && !this.full && !I.jump && v0 > 0) { this.v[1] *= T.cut; this.rising = false; }
       const k = this.v[1] > HANG ? 1 : this.v[1] > -HANG && (I.jump || this.full) ? 1 - T.hang : this.v[1] <= 0 ? T.fall : 1; let v1 = this.v[1] - g * k * dt; if (this.v[1] > HANG && v1 < HANG) { const a = (this.v[1] - HANG) / (g * k), kk = I.jump || this.full ? 1 - T.hang : 1; v1 = HANG - g * kk * (dt - a); } v1 = max(v1, -11); this.moveY(((this.v[1] + v1) / 2) * dt, v1);
     } else this.moveY(0, 0);
-    this.moveXZ(this.v[0] * dt, this.v[2] * dt);
+    this.moveXZ(this.v[0] * dt, this.v[2] * dt); if (this.room.land) this.p[1] = max(this.p[1], this.room.land(this.p[0], this.p[2]));
     if (this.mode === 'charge' && this.wall && this.wall.hard > 0.5) { if (this.wall.box.cracked && P.charge) { this.room.smash(this.wall.box, this.dir, this.p); this.say('smash'); const v = T.charge; this.v[0] = this.dir[0] * v; this.v[2] = this.dir[1] * v; } else { this.turnTo('bonk'); this.v = [-this.dir[0] * 2.4, 2.2, -this.dir[1] * 2.4]; this.ground = false; this.left = -9; this.say('bonk'); } }
     if (this.mode === 'dash' && this.wall && this.wall.hard > 0.85) this.turnTo('free');
     this.meet(I);
@@ -75,7 +78,7 @@ export class Body {
   }
   jump(h, full = false) { this.v[1] = this.push(h); this.ground = false; this.on = null; this.left = -9; this.jumpAt = -9; this.rising = true; this.full = full; this.top = this.p[1]; }
   rush(want) {
-    const T = this.tune, P = T.powers, t = this.t; if (want) this.dir = want; else this.dir = [sin(this.yaw), cos(this.yaw)];
+    const T = this.tune, P = this.powers, t = this.t; if (want) this.dir = want; else this.dir = [sin(this.yaw), cos(this.yaw)];
     if (this.who === PRANA) { if (!P.dash || t - this.dashAt[0] < T.dashWait + T.dashTime) return false; if (!this.ground && t - this.left > T.coyote) { if (!P.airDash || this.airUsed) return false; this.airUsed = true; } this.dashAt[0] = t; this.rushAt = -9; this.turnTo('dash'); this.rising = false; this.say('dash'); return true; }
     if (!P.charge || !this.ground || this.low || t - this.dashAt[1] < 0.35) return false; this.dashAt[1] = t; this.rushAt = -9; this.turnTo('windup'); this.say('windup'); return true;
   }
@@ -85,14 +88,14 @@ export class Body {
   }
 
   /* what is in the way */
-  near(b, r) { const x = clamp(this.p[0], b.x0, b.x1), z = clamp(this.p[2], b.z0, b.z1); return hypot(this.p[0] - x, this.p[2] - z) < r; }
+  near(b, r) { if (b.r) return hypot(this.p[0] - b.x, this.p[2] - b.z) < b.r + r; /* an upright round: b.x, b.z, b.r */ const x = clamp(this.p[0], b.x0, b.x1), z = clamp(this.p[2], b.z0, b.z1); return hypot(this.p[0] - x, this.p[2] - z) < r; }
   under(tall = SIZE.tall) { const y0 = this.p[1] + 0.02, y1 = this.p[1] + tall; for (const b of this.room.solids) if (!b.off && b.y0 < y1 && b.y1 > y0 && b.y0 >= this.p[1] + 0.1 && this.near(b, SIZE.wide - 0.02)) return b; return null; }
   moveXZ(dx, dz) {
     this.p[0] += dx; this.p[2] += dz; const r = SIZE.wide; for (let n = 0; n < 3; n++) {
       let hit = false; for (const b of this.room.solids) {
-        if (b.off || this.p[1] >= b.y1 - 1e-4 || this.p[1] + this.tall <= b.y0 + 1e-4) continue; const cx = clamp(this.p[0], b.x0, b.x1), cz = clamp(this.p[2], b.z0, b.z1); let ex = this.p[0] - cx, ez = this.p[2] - cz, d = hypot(ex, ez); if (d >= r) continue;
-        const up = b.y1 - this.p[1]; if (up <= (this.ground ? STEP_UP : this.v[1] <= 0.5 ? this.tune.nudge : 0) && this.free(b.y1)) { this.p[1] = b.y1; if (!this.ground) this.land(b, -this.v[1]); this.on = b; continue; }
-        if (d < 1e-6) { /* the middle is inside: out by the shortest way */ const q = [[this.p[0] - b.x0, -1, 0], [b.x1 - this.p[0], 1, 0], [this.p[2] - b.z0, 0, -1], [b.z1 - this.p[2], 0, 1]].sort((u, v) => u[0] - v[0])[0]; ex = q[1]; ez = q[2]; this.p[0] += ex * (q[0] + r); this.p[2] += ez * (q[0] + r); d = 1; } else { this.p[0] += (ex / d) * (r - d); this.p[2] += (ez / d) * (r - d); ex /= d; ez /= d; }
+        if (b.off || this.p[1] >= b.y1 - 1e-4 || this.p[1] + this.tall <= b.y0 + 1e-4) continue; const cx = clamp(this.p[0], b.x0, b.x1), cz = clamp(this.p[2], b.z0, b.z1); let ex = this.p[0] - cx, ez = this.p[2] - cz, d = hypot(ex, ez); if (b.r) { ex = this.p[0] - b.x; ez = this.p[2] - b.z; d = hypot(ex, ez) - b.r; } if (d >= r) continue;
+        const up = b.y1 - this.p[1]; if (up <= (this.ground ? this.stepUp : this.v[1] <= 0.5 ? this.tune.nudge : 0) && this.free(b.y1)) { this.p[1] = b.y1; if (!this.ground) this.land(b, -this.v[1]); this.on = b; continue; }
+        if (b.r) { const l = max(1e-6, d + b.r); ex /= l; ez /= l; this.p[0] += ex * (r - d); this.p[2] += ez * (r - d); } else if (d < 1e-6) { /* the middle is inside: out by the shortest way */ const q = [[this.p[0] - b.x0, -1, 0], [b.x1 - this.p[0], 1, 0], [this.p[2] - b.z0, 0, -1], [b.z1 - this.p[2], 0, 1]].sort((u, v) => u[0] - v[0])[0]; ex = q[1]; ez = q[2]; this.p[0] += ex * (q[0] + r); this.p[2] += ez * (q[0] + r); d = 1; } else { this.p[0] += (ex / d) * (r - d); this.p[2] += (ez / d) * (r - d); ex /= d; ez /= d; }
         const vn = this.v[0] * ex + this.v[2] * ez, s = this.speed; if (vn < 0) { if (!this.wall || -vn / max(s, 0.01) > this.wall.hard) this.wall = { box: b, n: [ex, ez], hard: -vn / max(s, 0.01), v: -vn }; this.v[0] -= ex * vn; this.v[2] -= ez * vn; } hit = true;
       } if (!hit) break;
     }
@@ -101,7 +104,8 @@ export class Body {
   moveY(dy, v1) {
     const y0 = this.p[1], y1 = y0 + dy; if (this.ground || dy <= 0) {
       // the highest thing under the feet between where they were and where they are going
-      const reach = this.ground ? y0 - STEP_UP : y1; let best = null; for (const b of this.room.solids) if (!b.off && b.y1 <= y0 + 2e-3 + max(0, b.moved?.[1] || 0) && b.y1 >= reach - 1e-4 && (!best || b.y1 > best.y1) && this.near(b, SIZE.foot)) best = b;
+      const reach = this.ground ? y0 - this.stepUp : y1; let best = null; for (const b of this.room.solids) if (!b.off && b.y1 <= y0 + 2e-3 + max(0, b.moved?.[1] || 0) && b.y1 >= reach - 1e-4 && (!best || b.y1 > best.y1) && this.near(b, SIZE.foot)) best = b;
+      if (this.room.land) { /* a place with real ground: it slopes, and it is under everything */ const h = this.room.land(this.p[0], this.p[2]), E = this.room.earth; if (h >= reach && (!best || h > best.y1)) { E.y1 = h; best = E; } }
       if (best) { this.p[1] = best.y1; if (!this.ground) this.land(best, -v1); this.on = best; this.ground = true; this.v[1] = 0; this.airUsed = false; return; }
       if (this.ground) { this.ground = false; this.on = null; this.left = this.t; this.rising = false; this.top = y0; this.v[1] = 0; if (this.low && !this.under()) this.low = false; return; } this.p[1] = y1; this.v[1] = v1; return;
     }
@@ -109,7 +113,7 @@ export class Body {
       // the head hits an edge: slip past it if only a little is missing
       const cx = clamp(this.p[0], b.x0, b.x1), cz = clamp(this.p[2], b.z0, b.z1), ex = this.p[0] - cx, ez = this.p[2] - cz, d = hypot(ex, ez), need = SIZE.wide - 0.03 - d; if (d > 1e-4 && need <= this.tune.nudge) { this.p[0] += (ex / d) * (need + 0.002); this.p[2] += (ez / d) * (need + 0.002); continue; }
       this.p[1] = b.y0 - h - 1e-3; if (v1 > 1) this.say('head'); this.v[1] = 0; this.rising = false; return; }
-    this.p[1] = y1; this.v[1] = v1; if (v1 > 0) this.top = max(this.top, y1);
+    this.p[1] = this.room.land ? max(y1, this.room.land(this.p[0], this.p[2])) : y1; this.v[1] = v1; if (v1 > 0) this.top = max(this.top, y1);
   }
   land(box, v) { this.ground = true; this.on = box; this.airUsed = false; this.rising = false; this.full = false; this.say('land', { v }); this.v[1] = 0; }
 

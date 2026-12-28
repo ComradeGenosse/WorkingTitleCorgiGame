@@ -85,6 +85,10 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .seen p{margin:0;color:var(--soft)}.seen button{padding:10px 22px;border-radius:22px;background:var(--faint)}
 .in-room .names,.in-room .tools [data-do=call],.in-room .tools [data-do=film],.in-room .meadow-only,#ui:not(.in-room) .room-only{display:none}
 .in-photo .play{display:none}
+.in-game .who-now,.in-game .bones,.in-game .how,.in-game .tools,.in-game .live::after{display:none}
+.prompt{position:absolute;left:50%;bottom:max(9vh,64px);transform:translateX(-50%);margin:0;display:flex;align-items:center;gap:11px;font:500 20px/1.3 var(--sign);color:var(--ink);text-shadow:0 1px 9px rgba(0,0,0,.6);opacity:0;transition:opacity .45s ease;pointer-events:none;white-space:nowrap}
+.prompt.on{opacity:1}.in-photo .prompt,.with-menu .prompt{opacity:0}
+.prompt kbd{min-width:24px;padding:3px 11px;border-radius:8px;background:rgba(24,18,12,.6);font:600 17px/1.5 var(--sign);text-align:center}
 .in-room .tools{left:auto;right:calc(var(--pad) - 8px)}
 /* the block room: who, bones, buttons, and the numbers */
 .who-now{position:absolute;left:var(--pad);bottom:max(16px,env(safe-area-inset-bottom));font:600 24px/1.1 var(--sign);text-shadow:0 1px 10px rgba(0,0,0,.5)}

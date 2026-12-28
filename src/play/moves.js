@@ -14,7 +14,7 @@ export class Runner extends Dog {
     super(i, legs, { height: () => 0 }, [spot[0], spot[2], spot[3]]); this.land = { height: (x, z) => this.under_(x, z) }; this.room = room; this.floorY = spot[1]; this.k = { g: 0, air: 0, low: 0, dash: 0, slide: 0, coil: 0, pitch: 0, arch: 0, lean: 0, shift: 0, edge: 0, rate: 0, speed: 0, head: 0, flat: 0, stream: 0 }; this.squash = [0, 0]; this.nose = [0, 0]; this.off = [0, 0, 0]; this.step_ = 0; this.air = 0; this.v0 = 5; this.vis = { x: spot[0], y: spot[1], z: spot[2], yaw: spot[3], hidden: false }; this.puffs = []; this.paw = FEETS.map(() => ({ o: [0, 0, 0, 0] })); this.pose_ = blend([['top', 1]]); this.still = 9;
   }
   /* the ground under a place. Where there is none within reach, a paw hangs level with the others */
-  under_(x, z) { const y = this.floorY ?? 0; if (!this.room) return y; const h = this.room.floor(x, z, y + 0.13); return h < y - 0.10 ? y : h; }
+  under_(x, z) { const y = this.floorY ?? 0; if (!this.room) return y; if (this.room.paw) return this.room.paw(x, z, y); const h = this.room.floor(x, z, y + 0.13); return h < y - 0.10 ? y : h; }
   // puts her somewhere else at once
   jumpTo(x, y, z, yaw) { this.jumps = (this.jumps || 0) + 1; this.vis = { x, y, z, yaw, hidden: false }; this.floorY = this.y = y; this.x = x; this.z = z; this.yaw = yaw; this.off = [0, 0, 0]; this.v = 0; this.rate = 0; this.squash = [0, 0]; for (const l of this.legs) { l.p = l.from = l.to = this.under(l.rest); l.up = -1; l.high = 0; l.o = [0, 0, 0, 0]; } this.fresh = true; }
   /* takes over from another dog in the middle of whatever he does: same place, same stride */
@@ -25,18 +25,20 @@ export class Runner extends Dog {
     // turning: quick, but she does turn
     const err = wrap(P.yaw - this.yaw), turn = err * (1 - exp(-dt * (P.mode === 'dash' || P.mode === 'charge' ? 40 : 19))); this.yaw += turn; k.rate = near(k.rate, turn / max(dt, 1e-3), 16, dt); this.rate = clamp(k.rate, -6, 6); const f = [sin(this.yaw), cos(this.yaw)];
     // small steps up and down are walked, not jumped in one picture
-    const air = !P.ground; if (!air && this.wasGround && abs(P.p[1] - this.lastY) > 0.012 && !P.riding) this.off[1] += clamp(this.lastY - P.p[1], -0.12, 0.12); this.lastY = P.p[1]; for (let i = 0; i < 3; i++) this.off[i] *= exp(-dt * (i === 1 ? 22 : 13));
+    const air = !P.ground; if (!air && this.wasGround && abs(P.p[1] - this.lastY) > 0.012 && !P.riding) this.off[1] += clamp(this.lastY - P.p[1], -(this.room.paw ? 0.21 : 0.12), this.room.paw ? 0.21 : 0.12); this.lastY = P.p[1]; for (let i = 0; i < 3; i++) this.off[i] *= exp(-dt * (i === 1 ? 22 : 13));
     // the nose does not go into walls: her body stays behind the steering point where there is no room
     const long = this.i === 1 ? 0.45 : 0.43, tail = 0.33, h = P.p[1] + (P.low ? 0.12 : 0.24), a = [P.p[0], h, P.p[2]], ahead = this.room.feel(a, [f[0], 0, f[1]], long, 0.03), back = this.room.feel(a, [-f[0], 0, -f[1]], tail + 0.3, 0.03); let push = -min(long - ahead, max(0, back - tail)); if (back < tail) push += min(tail - back, max(0, ahead - long)); k.shift = near(k.shift, clamp(push, -0.32, 0.32), 26, dt);
     // nor does she stand with half her paws on nothing
-    let edge = 0; if (!air && speed < 1.2 && P.mode === 'free') { const ok = (d) => this.room.floor(P.p[0] + f[0] * d, P.p[2] + f[1] * d, P.p[1] + 0.05) > P.p[1] - 0.08; for (let n = 0; n < 9; n++) { const e = n * 0.03; if (ok(0.20 - e) && ok(-0.25 - e)) { edge = -e; break; } if (ok(0.20 + e) && ok(-0.25 + e)) { edge = e; break; } } } k.edge = near(k.edge, edge, 11, dt);
-    const m = MID[this.i] + k.shift + k.edge; this.x = P.p[0] + f[0] * m + this.off[0]; this.z = P.p[2] + f[1] * m + this.off[2]; const y = P.p[1] + this.off[1]; this.floorY = P.p[1]; this.y = y;
+    let edge = 0; if (!air && speed < 1.2 && P.mode === 'free' && !P.earth) { const ok = (d) => this.room.floor(P.p[0] + f[0] * d, P.p[2] + f[1] * d, P.p[1] + 0.05) > P.p[1] - 0.08; for (let n = 0; n < 9; n++) { const e = n * 0.03; if (ok(0.20 - e) && ok(-0.25 - e)) { edge = -e; break; } if (ok(0.20 + e) && ok(-0.25 + e)) { edge = e; break; } } } k.edge = near(k.edge, edge, 11, dt);
+    const m = MID[this.i] + k.shift + k.edge; this.x = P.p[0] + f[0] * m + this.off[0]; this.z = P.p[2] + f[1] * m + this.off[2]; const y = P.p[1] + this.off[1]; this.floorY = P.p[1]; this.y = y; if (this.room.paw) this.settle(dt, air);
     // how fast, and which way of going
     this.v = near(this.v, speed, 30, dt); k.speed = this.v; /* one way of going at a time: she changes it at once and keeps it for a while, never something in between */ const way = (this.way = P.low ? (speed > 0.9 ? 'trot' : 'walk') : speed > (this.way === 'gallop' ? 1.65 : 2.05) ? 'gallop' : speed > (this.way === 'walk' ? 0.85 : 0.65) ? 'trot' : 'walk'); const flying = air || P.mode === 'dash', G = way === 'gallop' ? 1 : 0; k.g = near(k.g, P.mode === 'charge' ? 1 : G, 14, dt); this.trot = near(this.trot, way === 'walk' ? 0 : 1, 10, dt); k.air = near(k.air, flying ? 1 : 0, flying ? 30 : 24, dt); k.low = near(k.low, P.low ? 1 : 0, 24, dt); k.dash = near(k.dash, P.mode === 'dash' ? 1 : 0, 34, dt); k.slide = near(k.slide, P.mode === 'slide' ? 1 : 0, 26, dt); k.coil = near(k.coil, P.low && this.i === 1 && speed < 0.5 ? 1 : 0, 18, dt);
     if (this.wasGround && air && P.mode !== 'dash') { this.v0 = max(2.5, vy); this.air = 0; } if (air) this.air += dt; else this.air = 0;
     if (air) this.fell = min(vy, 0); if (!this.wasGround && !air) this.landed(-(this.fell || 0), speed); this.wasGround = !air; this.still = speed < 0.05 && !air ? this.still + dt : 0;
     this.go(P, dt, flying, speed, f); this.P = P; this.lift = (P.p[1] / S) * 0.5; const n = this.vis; n.x = this.x; n.y = this.y; n.z = this.z; n.yaw = this.yaw; n.hidden = false;
   }
+  /* on ground that slopes: her body lies along it, and as high as her four paws on average */
+  settle(dt, air) { const y = this.ground(), k = 1 - exp(-dt * (air ? 5 : 13)), T = (this.tilt ||= [0, 0]); for (const i of [0, 1]) T[i] += ((air ? 0 : clamp(this.slope[i], -0.7, 0.7)) - T[i]) * k; this.sag = near(this.sag || 0, air ? 0 : clamp(y - this.floorY, -0.16, 0.16), air ? 8 : 16, dt); this.y += this.sag; }
   landed(v, speed) { const k = clamp(v / 7, 0.15, 1.3); this.squash[1] -= 2.7 * k; this.nose[1] += 2.2 * k; if (speed > 1.5) this.phase = Math.floor(this.phase) + 0.44; if (v > 2) this.puffs.push({ at: [this.x, this.y, this.z], n: Math.round(3 + 5 * k), v: 0.5 + 0.5 * k }); }
 
   /* the legs */
@@ -67,7 +69,7 @@ export class Runner extends Dog {
     return [['off', off * (1 - hang)], ['spring', off * hang], ['top', mid * (1 - 0.8 * run)], ['fly', mid * 0.8 * run + down * 0.25 * run], ['down', down]];
   }
   paws() { // for the skeleton: how far each paw is from where it rests, in her own frame
-    const o = {}; this.legs.forEach((l, n) => { const g = this.under_(l.p[0], l.p[1]) - this.y; o[l.k] = l.air ? [...l.o] : [l.o[0], l.o[1] + (l.high || l.up < 0 ? g / S : 0), l.o[2], l.o[3]]; void n; }); return o;
+    const o = {}; this.legs.forEach((l, n) => { let g = this.under_(l.p[0], l.p[1]) - this.y; if (this.room.paw) /* the tilted body has already brought it part of the way */ g -= -sin(this.tilt[0]) * (l.rest[1] + l.o[2]) * S + sin(this.tilt[1]) * (l.rest[0] + l.o[0]) * S; o[l.k] = l.air ? [...l.o] : [l.o[0], l.o[1] + (l.high || l.up < 0 ? g / S : 0), l.o[2], l.o[3]]; void n; }); return o;
   }
 
   /* back, neck, tail: added to what the dog does anyway (brain.js calls this from act) */
