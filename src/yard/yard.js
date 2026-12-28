@@ -60,6 +60,13 @@ export class Yard {
   }
   /* the opening's copy of the yard that can bend, and its gold lines (cinema.js): made once, before the scene plays */
   breakable() { if (!this.cinema && this.makeProp) { this.cinema = new Cinema(this); this.rifts = new Rifts(this.land); this.glass.add(this.rifts.mesh); } return this; }
+  /* the first time a thing is drawn, the browser stops to make its program: for the ending that was up to two seconds, more than once, in the middle of the scene. So the breakable copy is made now and every
+     thing that is ever shown is drawn once behind the loading picture. roots: everything that can be drawn; draw: draws one picture */
+  async prime(roots, draw) {
+    this.breakable(); this.sparks.ember([0, -9, 0], 0.1, 1); this.sparks.put(); this.puffs.add([0, -9, 0], [0, 0, 0], 0.01, 1, 0.1); this.puffs.put();
+    const was = new Map(); for (const root of [...roots, this.group, this.casters, this.glass]) root?.traverse((o) => { if (was.has(o)) return; was.set(o, [o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    await draw(); for (const [o, [visible, culled]] of was) { o.visible = visible; o.frustumCulled = culled; } this.sparks.clear(); this.puffs.clear();
+  }
   /* before and after the star has landed */
   crater(on = !this.hole) { this.hole = on; this.open(on ? 1 : 0); this.star?.show(on); this.things.length = THINGS.length; if (on) this.things.push([CRATER.x, CRATER.z, CRATER.r * 1.15]); return on; }
   /* draws the pit, the clods and the dust once, far below the lawn, before anybody looks */
