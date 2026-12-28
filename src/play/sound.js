@@ -3,7 +3,9 @@ export class Sound {
   constructor() {
     this.on = true;
     // The audio device and the hall can take several frames to initialise. Prepare them behind the loading screen.
+    this.clips = {};
     this.prepare();
+    this.load();
     this.wake = () => {
       if (!this.ctx) this.prepare();
       if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
@@ -28,6 +30,13 @@ export class Sound {
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
   stop() { for (const k of ['pointerdown', 'keydown']) removeEventListener(k, this.wake); this.ctx?.close?.().catch(() => {}); this.ctx = null; }
+  /* the recorded sounds, in src/sounds: the rubber bone's cry when nipped, and its death at the big flop */
+  async load() {
+    if (typeof document === 'undefined' || !this.ctx) return;
+    const c = this.ctx;
+    await Promise.all(['bone_pain', 'bone_death'].map(async (k) => { try { const a = await (await fetch(`${globalThis.GAME_BASE || './'}data/${k}.wav`)).arrayBuffer(); this.clips[k] = await c.decodeAudioData(a); } catch (e) { console.warn('sound', k, e); } }));
+  }
+  clip(k, gain = 0.8) { if (!this.ok || !this.clips[k]) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.clips[k]; g.gain.value = gain; s.connect(g).connect(this.out); s.start(); }
   get ok() { return this.on && this.ctx?.state === 'running'; }
   // a tone that slides from f0 to f1
   tone(f0, f1, T, k = 0.2, type = 'sine', at = 0, to = this.out) { if (!this.ok) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + T); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + T); o.connect(g).connect(to); o.start(t); o.stop(t + T + 0.02); }
@@ -95,8 +104,7 @@ export class Sound {
       stone: () => { this.tone(430*r,195,.09,.09,'triangle'); this.air(3100,740,.07,.08); },
       leaves: () => { for(const t of [0,.09,.23]) this.air(3900*r,1250,.18,.067,1.4,'bandpass',t); },
       thud: () => { this.tone(153,57,.11,.15); this.air(1300,340,.075,.06); },
-      squeak: () => { this.tone(520*r,1280*r,.07,.105,'triangle'); this.tone(1280*r,650,.105,.091,'triangle',.055); },
-      deflate: () => { this.tone(940,113,.52,.13,'triangle'); this.air(4200,480,.5,.085,2); },
+      squeak: () => this.clip('bone_pain'), deflate: () => this.clip('bone_death'),
       done: () => { const S = [523, 587, 659, 784, 880, 1047]; for (let i = 0; i < 4; i++) { const f = S[(v + i) % 6] * (v + i > 5 ? 2 : 1); this.tone(f, f, 0.42, 0.06, 'sine', i * 0.055); } }, tick: () => this.tone(880, 880, 0.03, 0.03),
     })[what]?.();
   }

@@ -167,7 +167,7 @@ export class Games {
     this.flight={t:0,big,x:c[0],z:c[2],dx:max(-3,min(3.5,c[0]+length*sin(a)))-c[0],dz:max(-1.6,min(1.85,c[2]+length*cos(a)))-c[2]};
     this.w.freeze=.045; view.bump(big?.36:.18); pad.shake(.3,.55,75);
     this.w.world.blocks.puff(c,6,.7);
-    sound.play('squeak'); if(big) sound.play('deflate');
+    sound.play(big?'deflate':'squeak');
     if(!job.used) this.day.did(job);
   }
 }

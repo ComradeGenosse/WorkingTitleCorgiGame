@@ -8,4 +8,5 @@ const common = { bundle: true, format: 'esm', target: 'es2022', minify: !dev, so
 await esbuild.build({ ...common, entryPoints: { game: path.join(root, 'src/main.js') }, outdir: dist });
 await esbuild.build({ ...common, format: 'iife', entryPoints: { 'grow.worker': path.join(root, 'src/dog/grow.worker.js') }, outdir: dist });
 for (const f of ['index.html', 'poster.jpg']) fs.copyFileSync(path.join(root, 'src', f), path.join(dist, f));
+for (const f of fs.readdirSync(path.join(root, 'src/sounds'))) fs.copyFileSync(path.join(root, 'src/sounds', f), path.join(dist, 'data', f));
 console.log('play/game.js', (fs.statSync(path.join(dist, 'game.js')).size / 1e6).toFixed(2), 'MB');
