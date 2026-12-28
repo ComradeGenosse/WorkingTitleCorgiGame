@@ -17,6 +17,7 @@ export const MORNING_AT = [X(-2.45), Z(6.5)];             // and where she wakes
 export const YARD_CAM = { pos: [-1.6, 0.70, 3.15], at: [0.90, 0.72, -0.40], fov: 46 }; // the long look at the yard: it does not move
 export const FLOWER = [PRANA_AT[0] - 0.44, PRANA_AT[1] - 0.48]; // to her left as that camera sees it, and a little behind
 export const TWIN = [FLOWER[0] - 0.27, FLOWER[1] - 0.15];  // the flower as it was, for half a second
+export const TWIN_WIDE = 2.4;                             // its head wider than it was, so that it can be told
 export const CHIP = [PRANA_AT[0] + 0.19, PRANA_AT[1] + 0.17];   // a pale stone right beside one paw: the measure of everything
 const LANE = [0.0, 0.40];                                  // a few blades between her and the camera of the last picture of her
 const SEAM = [[-1.65, 6.6], [-1.0, 6.15], [-0.95, 5.6], [-0.25, 5.2], [-0.15, 4.6], [0.55, 4.25], [0.6, 3.7], [1.4, 3.0]].map(([x, z]) => [X(x), Z(z)]);
@@ -65,21 +66,41 @@ function clump(k, land, [x, z, seed], h, wide, many = 34) {
 /* ---- the flower: a hooked stem, five petals where six belong, pale underneath. g 0: a weed one hardly sees, 1: it stands over her like a tree ---- */
 export function bloomAt(at, g, land) {
   const h = mix(0.16, 1.85, g), y = land.height(at[0], at[1]), to = [0.871, 0, 0.489];
-  const P = (t) => { const u = 1 - t, a = 3 * u * u * t, b = 3 * u * t * t, c = t * t * t, side = -0.15 * a + 0.11 * b + 0.27 * c, up = 0.52 * a + 1.14 * b + 0.93 * c; return [at[0] + to[0] * side * h, y + up * h, at[1] + to[2] * side * h]; };
+  /* its crook: a sharp elbow low down and a smaller one back above it. The same at every size, which is how one knows it again from below */
+  const bend = (t, c, w) => max(0, 1 - Math.abs(t - c) / w);
+  const P = (t) => { const u = 1 - t, a = 3 * u * u * t, b = 3 * u * t * t, c = t * t * t, side = -0.15 * a + 0.11 * b + 0.27 * c - 0.095 * bend(t, 5 / 24, 4 / 24) + 0.038 * bend(t, 10 / 24, 3 / 24), up = 0.52 * a + 1.14 * b + 0.93 * c; return [at[0] + to[0] * side * h, y + up * h, at[1] + to[2] * side * h]; };
   return { P, h, D: mix(0.08, 0.72, g), head: P(1) };
 }
-function flower(k, land, at, g, wide = 1) {
-  const { P, h, D } = bloomAt(at, g, land), R = D / 2 * wide, stem = hex('#56752c'), leafC = hex('#4c6b28'), top = hex('#8168d6'), under = hex('#efe8d8'), gold = hex('#e3a92c');
-  k.bar(Array.from({ length: 13 }, (_, i) => P(i / 12)), mix(0.0045, 0.042, g) * wide, 'leaf', stem, 7);
-  for (const [t, a, len] of [[0.20, 2.5, 0.24], [0.45, -0.7, 0.19]]) { const root = P(t), dir = [cos(a), 0.35, sin(a)], side = unit(cross(dir, [0, 1, 0])), l = len * h, mid = add(root, dir, l * 0.55), tip = add(add(root, dir, l), [0, -1, 0], l * 0.22); k.flat([root, add(mid, side, l * 0.2 * wide), tip, add(mid, side, -l * 0.2 * wide)], 'leaf', leafC); }
-  const n = unit([0.18, 0.70, -0.69]), u = unit(cross([0, 1, 0], n)), v = cross(n, u), c = add(P(1), n, R * 0.06);
-  for (let j = 0; j < 6; j++) { if (j === 1) continue; /* the missing one */ const a = j * TAU / 6 + 0.42, out = add(add([0, 0, 0], u, cos(a)), v, sin(a)), side = add(add([0, 0, 0], u, -sin(a)), v, cos(a));
-    const at_ = (s) => add(add(c, out, R * (0.14 + 0.86 * s)), n, R * (0.20 * s - 0.34 * s * s)), W = (s) => R * 0.37 * sin(PI * (0.14 + 0.83 * s)) ** 0.8;
-    for (let i = 0; i < 5; i++) { const s = i / 5, t = (i + 1) / 5, a0 = at_(s), a1 = at_(t), q = [add(a0, side, -W(s)), add(a1, side, -W(t)), add(a1, side, W(t)), add(a0, side, W(s))]; k.flat(q.slice().reverse(), 'leaf', top.map((x) => x * (0.75 + 0.35 * t))); /* a petal is thin: seen from below it takes the light that falls on it from above */ k.flat(q.map((p) => add(p, n, -0.0035 - 0.004 * g)).reverse(), 'leaf', under.map((x, c) => mix(x, top[c], 0.45 * t * t))); }
-  }
+/* the head of it: where each petal lies. j: which of the five that are left; s: out along it, 0 … 1; w: across, -1 … 1 */
+function head(at, g, land, wide) {
+  const { P, h, D } = bloomAt(at, g, land), R = D / 2 * wide, n = unit([0.18, 0.70, -0.69]), u = unit(cross([0, 1, 0], n)), v = cross(n, u), c = add(P(1), n, R * 0.06);
+  const petal = (j, s, w = 0) => { const a = j * TAU / 6 + 0.42, out = add(add([0, 0, 0], u, cos(a)), v, sin(a)), side = add(add([0, 0, 0], u, -sin(a)), v, cos(a)); return add(add(add(c, out, R * (0.14 + 0.86 * s)), n, R * (0.20 * s - 0.34 * s * s)), side, w * R * 0.37 * sin(PI * (0.14 + 0.83 * s)) ** 0.8); };
+  return { P, h, R, n, u, v, c, petal };
+}
+const PETALS = [0, 2, 3, 4, 5]; /* one is missing */
+/* lines round it, for the half second in which both sizes of it are drawn in light: the stem, then the edge of every petal */
+export function outline(land, at, g, wide = 1) {
+  const q = head(at, g, land, wide);
+  return [Array.from({ length: 25 }, (_, i) => q.P(i / 24)), ...PETALS.map((j) => [...Array.from({ length: 6 }, (_, i) => q.petal(j, i / 5, -1)), ...Array.from({ length: 6 }, (_, i) => q.petal(j, 1 - i / 5, 1))])];
+}
+function flower(k, land, at, g, wide = 1, bright = 1) {
+  const { P, h, R, n, u, v, c, petal } = head(at, g, land, wide), tone = (x) => hex(x).map((q) => q * bright), stem = tone('#56752c'), leafC = tone('#4c6b28'), top = tone('#8168d6'), under = tone('#efe8d8'), gold = tone('#e3a92c'), thick = mix(0.0045, 0.042, g) * wide;
+  k.bar(Array.from({ length: 25 }, (_, i) => P(i / 24)), thick, 'leaf', stem, 7);
+  k.bar([P(4 / 24), P(5 / 24), P(6 / 24)], thick * 1.35, 'leaf', stem.map((x) => x * 0.55), 7); /* a knot at the elbow */
+  for (const [t, a, len] of [[5 / 24, 2.5, 0.24], [0.45, -0.7, 0.19]]) { const root = P(t), dir = [cos(a), 0.35, sin(a)], side = unit(cross(dir, [0, 1, 0])), l = len * h, mid = add(root, dir, l * 0.55), tip = add(add(root, dir, l), [0, -1, 0], l * 0.22); k.flat([root, add(mid, side, l * 0.2 * wide), tip, add(mid, side, -l * 0.2 * wide)], 'leaf', leafC); }
+  for (const j of PETALS) for (let i = 0; i < 5; i++) { const s = i / 5, t = (i + 1) / 5, q = [petal(j, s, -1), petal(j, t, -1), petal(j, t, 1), petal(j, s, 1)]; k.flat(q.slice().reverse(), 'leaf', top.map((x) => x * (0.75 + 0.35 * t))); /* a petal is thin: seen from below it takes the light that falls on it from above */ k.flat(q.map((p) => add(p, n, -0.0035 - 0.004 * g)).reverse(), 'leaf', under.map((x, c) => mix(x, top[c], 0.45 * t * t))); }
   for (let j = 0; j < 5; j++) { const a = j * TAU / 5, out = add(add([0, 0, 0], u, cos(a)), v, sin(a)), side = add(add([0, 0, 0], u, -sin(a)), v, cos(a)), low = add(c, n, -0.012 - 0.03 * R), tip = add(add(c, out, R * 0.40), n, -0.008 - 0.012 * g); k.flat([low, add(add(c, side, R * 0.11), n, -0.01), tip, add(add(c, side, -R * 0.11), n, -0.01)], 'leaf', stem); }
   k.flat(Array.from({ length: 10 }, (_, i) => { const a = -i * TAU / 10; return add(add(add(c, u, cos(a) * R * 0.2), v, sin(a) * R * 0.2), n, R * 0.09); }), 'leaf', gold);
 }
+/* dew, in the morning only: under the petals, along the crook, and on the tips of the grass round where she lies. [x, y, z, radius] */
+export function dew(land) {
+  const at = [FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], FLOWER[1] + MORNING_AT[1] - PRANA_AT[1]], q = head(at, 0.75 + 0.25, land, 1), R = rng(77), out = [];
+  for (const j of PETALS) for (const [s, w] of [[0.55, -0.7], [0.92, 0.1], [0.72, 0.8]]) { const p = add(q.petal(j, s, w), q.n, -0.022); out.push([...p, 0.008 + 0.004 * R()]); }
+  for (const t of [0.09, 0.16, 0.24, 0.31, 0.37]) { const p = q.P(t); out.push([p[0] + 0.02 * (R() - 0.5), p[1], p[2] + 0.046, 0.006 + 0.003 * R()]); }
+  while (out.length < 110) { const x = MORNING_AT[0] + 1.3 * (R() - 0.5), z = MORNING_AT[1] - 0.15 + 1.35 * R(); if (Math.abs(x - MORNING_AT[0]) < 0.24 && z < MORNING_AT[1] + 0.34) continue; /* not on her */ out.push([x, land.height(x, z) + 0.045 + 0.035 * R(), z, 0.0035 + 0.0035 * R() ** 2]); }
+  return out;
+}
+function drops(k, land) { for (const [x, y, z, r] of dew(land)) k.lathe(x, z, y, [[0.001, -r], [r * 0.87, -r * 0.5], [r, 0], [r * 0.87, r * 0.5], [0.001, r]], 'paint', [0.75, 0.86, 1.0], 8); }
 
 /* ---- the porch climbs, the front of the garage draws itself together: how heights and widths are mapped, in house metres ---- */
 const through = (knots) => (x) => { if (x <= knots[0][0]) return [x, 1]; for (let i = 1; i < knots.length; i++) { const [a, fa] = knots[i - 1], [b, fb] = knots[i]; if (x <= b) { const s = (fb - fa) / (b - a); return [fa + (x - a) * s, s]; } } const [a, fa] = knots[knots.length - 1]; return [fa + (x - a), 1]; };
@@ -102,14 +123,15 @@ export class Cinema {
     this.clumps = CLUMPS.map((c) => live(yard, (k, g) => clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g))));
     this.lane = live(yard, (k, g) => clump(k, land, [...LANE, 77], 0.02 + 0.50 * g, 0.004 + 0.003 * g, 9));
     this.flower = live(yard, (k, q) => { const [g, at] = q || [0, FLOWER]; flower(k, land, at, g); });
-    this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, 1.6]; flower(k, land, at, 0, wide); });
+    /* the small one is lit as by day: at its own size, at night, it would not be seen at all */ this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, TWIN_WIDE]; flower(k, land, at, 0, wide, 3.2); });
+    { const k = new Kit(); drops(k, land); this.drops = yard.makeProp(k.arrays()); this.drops.body.frustumCulled = this.drops.cast.frustumCulled = false; }
     this.chip = live(yard, (k, at) => { const [x, z] = at || CHIP; k.lathe(x, z, land.height(x, z) - 0.01, [[0.046, 0], [0.050, 0.035], [0.040, 0.062], [0.022, 0.074], [0.001, 0.078]], 'stone', hex('#e9e5d8'), 9); });
     /* inside the garage, on its own floor */
     const inside = (build) => { const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); build(k); const p = yard.makeProp(k.arrays()); p.body.frustumCulled = p.cast.frustumCulled = false; return p; };
     this.room = inside((k) => interior(k, false)); this.mower = inside(mower); this.tool = inside((k) => cordless(k, -1.54)); this.vacuum = inside(vacuum);
     this.off();
   }
-  props() { return [this.copy, this.drive.prop, this.stones.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop]; }
+  props() { return [this.copy, this.drive.prop, this.stones.prop, ...this.clumps.map((c) => c.prop), this.lane.prop, this.flower.prop, this.twin.prop, this.chip.prop, this.drops]; }
   insides() { return [this.room, this.mower, this.tool, this.vacuum]; }
   /* the ordinary yard again */
   off() { for (const p of [...this.props(), ...this.insides()]) p.show(false); this.yard.place.show(true); for (const p of this.yard.doorProps || []) p.show(true); this.on = false; }
@@ -137,6 +159,6 @@ export class Cinema {
     /* in the morning flower and chip stand where she now lies */
     const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('flower', FLOWER);
     this.flower.set([g, at], `${g} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
-    this.stones.prop.show(!morning); /* one of them would stand, a dark lump, against the edge of her morning */ this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], 1.6 * max(0.02, 1 - k)], k || 0); }
+    this.drops.show(morning); this.stones.prop.show(!morning); /* one of them would stand, a dark lump, against the edge of her morning */ this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], TWIN_WIDE * max(0.02, 1 - k)], k || 0); }
   }
 }
