@@ -140,7 +140,29 @@ export class Day {
   live(dt) {
     const S = this.yard.sparks, { friends, lead } = this.walk; for (const q of this.things) if (q.who || q.track) { const d = friends.dogs[q.who || q.track]; q.c[0] = d.x - sin(d.yaw) * 0.04; q.c[1] = d.y; q.c[2] = d.z - cos(d.yaw) * 0.04; }
     if (!S?.swirl || !(dt > 0)) return; const day = this.phase !== 'night' && this.phase !== 'touch'; S.shine = day ? 1 : 0.16;
-    if (day && this.t > ALL - 0.5) for (const q of this.things) if (q===this.active && !q.hidden && this.idle>7) for (let n = S.due(q.id, min(78,(this.idle-7)*24), dt); n > 0; n--) S.swirl(q.c, q.wide || 0.44, q.who ? 0.62 : 1.15);
+    const active=this.active;
+    if(active && !active.hidden){
+      const n=friends.dogs[NARA];
+      if((active.id==='follow' || active.id==='jump') && n.v>.12 && !n.sleeping){
+        // Leave the glints in world space as her back paws move on.
+        for(let i=S.due('pawtrail',min(55,32*n.v),dt);i>0;i--){
+          const side=(S.rnd()-.5)*.26;
+          const x=n.x-.32*sin(n.yaw)+side*cos(n.yaw), z=n.z-.32*cos(n.yaw)-side*sin(n.yaw);
+          S.trail(x,n.y+(n.lift||0)+.06,z);
+        }
+      }
+      const next=active.id==='koba';
+      const rate=next?108:min(78,max(0,this.idle-7)*24);
+      if(rate>0) for(let i=S.due(active.id,rate,dt);i>0;i--) S.swirl(active.c,active.wide||.44,next ? .96 : active.who ? .62 : 1.15);
+      if(next){
+        this.games.handoff+=dt;
+        const u=(this.games.handoff%4)/2.3;
+        if(u<1) for(let i=S.due('homeward',52,dt);i>0;i--){
+          const a=STONES[1], x=a.x+(active.c[0]-a.x)*u, z=a.z+(active.c[2]-a.z)*u+.13*sin(u*PI*6);
+          S.trail(x,this.walk.room.land(x,z)+.23,z);
+        }
+      }
+    }
     if (this.phase === 'dust' || this.phase === 'shadows') { const k = this.phase === 'dust' ? soft(0, DUST, this.since) : 1; for (let n = S.due('speck', 190 * k, dt); n > 0; n--) { const a = S.rnd() * 6.283, r = 7 * Math.sqrt(S.rnd()); S.speck(lead.x + r * cos(a), lead.z + r * sin(a), 0.25 + 0.5 * k); } }
     if (this.phase === 'night') { this.hole[1] = -0.30; for (let n = S.due('hole', 90, dt); n > 0; n--) S.swirl(this.hole, 0.62, 1.0); }
     if (day) S.step(dt, [HOLE[0], 0, HOLE[1]], 0);
@@ -204,7 +226,9 @@ export class Day {
       return;
     }
     if(d.i===KOBA) this.games.racing=false; let t = 0; const { friends } = this.walk; d.role = (o, dt) => { t += dt; const w = this.wait_(o); w.happy = 1; w.wag = 1; if (o.i === NARA) { w.sit = t < 2.6 ? 1 : 0; w.squint = 0.55; w.ear = 0.35; o.tiltFor = 0.2; o.tiltTo = 0.32; w.quick = 5; } else o.bowTo = t > 0.25 && t < 2.0 ? 1 : 0; if (t > 3) { o.role = null; o.bowTo = 0; const a = Math.random() * 6.28; friends.set(o, 'go', 9, { x: 2.2 * sin(a), z: -0.6 + 1.6 * cos(a), speed: 1.4, then: 'stand' }); } return w; }; }
-  did(q) { if(q!==this.active) return; q.used = true; this.yard.sparks?.scatter(q.c, 80); this.walk.sound.play('done', this.things.filter((x) => x.used).length); this.walk.pad.shake(0.1, 0.35, 110); }
+  did(q) { if(q!==this.active) return; q.used = true; this.yard.sparks?.scatter(q.c, 80);
+    if(q.id==='jump') this.yard.sparks?.scatter(this.games.jobs.koba.c,55);
+    this.walk.sound.play('done', this.things.filter((x) => x.used).length); this.walk.pad.shake(0.1, 0.35, 110); }
   /* before the star: Koba stands and stares, then Nara too */
   gazes() { const { friends } = this.walk; for (const d of friends.dogs.slice(1)) { const from = d.i === KOBA ? 2.5 : 6; d.bowTo = 0; d.role = (o) => { o.vWant = 0; o.yawWant = o.yaw; if (this.since < from) return { ...friends.toward(o, o.x + sin(o.yaw), 0.3, o.z + cos(o.yaw)), wag: 0.2 }; const way = wrap(PI - o.yaw); o.yawWant = o.yaw + (abs(way) > 0.4 ? way : 0); return { nod: -0.5, turn: clamp(way, -0.8, 0.8), ear: 0.2, brow: 0.9, wag: 0, tailUp: 0.2, happy: 0 }; }; } }
 

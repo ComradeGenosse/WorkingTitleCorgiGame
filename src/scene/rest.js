@@ -20,31 +20,31 @@ export function rest(d,s,time){
   s.bob+=.004*breath*down;
   if(k){
     // Curve from the hips through the chest, then fold the neck back toward the haunch.
-    s.rear=blend(s.rear,-.86,tuck);
-    s.spineBend=blend(s.spineBend,-6.3,tuck);
-    s.headYaw=blend(s.headYaw,1.62,tuck);
-    s.headRoll=blend(s.headRoll,-.33,tuck);
-    s.roll-=.18*tuck;
-    s.bob-=.183*down;
-    s.neckPitch=blend(s.neckPitch,1.12,tuck);
-    s.headPitch=blend(s.headPitch,-.18,tuck);
-    s.tailYaw=-.93*tuck; s.tailUp*=1-down;
+    s.rear=blend(s.rear,-.73,tuck);
+    s.spineBend=blend(s.spineBend,-5.3,tuck);
+    s.headYaw=blend(s.headYaw,1.74,tuck);
+    s.headRoll=blend(s.headRoll,-.44,tuck);
+    s.roll-=.045*tuck;
+    s.bob-=.153*down;
+    s.neckPitch=blend(s.neckPitch,1.16,tuck);
+    s.headPitch=blend(s.headPitch,-.28,tuck);
+    s.tailYaw=-1.1*tuck; s.tailUp*=1-down;
     // Release the paws one at a time before lifting the shoulders.
     for(const [leg,paw] of Object.entries(s.feet)){
       const front=leg[0]==='F', left=leg[1]==='L';
-      const start=(front?.57:.52)+(left?.21:0);
+      const start=front ? (left ? .72 : .48) : (left ? .59 : .81);
       const u=ease(start,start+.41,t);
-      paw[0]+=(front?.048:(left?.115:.197))*(1-u);
+      paw[0]+=(front?(left?.054:.091):(left?.107:.161))*(1-u);
       paw[1]+=.023*sin(PI*u);
-      paw[2]+=(front?(left?-.15:-.08):.085)*(1-u);
+      paw[2]+=(front?(left?-.134:-.099):.09)*(1-u);
     }
   } else {
     s.lie=down;
     s.headRoll=blend(s.headRoll,.52,tuck);
-    s.headYaw=blend(s.headYaw,-.46,tuck);
-    s.neckPitch=blend(s.neckPitch,1.25,tuck);
-    s.headPitch=blend(s.headPitch,.04,tuck);
-    s.roll+=.094*tuck;
+    s.headYaw=blend(s.headYaw,-.69,tuck);
+    s.neckPitch=blend(s.neckPitch,1.01,tuck);
+    s.headPitch=blend(s.headPitch,-.39,tuck);
+    s.roll+=.055*tuck;
     s.rear-=.18*tuck;
     s.tailYaw=-.69*tuck;
   }

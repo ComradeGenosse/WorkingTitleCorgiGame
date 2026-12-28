@@ -1,11 +1,12 @@
+import { Sparks } from '../src/yard/sparks.js';
 // The whole opening as one plays it, without a screen: she wakes up, does everything there is to do, the star comes, she walks to the hole and touches it, and the day begins again.
 import assert from 'node:assert/strict'; import { PerspectiveCamera } from 'three/webgpu'; import { FILM } from '../src/dog/herd.js'; import { X, Z, GAP, STONES, YardLand, THINGS } from '../src/yard/plan.js'; import { YardRoom } from '../src/play/yardroom.js'; import { Walk } from '../src/play/walk.js'; import { T } from '../src/scene/opening.js';
 const { hypot, sin, cos, atan2 } = Math; let seed = 3; Math.random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
 for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
-  const land = new YardLand(true), room = new YardRoom(land), pieces = [], herd = { dogs: Object.values(FILM).map(({ LEG }) => ({ legs: LEG })), pose() {}, after() {} }, cam = new PerspectiveCamera(46, 16 / 9, 0.06, 1200), menu = { open: false }, clocks = [], yard = { things: [...THINGS], puffs: { add() {}, step() {} }, open(k) { land.crater(k); }, star: { show() {} } };
+  const land = new YardLand(true), room = new YardRoom(land), pieces = [], herd = { dogs: Object.values(FILM).map(({ LEG }) => ({ legs: LEG })), pose() {}, after() {} }, cam = new PerspectiveCamera(46, 16 / 9, 0.06, 1200), menu = { open: false }, clocks = [], yard = { sparks:new Sparks(), things: [...THINGS], puffs: { add() {}, step() {} }, open(k) { land.crater(k); }, star: { show() {} } };
   const w = new Walk({ cam, ui: { toast() {}, hint() {}, get open() { return menu.open; }, menu(on) { menu.open = on; } } }, { herd, land, yard }, room), scene = { on: false, hold() {}, undo() { land.crater(0); }, still(t) { clocks.push(t); }, music() {}, fade() {}, hush() {}, write() {}, piece(a, b, at, done) { pieces.push([a, b]); assert(b > a && at.every((q) => q.length === 3)); done(); } }; w.begin(scene); w.prompt={say(){}};
   let was = {}, time = 0; const tick = (want, held = {},look=[0,0]) => { const hit = {}; for (const k in held) if (held[k] && !was[k]) hit[k] = true; was = held; let x = 0, z = 0; if (want) { const dx = want[0] - w.body.p[0], dz = want[1] - w.body.p[2], l = hypot(dx, dz) || 1, a = w.view.a; const k = Math.min(1, l * 1.5); x = ((-dx * cos(a) + dz * sin(a)) / l) * k; z = ((dx * sin(a) + dz * cos(a)) / l) * k; } w.tick(1 / fps, { x, z, look, swipe: [0, 0], held, hit }); w.show(null); time += 1 / fps; assert([...w.body.p, cam.position.x, cam.position.y, cam.position.z, cam.fov, cam.quaternion.w].every(Number.isFinite)); };
-  const until = (ok, most, f, what) => { const t0 = time; while (!ok()) { f(time - t0); if(time-t0>=most) console.log(what,w.body.p,w.dogs.map(d=>[d.x,d.y,d.z]),w.day.active?.id,w.day.games.route,w.day.games.follow); assert(time - t0 < most, `${what} takes longer than ${most} s`); } return time - t0; };
+  const until = (ok, most, f, what) => { const t0 = time; while (!ok()) { f(time - t0); if(time-t0>=most) console.log(what,w.body.p,w.dogs.map(d=>[d.x,d.y,d.z]),w.day.active?.id,w.day.games.route,w.day.games.waiting); assert(time - t0 < most, `${what} takes longer than ${most} s`); } return time - t0; };
   { const p = [...w.body.p]; for (let i = 0; i < 2 * fps; i++) tick([0, -3]); assert(hypot(w.body.p[0] - p[0], w.body.p[2] - p[2]) < 0.01, 'she walks in her sleep'); assert(w.lead.k.slide > 0.8); } const up = until(() => w.day.phase === 'play', 12, () => tick(null), 'waking up'); assert(w.lead.k.slide < 0.1, 'still lying'); assert(hypot(cam.position.x - w.lead.x, cam.position.z - w.lead.z) > 1.8);
   const jobs = Object.fromEntries(w.day.things.map((q) => [q.id, q]));
   const order=['crouch','nara','follow','jump','koba','dash','nip','garage'];
@@ -43,8 +44,9 @@ for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
       assert(!w.body.low);
       until(()=>q.used,5,()=>tick([GAP.x,GAP.back-.45],{crouch:true}),id);
     } else if(id==='jump'){
-      assert(w.dogs[2].z>GAP.front && w.body.p[2]>GAP.front);
+      assert(w.dogs[2].x>12 && w.body.p[0]>11,'follow across the drive');
       assert(w.dogs[1].sleeping);
+      assert(yard.sparks.list.some(p=>p.up && p.p[0]>8),'trail follows Nara across the driveway');
       for(const s of STONES.slice(0,2)){
         place(s.x,s.z+1,Math.PI);
         until(()=>w.day.games.stones.has(STONES.indexOf(s)),6,t=>tick([s.x,s.z],{jump:t%.95<.3}),id);
@@ -67,6 +69,10 @@ for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
       if(reverse && id==='follow'){
         for(let i=0;i<fps*7;i++) tick(null);
         assert(w.dogs[2].z>GAP.front,'Nara must pass a stationary Prana');
+      }
+      if(id==='koba'){
+        for(let i=0;i<fps*.08;i++) tick(null);
+        assert(yard.sparks.list.some(p=>p.c===q.c),'Koba sparkles immediately after the jumps');
       }
       if(id==='koba') place(q.c[0],q.c[2]+.72,Math.PI);
       until(()=>q.used,35,t=>{

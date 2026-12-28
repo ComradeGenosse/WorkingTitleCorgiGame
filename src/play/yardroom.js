@@ -3,7 +3,7 @@
 import { X, Z, OX, OZ, LIFT, line, BAYS, CONTENTS, SHRUB, RETURNS, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
-export const EDGE = { x0: -13.7, x1: 7.0, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
+export const EDGE = { x0: -13.7, x1: 13.25, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
 const BASE = line(0) + LIFT; // the garage floor, from which the house is measured
 
 function solids(land) {
@@ -40,6 +40,8 @@ function solids(land) {
   for (const [x, z, w, h, d] of BOXES) { const y = on(x, z); box(X(x - w / 2) - 0.02, X(x + w / 2) + 0.02, y - 0.5, y + h, Z(z - d / 2) - 0.02, Z(z + d / 2) + 0.02); }
   BOXES.slice(1).forEach(([x, z, , h], i) => { /* the gaps between them are too narrow for her */ const [u, v, , g] = BOXES[i], y = on(x, z); box(X(min(u, x)), X(max(u, x)), y - 0.5, y + min(g, h) - 0.02, Z(min(v, z)) - 0.1, Z(max(v, z)) + 0.1); });
   { const y = on(MAIL.x, MAIL.z); box(X(MAIL.x) - 0.05, X(MAIL.x) + 0.05, y - 0.5, y + 1.2, Z(MAIL.z) - 0.05, Z(MAIL.z) + 0.05, { thin: true }); }
+  // The strip across our drive opens onto the next lawn, short of their house.
+  house(7,EDGE.x1+.5,-2,10,-4,3.18);
   /* the edge itself, for whoever arrives with a dash. The camera does not see it */
   const E = EDGE, far = 4; for (const [a, b, c, d] of [[E.x0 - far, E.x0, E.z0 - far, E.z1 + far], [E.x1, E.x1 + far, E.z0 - far, E.z1 + far], [E.x0 - far, E.x1 + far, E.z1, E.z1 + far], [E.x0 - far,-1.71,E.z0-far,E.z0],[4.52,E.x1+far,E.z0-far,E.z0]]) box(X(a), X(b), -20, 60, Z(c), Z(d), { ghost: true, thin: true });
   return out;

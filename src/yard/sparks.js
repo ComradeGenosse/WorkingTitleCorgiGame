@@ -25,6 +25,11 @@ export class Sparks {
   /* done: the coil flies apart */
   scatter(c, n = 70) { for (const q of this.list) if (q.c === c) q.t = max(q.t, q.T - 0.25); for (let i = 0; i < n; i++) { const r = () => this.rnd(), a = r() * TAU, e = r() * 1.3, v = 0.8 + 1.9 * r(); this.add({ what: 'swirl', p: [c[0] + 0.15 * cos(a), c[1] + 0.15 + 0.35 * r(), c[2] + 0.15 * sin(a)], v: [cos(a) * cos(e) * v, sin(e) * v + 0.4, sin(a) * cos(e) * v], T: 0.6 + 0.7 * r(), size: 0.004 + 0.008 * r() ** 2, hot: 0.6 + r() }); } }
   /* gold dust that rises out of the grass by itself */
+  trail(x,y,z){
+    const drift=()=>.085*(this.rnd()-.5);
+    this.add({what:'swirl',p:[x+drift(),y,z+drift()],v:[drift(),.075+.12*this.rnd(),drift()],
+      T:1.3+.85*this.rnd(),up:true,size:.006+.006*this.rnd(),hot:.94+this.rnd()});
+  }
   speck(x, z, fast = 0.3) { const r = () => this.rnd(); this.add({ what: 'swirl', p: [x, ground(x, z) + 0.03, z], v: [(r() - 0.5) * 0.12, fast * (0.6 + r()), (r() - 0.5) * 0.12], T: 2.5 + 2.5 * r(), up: true, size: 0.004 + 0.007 * r() ** 2, hot: 0.4 + 0.8 * r() }); }
   /* star: where everything is drawn to, pull: how hard; dt already runs as slowly as the scene */
   step(dt, star, pull) {
