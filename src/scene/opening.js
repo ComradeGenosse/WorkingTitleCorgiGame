@@ -1,7 +1,7 @@
 // The opening, first rough version: ten shots on one timeline, in the yard. The dogs walk by the same rules as in the meadow, but here a script tells them where and when.
 // Everything follows from the time: seek(t) plays the acting from the start without drawing, so one can jump to any shot. Seconds, metres, radians; world as in src/yard/plan.js.
 import * as THREE from 'three/webgpu'; import { Brains } from '../dog/brain.js'; import { F, set, slot, get } from '../engine/frame.js'; import { CRATER } from '../yard/plan.js'; import { Runner } from '../play/moves.js'; import { Sound } from '../play/sound.js'; import { STRAYS } from '../dog/herd.js';
-import { CUES, CORE, sampleRupture, lean as pullLean } from './rupture.js'; import { PRANA_AT, MORNING_AT, FLOWER, YARD_CAM, bloomAt } from '../yard/cinema.js'; import { X, Z, LIFT, line, ground } from '../yard/plan.js';
+import { CUES, CORE, sampleRupture, lean as pullLean } from './rupture.js'; import { PRANA_AT, MORNING_AT, FLOWER, YARD_CAM, bloomAt } from '../yard/cinema.js'; import { X, Z, LIFT, line, ground } from '../yard/plan.js'; import { rest as curled } from './rest.js';
 const { sin, cos, min, max, hypot, atan2, exp, PI, abs } = Math, TAU = 2 * PI, V3 = THREE.Vector3, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, soft = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = (a) => a - TAU * Math.round(a / TAU), mix3 = (a, b, t) => a.map((x, i) => mix(x, b[i], t)), PRANA = 0, KOBA = 1, NARA = 2, C = [CRATER.x, CRATER.z];
 /* the moments everything hangs on */
 export const T = { shadows: 8, star: 12, run: 16.7, land: 18.5, peek: 21.6, creep: 23.6, pop: 26.7, nose: 29.5, lean: 38, hush: 44.4, swell: 45.2, blam: 45.8, ...CUES }; // what happens after the two are thrown out: rupture.js
@@ -107,7 +107,7 @@ class Cast extends Brains {
   }
   /* Prana against the pull of what is left: forepaws apart once, chest down, rocking against it, ears a moment behind. Later: asleep */
   brace(s, t) {
-    if (t >= T.cut) { const q = sampleRupture(t); s.lidL = s.lidR = 1 - q.wake; s.breath = q.breath; s.jaw = 0; s.tongue = 0; s.pant = 0; return; }
+    if (t >= T.cut) { /* curled up asleep, as in the game's own morning; waking, only her head comes up */ const q = sampleRupture(t); curled({ i: 0, sleeping: false, rising: 0.95 * q.wake }, s, t); s.lidL = s.lidR = 1 - q.wake; s.breath = q.breath; s.bob += 0.006 * q.breath; s.earL += 0.22 * q.ear; s.jaw = 0; s.tongue = 0; s.pant = 0; return; }
     const set_ = soft(46.95, 47.35, t) * (1 - soft(T.face, T.face + 0.4, t)), braced = set_ * (1 - soft(49.3, 50.2, t)), l = pullLean(t);
     s.bob -= 0.035 * braced; s.pitch -= l.pitch * braced; for (const [k, side] of [['FL', 1], ['FR', -1]]) s.feet[k] = [s.feet[k][0] + side * 0.018 * set_, s.feet[k][1], s.feet[k][2], s.feet[k][3]]; s.earL += 2.5 * l.ears * braced; s.earR += 2.5 * l.ears * braced;
   }
@@ -146,11 +146,11 @@ const SHOTS = [
   { name: 'The pull', t: T.lean, cam: (u, t) => { const k = soft(T.lean, T.hush, t); return { pos: mix3([C[0] + 0.12, 0.74, 3.35], [C[0] + 0.04, 0.60, 2.85], k), at: [C[0], 0.15, 0.80], fov: mix(38, 34, k), stops: 5.6, far: mix(2.75, 2.25, k) }; } },
   { name: 'Blam', t: T.blam, cam: (u, t, s) => { const a = t - T.blam, k = 1 - exp(-a * 2.6), q = 0.07 * exp(-a * 2.6) * (s.calm ? 0.3 : 1); return { pos: [C[0] + q * sin(a * 51), 0.60 - 0.02 * k + q * sin(a * 43 + 1), 2.85 + 0.75 * k], at: [C[0] + 0.15 * k + q * sin(a * 37), 0.15 + 1.00 * k * (1 - 0.40 * soft(1.5, 2.4, a)), 0.75], fov: 34 + 16 * k, stops: 8, far: 4 }; } },
   { name: 'The yard', t: T.yardView, cam: () => YARD },
-  { name: 'The tool rack', t: T.tools, cam: (u, t) => ({ pos: G([3.92, 0.47, -0.29]), at: G(mix3([4.24, 0.78, -1.89], [4.17, 0.47, -2.10], soft(60.72, 61.15, t))), fov: 67, stops: 8 }) },
-  { name: 'The mower', t: T.mower, cam: () => ({ pos: G([-0.68, 0.50, -0.26]), at: G([-1.28, 0.52, -0.86]), fov: 59, stops: 8 }) },
+  { name: 'The tool rack', t: T.tools, cam: (u, t) => ({ pos: G([3.92, 0.47, -0.29]), at: G(mix3([4.30, 0.98, -1.89], [4.17, 0.47, -2.10], soft(60.72, 61.15, t))), fov: 67, stops: 8 }) },
+  { name: 'The mower', t: T.mower, cam: () => ({ pos: G([-0.34, 0.70, 0.02]), at: G([-1.28, 0.52, -0.86]), fov: 59, stops: 8 }) },
   { name: 'What is left', t: T.returnDog, cam: () => YARD },
   { name: 'Prana', t: T.face, end: T.cut, cam: (u, t, s) => { const h = s.head(PRANA), k = soft(0, 1, u) ** 1.2; return { pos: mix3([0.34, 0.30, 1.35], [h[0] + 0.04, 0.300, h[2] + 0.56], k), at: [h[0], h[1] - mix(0.015, 0.026, k), h[2]], fov: mix(32, 31, k), stops: 4, far: null }; } },
-  { name: 'Morning', t: T.wind, cam: (u, t, s) => { const [mx, mz] = MORNING_AT, y = s.ground(mx, mz), h = s.head(PRANA), pos = [mx + 0.35, y + 0.16, mz + 1.15], up = soft(70.6, 72.0, t), far = hypot(h[0] - pos[0], h[2] - pos[2]); return { pos, at: mix3([h[0], h[1] - 0.02, h[2]], [h[0] - 0.09, pos[1] + far * 0.31, h[2]], up), fov: 47, stops: 4, far: hypot(h[0] - pos[0], h[1] - pos[1], h[2] - pos[2]) }; } },
+  { name: 'Morning', t: T.wind, cam: (u, t, s) => { const [mx, mz] = MORNING_AT, y = s.ground(mx, mz), h = s.head(PRANA), pos = [mx + 0.35, y + 0.16, mz + 1.75], up = soft(70.6, 72.0, t), far = hypot(h[0] - pos[0], h[2] - pos[2]); return { pos, at: mix3([h[0], h[1] - 0.02, h[2]], [h[0] - 0.09, pos[1] + far * 0.33, h[2]], up), fov: 47, stops: 4, far: hypot(h[0] - pos[0], h[1] - pos[1], h[2] - pos[2]) }; } },
 ];
 export const shotAt = (t) => { let i = 0; while (i < SHOTS.length - 1 && SHOTS[i + 1].t <= t + 1e-6) i++; return i; };
 
@@ -219,7 +219,7 @@ export class Opening {
     this.morned = false; if (!q.on) return;
     magic.on = true; herd.disc = false; if (t >= T.yardView) herd.loose = false;
     /* the air holds still, then breathes with it */ if (t >= CUES.malfunction) { w.wind = 0.20 + 0.6 * q.wave; w.windDir = this.keep.windDir; }
-    if (q.insert) { /* inside the garage: no lens of the star, a blue night and one warm light that runs ahead with the gold */ none('shock', 'shockC', 'lamp', 'lampB'); const k = q.insert === 'tools' ? soft(T.tools, T.tools + 0.45, t) : soft(T.mower, T.mower + 0.3, t), at = q.insert === 'tools' ? G(mix3([4.0, 0.25, -0.4], [4.2, 0.95, -1.75], k)) : G(mix3([-0.55, 0.2, -0.3], [-1.12, 0.3, -0.78], k));
+    if (q.insert) { /* inside the garage: no lens of the star, a blue night and one warm light that runs ahead with the gold */ none('shock', 'shockC', 'lamp', 'lampB'); post.G.z *= 0.36; const k = q.insert === 'tools' ? soft(T.tools, T.tools + 0.45, t) : soft(T.mower, T.mower + 0.3, t), at = q.insert === 'tools' ? G(mix3([4.0, 0.25, -0.4], [4.2, 0.95, -1.75], k)) : G(mix3([-0.55, 0.2, -0.3], [-1.12, 0.3, -0.78], k));
       set('star', ...at, 0); set('starB', 0, 0, 0, 0); set('glow', 1.0, 0.56, 0.18, 0.9 * gain + 0.35); get('sunCol').set(0.020, 0.030, 0.060, this.keep.col.w); this.keep.sh.forEach((v, i) => get('sh' + i).set(v.x * 0.11, v.y * 0.15, v.z * 0.27, v.w)); set('spare0', 0, 1, 0, 0); set('spare1', t - T.star, 0, 0, 1); return; }
     /* the core: the same rim, bending and disc as before, turned and squeezed by rupture.js */
     const R = q.radius, full = R / CORE.radius; set('star', ...core, R); set('starB', q.phase * 0.22, 0.80 * full, (1.7 + 0.5 * q.pulse * gain) * soft(CUES.malfunction - 0.12, CUES.malfunction, t) * (t >= CUES.rupture ? mix(1, 0.45, soft(CUES.rupture, CUES.rupture + 0.8, t)) : 1), 0.55 * full);
