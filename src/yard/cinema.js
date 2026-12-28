@@ -137,6 +137,6 @@ export class Cinema {
     /* in the morning flower and chip stand where she now lies */
     const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('flower', FLOWER);
     this.flower.set([g, at], `${g} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
-    this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], 1.6 * max(0.02, 1 - k)], k || 0); }
+    this.stones.prop.show(!morning); /* one of them would stand, a dark lump, against the edge of her morning */ this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], 1.6 * max(0.02, 1 - k)], k || 0); }
   }
 }

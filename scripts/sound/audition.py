@@ -60,7 +60,7 @@ def arrange():
 
 def render(source, output):
     original, rate = sf.read(source, dtype='float32')
-    assert rate == SR and original.shape == (round(52.6*SR), 2)
+    assert rate == SR and original.shape == (round(72.2*SR), 2)
     dry = arrange()
     t = np.arange(round(JOIN*SR))/SR
     u = np.clip((t-START)/11.5, 0, 1)

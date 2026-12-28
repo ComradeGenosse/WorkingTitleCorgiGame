@@ -1,10 +1,13 @@
-# The sound of the opening, 52.6 seconds, one piece with the picture (src/scene/opening.js, the times are its T and PULL). Everything is worked out, nothing is recorded.
+# The sound of the opening, 72.2 seconds, one piece with the picture (src/scene/opening.js, the times are its T and PULL; after the ejection src/scene/rupture.js). Everything is worked out, nothing is recorded.
 # The dogs keep their voices from the owner's films: Prana a whistle, Koba a small clarinet, Nara a cello with a harp for her hair. instruments.py and nara_music.py are copies from the film project; do not change them here.
 #   python3 scripts/sound/opening.py          -> play/data/opening.ogg          (needs numpy, scipy, ffmpeg)          add a folder name to keep the WAV there too
 import os, sys, subprocess, shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import nara_music as N; from nara_music import *
 OUT_ = os.path.join(here, '..', '..', 'play', 'data', 'opening.ogg'); TAU = 2 * np.pi
-SHADOWS, STAR, RUN, LAND, PEEK, CREEP, POP, NOSE, LEAN, HUSH, SWELL, BLAM, FACE, CUT = 8, 12, 16.7, 18.5, 21.6, 23.6, 26.7, 29.5, 38, 44.4, 45.2, 45.8, 48.2, 52.6; NARA_, KOBA_ = (41.3, 42.1, 43.3), (42.5, 43.2, 44.25); rs.seed(700)
+SHADOWS, STAR, RUN, LAND, PEEK, CREEP, POP, NOSE, LEAN, HUSH, SWELL, BLAM, FACE, CUT = 8, 12, 16.7, 18.5, 21.6, 23.6, 26.7, 29.5, 38, 44.4, 45.2, 45.8, 48.2, 52.6; NARA_, KOBA_ = (41.3, 42.1, 43.3), (42.5, 43.2, 44.25); rs.seed(700)   # CUT: where the first mix ends. It is still rendered whole, so that everything up to SPLICE sounds exactly as it did
+# the new ending, the same numbers as CUES in src/scene/rupture.js (test/rupture.mjs compares them)
+CUES = dict(malfunction=46.20, reverse=46.65, yardView=48.20, stretch=49.70, tear=54.70, twin=56.45, snap=57.05, rupture=59.20, tools=60.10, mower=61.65, returnDog=62.70, wave=63.30, face=63.45, cut=65.20, wind=68.20, breath=68.55, reveal=69.20, end=72.20)
+SPLICE, END = CUES['malfunction'], CUES['end']
 new = lambda s: Stage(s / B)
 def take(M): return M.bus['dry'] + M.bus['sfx'], M.bus['wet']
 def warp(x, speed):                                                    # the tape runs faster or slower: speed(t) for every moment of what one hears
@@ -134,7 +137,64 @@ duck = np.interp(tt, [0, LAND - .16, LAND - .05, LAND - .002, LAND, HUSH, HUSH +
 mix = np.stack([filt(mix[:, c], 26) for c in (0, 1)], 1) * duck[:, None] * np.interp(tt, [0, 20.4, 22, 37, 41], [1, 1, 1.45, 1.45, 1])[:, None]; g = 1.0; knee = .60; top = .89; lim = lambda x: np.where(np.abs(x) < knee, x, np.sign(x) * (knee + (top - knee) * np.tanh((np.abs(x) - knee) / (top - knee))))
 for _ in range(14): g *= 10 ** ((-16.5 - loudness(lim(mix * g))) / 20 * .8)
 mix = lim(mix * g); mix[:240] *= np.linspace(0, 1, 240)[:, None]; mix[-140:] *= np.linspace(1, 0, 140)[:, None]
+
+# ---- the new ending, on its own desk, so that nothing of the old last six seconds (nor their echo) comes with it
+C_ = CUES; N.M = T_ = new(END + 1)
+def soft_(a, b, x): t = np.clip((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t)
+def pulse(t): s = t - C_['reverse']; return np.where((s > 0) & (t < C_['cut']), np.sin(TAU * .85 * s) * soft_(0, .12, s) * (1 - .85 * soft_(49.3, 49.7, t)), 0.0)   # src/scene/rupture.js pulse()
+def span(a, b): t = secs(b - a); return t, t + a                        # own time, time of the scene
+def edges(t, d, i=.02, o=.05): return np.minimum(1, t / i) * np.minimum(1, (d - t) / o)
+def tone_(f): return np.sin(TAU * np.cumsum(f) / SR)
+# the pull: a saturated 46 Hz that breathes in and out, with 92 and 138 Hz that a small loudspeaker can play
+t, at = span(C_['reverse'], C_['wave']); d = len(t) / SR; p = pulse(at)
+low = tone_(46 * (1 + .035 * p)) + .55 * tone_(92 * (1 + .035 * p)) + .34 * tone_(138 * (1 + .035 * p)) + .35 * filt(np.random.RandomState(900).randn(len(t)), 60, 240)
+amp = (.62 + .38 * p) * np.interp(at, [C_['reverse'], 47.0, 49.3, 49.9, 54.7, 59.2, 60.1, 60.3, 62.7, 63.25, C_['wave']], [0, 1, .95, .50, .42, .55, .5, .14, .14, .02, 0])
+T_.put(np.tanh(2.2 * low * amp) * edges(t, d, .08, .05), C_['reverse'], .30, 0, .12)
+def creak(a, b, f0, f1, g, pan, seed):                                  # wood and stems giving way: a string of little slips, each one rings
+    r = np.random.RandomState(seed); d = b - a; x = np.zeros(int(SR * d)); s = 0.0
+    while s < d - .06:
+        u = s / d; f = (f0 + (f1 - f0) * u) * r.uniform(.94, 1.06); q = secs(.05); i = int(s * SR); x[i:i + len(q)] += (np.sin(TAU * f * q) + .5 * np.sin(TAU * f * 2.31 * q) + .25 * np.sin(TAU * f * 3.9 * q)) * np.exp(-q * 110) * r.uniform(.35, 1); s += r.uniform(.011, .034) * (1.6 - u)
+    T_.put(x * np.sin(np.pi * np.linspace(0, 1, len(x))) ** .7, a, g, pan, .3, 'sfx')
+def grind(a, b, lo, hi, g, pan, seed):                                  # stone on stone
+    r = np.random.RandomState(seed); d = b - a; t = secs(d); rough = np.abs(filt(r.randn(len(t)), 2, 23)); rough /= rough.max(); T_.put(np.tanh(2.5 * filt(r.randn(len(t)), lo, hi) * (.15 + rough)) * np.sin(np.pi * t / d) ** .8, a, g, pan, .28, 'sfx')
+grind(49.70, 51.85, 120, 900, .16, .15, 901); grind(50.25, 52.55, 90, 520, .14, -.45, 902); creak(50.85, 52.4, 310, 470, .10, -.55, 903); creak(52.0, 53.65, 420, 690, .09, .35, 904); grind(51.55, 54.45, 45, 260, .22, .5, 905); creak(51.7, 54.2, 150, 205, .13, .45, 906); creak(52.9, 54.4, 520, 610, .05, -.3, 907)
+for i, (at, m, pan) in enumerate(zip((54.70, 55.15, 55.65), (103, 106, 110), (.05, .4, -.4))):   # three dry ticks of glass
+    T_.put(bell(m, .30, 16), at, .20, pan, .06, 'sfx'); T_.put(noise(.04, 3500, 13000, 170, .0004), at, .22, pan, .04, 'sfx'); creak(at + .02, at + 1.05, 2600 + 500 * i, 4200 + 500 * i, .018, pan, 910 + i)
+d = C_['snap'] - 56.62; t = secs(d); T_.put(filt(np.random.RandomState(915).randn(len(t)), 500, 7000) * (t / d) ** 3.2 * edges(t, d, .02, .004), 56.62, .34, -.1, .1, 'sfx')      # sucked in ...
+T_.put(noise(.09, 900, 11000, 75, .0004), C_['snap'], .42, -.1, .12, 'sfx'); T_.put(sub(190, 60, .28, 24), C_['snap'], .38, 0, .1, 'sfx')                            # ... and shut
+# gold tears off the rim: a hiss that climbs and goes over to the garage
+d = C_['mower'] - C_['rupture'] - .5; t = secs(d); x = sum(filt(np.random.RandomState(920 + i).randn(len(t)), f, f * 2.1) * np.exp(-((t / d - i / 5) / .16) ** 2) for i, f in enumerate((700, 1100, 1700, 2600, 3900, 5600))); T_.sweep(x * edges(t, d, .015, .2), C_['rupture'], .34, 0, .8, .25)
+for k in (0, .07, .16): T_.put(noise(.11, 1800, 9000, 45, .0008), C_['rupture'] + k, .30, .25 + k * 3, .2, 'sfx')
+# the garage: a tool jumps, a vacuum comes on, a mower coughs twice. No motor that keeps running after we have left
+T_.put(thunk(230), 60.52, .55, -.25, .2, 'sfx'); T_.put(noise(.05, 2000, 8000, 90, .0005), 60.52, .30, -.25, .2, 'sfx'); T_.put(noise(.05, 2400, 9000, 120, .0005), 60.68, .18, -.2, .2, 'sfx')
+t, at = span(60.87, 62.78); d = len(t) / SR; spin_up = 1 - np.exp(-t * 7); whine = tone_(95 + 380 * spin_up) + .45 * tone_((95 + 380 * spin_up) * 2.02) + .2 * tone_((95 + 380 * spin_up) * 3.01)
+T_.put((np.tanh(1.6 * whine) * .45 + filt(np.random.RandomState(925).randn(len(t)), 350, 4200) * .55 * spin_up) * np.interp(at, [60.87, 60.95, 61.62, 61.75, 62.4, 62.78], [0, 1, 1, .45, .35, 0]), 60.87, .20, .1, .2, 'sfx')
+for k in (61.08, 61.19, 61.33, 61.41): T_.put(noise(.03, 1500, 6000, 130, .0005), k, .16, .15, .2, 'sfx')     # dust goes in
+for i, (at, low_, n) in enumerate(((61.96, 62, 4), (62.31, 55, 3))):
+    d = .17; t = secs(d); T_.put(filt(np.random.RandomState(930 + i).randn(len(t)), 700, 3500) * (t / d) ** 1.5 * edges(t, d, .01, .008), at - d, .22, -.15, .2, 'sfx')      # the cord
+    for j in range(n): q = at + j * (.052 + .009 * j) + .004 * i; T_.put(np.tanh(3 * (sub(low_ * 2.2, low_, .09, 30) + .6 * noise(.09, 150, 1800, 40, .0008))), q, .40 * (1 - .17 * j), -.15, .2, 'sfx')
+# back to her: everything falls in to one point
+t = secs(C_['wave'] - C_['returnDog']); d = len(t) / SR; T_.put(tone_(520 * np.exp(-t * 4.2) + 60) * (1 - t / d) * edges(t, d, .03, .02), C_['returnDog'], .20, 0, .4); T_.put(bell(108, .5, 9), 63.22, .09, 0, .7, 'sfx')
+# the last wave: pressure, bending upwards at the very end, cut off with the picture
+d = C_['cut'] - C_['wave']; q = secs(d + .5); r = np.random.RandomState(940); a = np.clip(q / d, 0, 1.15)
+x = filt(r.randn(len(q)), 110, 900) * a ** 1.4 + filt(r.randn(len(q)), 900, 6500) * a ** 3.2 * .8 + .55 * tone_(48 + 150 * a ** 3) * a ** 1.6 + .25 * tone_(97 + 420 * a ** 4) * a ** 3
+speed = 1 + 1.3 * np.clip((q - (d - .18)) / .18, 0, 1) ** 2; x = np.interp(np.cumsum(speed) - 1, np.arange(len(x)), x)[:int(d * SR)]; t = secs(d)[:len(x)]; drive = 1 + 3.5 * soft_(d - .18, d, t)
+T_.put(np.tanh(x * drive) * np.minimum(1, t / .05), C_['wave'], .62, 0, .1)
+
+w = T_.bus['wet'].copy(); K = int(END * SR); wet = np.stack([fftconvolve(w[:, c], ir[:, c])[:K] for c in (0, 1)], 1); tail = (T_.bus['dry'] + T_.bus['sfx'])[:K] + .42 * wet; tk = np.arange(K) / SR
+tail = np.stack([filt(tail[:, c], 26) for c in (0, 1)], 1)
+tail *= np.interp(tk, [0, CUES['cut'] - .003, CUES['cut'], END], [1, 1, 0, 0])[:, None]      # black: echo and all
+# in the dark, after three silent seconds: a little wind, then she breathes. These come after the gate, dry
+r = np.random.RandomState(950); t = secs(END - CUES['wind']); d = len(t) / SR; gust = np.clip(.7 + .3 * np.sin(t * 1.9) + .2 * np.sin(t * 3.7 + 1), 0, 1.2)
+air = np.stack([filt(r.randn(len(t)), 180, 850) + .35 * filt(r.randn(len(t)), 1400, 3800) * (gust - .4) for _ in (0, 1)], 1) * (gust * np.minimum(1, t / .5))[:, None] * .022
+i = int(CUES['wind'] * SR); tail[i:i + len(air)] += air
+def breathe(at, d, g, lo, hi, seed):                                    # through the nose
+    t = secs(d); r = np.random.RandomState(seed); x = (filt(r.randn(len(t)), lo, hi) + .8 * filt(r.randn(len(t)), 950, 1350)) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.6; i = int(at * SR); n = min(len(x), K - i); tail[i:i + n] += (x[:n] * g)[:, None]
+breathe(CUES['breath'], 1.3, .11, 450, 3200, 951); breathe(CUES['breath'] + 1.42, 1.0, .045, 300, 1500, 952); breathe(CUES['breath'] + 2.6, 1.3, .10, 450, 3200, 953)
+tail *= np.interp(tk, [0, END - .25, END], [1, 1, 0])[:, None]
+head = mix[:int(round(SPLICE * SR))].copy(); head[-int(.012 * SR):] *= np.linspace(1, 0, int(.012 * SR))[:, None]
+mix = np.concatenate([head, lim(tail * g)[len(head):]]); L = len(mix)
 if __name__ == '__main__':
-    wav = os.path.join(sys.argv[1] if len(sys.argv) > 1 else '/tmp', 'opening.wav'); wavfile.write(wav, SR, np.round(mix * 32767).astype(np.int16)); os.makedirs(os.path.dirname(OUT_), exist_ok=True)
+    wav = os.path.join(sys.argv[1] if len(sys.argv) > 1 else '/tmp', 'opening.wav'); wavfile.write(wav, SR, np.round(mix * 32767).astype(np.int16)); os.makedirs(os.path.dirname(OUT_), exist_ok=True); assert L == int(round(END * SR))
     subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', wav, '-c:a', 'libopus', '-b:a', '160k', '-fflags', '+bitexact', OUT_], check=True); print(f'{L / SR:.1f} s, {loudness(mix):.1f} LUFS, peak {np.abs(mix).max():.2f}, over the knee {100 * (np.abs(mix) > knee).mean():.2f} %, {os.path.getsize(OUT_) / 1e6:.2f} MB')
-    for a, b, s in ((0, 8, 'day'), (8, 12, 'shadows'), (12, 16.7, 'star'), (16.7, 18.3, 'flight'), (18.36, 18.49, 'breath'), (18.5, 20, 'BLOW'), (20, 21.6, 'after'), (21.6, 23.6, 'peek'), (23.6, 26.6, 'creep'), (26.7, 27.3, 'pop'), (29.5, 38, 'noses'), (38, 41.3, 'pull'), (41.3, 43.3, 'Nara goes'), (43.3, 44.3, 'Koba goes'), (44.55, 45.15, 'hush'), (45.8, 47, 'BLAM'), (47, 48.2, 'flying'), (48.2, 50.2, 'Prana alone'), (50.2, 52.6, 'the end')): q = mix[int(a * SR):int(b * SR)]; print(f'{s:12s} {a:5.1f}  rms {20 * np.log10(np.sqrt((q ** 2).mean()) + 1e-9):6.1f} dB  peak {np.abs(q).max():.2f}')
+    for a, b, s in ((0, 8, 'day'), (8, 12, 'shadows'), (12, 16.7, 'star'), (16.7, 18.3, 'flight'), (18.36, 18.49, 'breath'), (18.5, 20, 'BLOW'), (20, 21.6, 'after'), (21.6, 23.6, 'peek'), (23.6, 26.6, 'creep'), (26.7, 27.3, 'pop'), (29.5, 38, 'noses'), (38, 41.3, 'pull'), (41.3, 43.3, 'Nara goes'), (43.3, 44.3, 'Koba goes'), (44.55, 45.15, 'hush'), (45.8, 46.2, 'BLAM'), (46.2, 46.65, 'dead stop'), (46.65, 49.7, 'pull back'), (49.7, 54.7, 'growing'), (54.7, 57.05, 'tears'), (57.05, 59.2, 'held'), (59.2, 60.1, 'gold'), (60.1, 61.65, 'tools'), (61.65, 62.7, 'mower'), (62.7, 63.3, 'falls in'), (63.3, 65.02, 'the wave'), (65.02, 65.2, 'rush'), (65.2, 68.2, 'black'), (68.2, 68.55, 'wind'), (68.55, 72.2, 'breathing')): q = mix[int(a * SR):int(b * SR)]; print(f'{s:12s} {a:5.1f}  rms {20 * np.log10(np.sqrt((q ** 2).mean()) + 1e-9):6.1f} dB  peak {np.abs(q).max():.2f}')
