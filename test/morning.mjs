@@ -16,3 +16,6 @@ assert(room.walls.length === count + 1 + SOLIDS.length, 'the flower stem, boulde
 walk(X(-3.0), Z(5.2)); walk(X(1.4), Z(5.0), 20); walk(X(-2.6), Z(5.6), 20);
 /* the ordinary day puts everything back */ w.day.dawn(); tick(null); assert.equal(w.day.phase, 'wake'); assert.equal(room.walls.length, count); assert.deepEqual(room.solids.filter((b) => !b.door).map((b) => [b.x0, b.x1, b.y0, b.y1]), was.filter((_, i) => !room.solids[i].door)); assert.equal(room.split, null); assert(w.dogs.slice(1).every((d) => d.y > -30)); assert(seen.undo > 0, 'the scene is not put away');
 console.log('the morning after: she wakes where the ending leaves her, alone, walks the changed yard, and an ordinary day can be had again');
+
+/* what runs on every picture of the morning must run at all: the walk above has a stand-in for the scene, so call the real one */
+{ const { Opening } = await import('../src/scene/opening.js'); let drifted = 0; Opening.prototype.glint.call({ dawned: {}, game: { world: { yard: { rifts: { update() {} }, cinema: { drift() { drifted++; } } } } } }, 0.5); if (drifted !== 1) throw new Error('the morning does not move'); }
