@@ -13,7 +13,9 @@ const WALL = { brick: ['brick', hex('#62403a')], grey: ['lap', hex('#a8a297')], 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 
 export class Kit {
-  constructor() { this.P = []; this.N = []; this.C = []; this.U = []; this.I = []; this.at(0, 0, 0); }
+  constructor() { this.P = []; this.N = []; this.C = []; this.U = []; this.I = []; this.tags = {}; this.at(0, 0, 0); }
+  /* remembers which corners build() makes, under a name: the opening moves them (src/yard/cinema.js) */
+  tag(name, build) { const from = this.P.length / 3; build(); (this.tags[name] ??= []).push([from, this.P.length / 3]); return this; }
   /* everything after this is built around another place, s = -1: turned to face the other way */
   at(x, y, z, s = 1) { this.o = [x, y, z]; this.s = s; return this; }
   put(p) { return [this.o[0] + this.s * p[0], this.o[1] + p[1], this.o[2] + this.s * p[2]]; } way(n) { return [this.s * n[0], n[1], this.s * n[2]]; }
@@ -53,9 +55,9 @@ const lantern = (k, x, y, z) => { k.box(x - 0.055, x + 0.055, y, y + 0.22, z + 0
 export function house(k,play=false) {
   const L = -10.7, R = 4.65, TL = -6.6, TR = -1.72, BACK = -10.6, E = 5.62, UP = -1.1, ST = -0.85, REC = -2.2, PF = 0.56, PX = [-10.7, -1.75], PZ = 1.0, W = 2.44, H = 2.13;
   /* garage in brick, both doors closed */
-  const holes = [0, 2.892].map((c) => [c - W / 2 - 0.1, c + W / 2 + 0.1, -0.05, H + 0.1]); k.wall(TR, R, -0.1, 3.02, 0, 'brick', COL.brick, holes); k.flat([[R, -0.1, 0], [R, -0.1, UP], [R, 3.02, UP], [R, 3.02, 0]], 'brick', COL.brick); k.flat([[TR, -0.1, UP], [TR, -0.1, 0], [TR, 3.02, 0], [TR, 3.02, UP]], 'brick', COL.brick);
+  const holes = [0, 2.892].map((c) => [c - W / 2 - 0.1, c + W / 2 + 0.1, -0.05, H + 0.1]); const front = k.P.length / 3; k.wall(TR, R, -0.1, 3.02, 0, 'brick', COL.brick, holes); k.flat([[R, -0.1, 0], [R, -0.1, UP], [R, 3.02, UP], [R, 3.02, 0]], 'brick', COL.brick); k.flat([[TR, -0.1, UP], [TR, -0.1, 0], [TR, 3.02, 0], [TR, 3.02, UP]], 'brick', COL.brick);
   for (const c of [0, 2.892]) { garageDoor(k, c, 0, 0, W, H, COL.garage, 4, play); const n = 34; for (let i = 0; i < n; i++) { const x = c - W / 2 - 0.1 + ((W + 0.2) * (i + 0.5)) / n; k.box(x - 0.033, x + 0.033, H + 0.11, H + 0.32, 0, 0.022, 'paint', COL.brick.map((q) => q * (0.72 + 0.36 * ((i * 37) % 11) / 11)), 'b'); } }
-  lantern(k, -1.47, 1.75, 0); lantern(k, 4.39, 1.75, 0); k.slope([TR - 0.05, 3.12, 0.42], [R + 0.25, 3.12, 0.42], [R + 0.25, 3.72, UP], [TR - 0.05, 3.72, UP], 'shingle', COL.slate); gutter(k, TR - 0.05, R + 0.25, 3.13, 0.40); k.box(TR, R, 2.88, 2.98, 0, 0.40, 'paint', COL.white);
+  lantern(k, -1.47, 1.75, 0); lantern(k, 4.39, 1.75, 0); (k.tags.facade ??= []).push([front, k.P.length / 3]); k.slope([TR - 0.05, 3.12, 0.42], [R + 0.25, 3.12, 0.42], [R + 0.25, 3.72, UP], [TR - 0.05, 3.72, UP], 'shingle', COL.slate); gutter(k, TR - 0.05, R + 0.25, 3.13, 0.40); k.box(TR, R, 2.88, 2.98, 0, 0.40, 'paint', COL.white);
   /* upper floor over the garage, in shakes, with the broad gable whose left half hides behind the stone one */
   const GX = [-5.6, 1.62], GP = [-1.99, 7.55]; k.wall(TR, R, 3.4, E, UP, 'shake', COL.shake); k.flat([[GX[0], E, UP], [GX[1], E, UP], [GP[0], GP[1], UP]], 'shake', COL.shake); k.gable(GX[0], GX[1], E, GP[0], GP[1], UP + 0.19, -5.4, COL.slate, 0.3); k.box(GP[0] - 0.07, GP[0] + 0.07, GP[1] - 0.95, GP[1] - 0.25, UP, UP + 0.24, 'paint', COL.white);
   window_(k, 0.0, 3.98, UP, 0.92, 1.42, { arch: true }); window_(k, 3.12, 3.98, UP, 0.92, 1.42); gutter(k, 1.7, R + 0.2, E + 0.02, UP + 0.36); k.box(1.7, R + 0.2, E - 0.16, E - 0.08, UP, UP + 0.36, 'paint', COL.white);
@@ -70,12 +72,14 @@ export function house(k,play=false) {
   { const t = 0.16, over = 0.3; for (const [x0, x1, zf] of [[L - over, TL + 0.4, REC + 0.4], [TL + 0.4, 0.4, UP - 0.6], [0.4, R + over, UP + 0.4]]) { const m = (RY - E) / (RZ - (zf > REC + 0.4 ? UP : REC)), ye = E + (zf - (zf > REC + 0.4 ? UP : REC)) * m; k.slope([x0, ye + t, zf], [x1, ye + t, zf], [x1, RY + t, RZ], [x0, RY + t, RZ], 'shingle', COL.slate); } k.slope([R + over, E - 0.2 + t, BACK - 0.35], [L - over, E - 0.2 + t, BACK - 0.35], [L - over, RY + t, RZ], [R + over, RY + t, RZ], 'shingle', COL.slate); }
   /* windows in the left wall, as seen from the neighbour's drive */ for (const [z, y, h] of [[-4.6, 4.0, 1.3], [-4.0, 1.2, 1.35], [-7.6, 1.2, 1.35]]) { k.flat([[L - 0.012, y, z - 0.42], [L - 0.012, y, z + 0.42], [L - 0.012, y + h, z + 0.42], [L - 0.012, y + h, z - 0.42]], 'glass', COL.glass); for (const [a, b, c, d] of [[-0.5, -0.42, -0.08, h + 0.08], [0.42, 0.5, -0.08, h + 0.08], [-0.42, 0.42, -0.08, 0], [-0.42, 0.42, h, h + 0.08], [-0.42, 0.42, h / 2 - 0.02, h / 2 + 0.02]]) k.box(L - 0.05, L, y + c, y + d, z + a, z + b, 'paint', COL.white, 'r'); }
   /* porch: brick foot, slab, three posts, rail, roof */
+  const porch = k.P.length / 3;
   k.wall(PX[0], PX[1], -0.6, PF - 0.09, PZ - 0.08, 'brick', COL.brick); k.flat([[PX[0], -0.6, REC], [PX[0], -0.6, PZ - 0.08], [PX[0], PF - 0.09, PZ - 0.08], [PX[0], PF - 0.09, REC]], 'brick', COL.brick); k.flat([[PX[1], -0.6, PZ - 0.08], [PX[1], -0.6, ST], [PX[1], PF - 0.09, ST], [PX[1], PF - 0.09, PZ - 0.08]], 'brick', COL.brick); k.box(PX[0] - 0.04, PX[1] + 0.04, PF - 0.09, PF, REC, PZ, 'slab', COL.concrete, 'b');
   const posts = [-10.45, -6.85, -1.98]; for (const x of posts) { k.box(x - 0.115, x + 0.115, PF, 3.18, PZ - 0.36, PZ - 0.13, 'paint', COL.white); k.box(x - 0.15, x + 0.15, 3.05, 3.18, PZ - 0.395, PZ - 0.095, 'paint', COL.white); k.box(x - 0.15, x + 0.15, PF, PF + 0.14, PZ - 0.395, PZ - 0.095, 'paint', COL.white); }
   const rail = (a, b) => { k.box(a, b, PF + 0.82, PF + 0.88, PZ - 0.29, PZ - 0.20, 'paint', COL.white); k.box(a, b, PF + 0.10, PF + 0.15, PZ - 0.27, PZ - 0.22, 'paint', COL.white); const n = round((b - a) / 0.125); for (let i = 1; i < n; i++) { const x = a + ((b - a) * i) / n; k.box(x - 0.018, x + 0.018, PF + 0.15, PF + 0.82, PZ - 0.263, PZ - 0.227, 'paint', COL.white, 'tu'); } }; rail(-6.73, -2.10); rail(-7.72, -6.97); rail(-10.33, -9.48); { const x = PX[0] + 0.24, n = 17, a = REC + 0.05, b = PZ - 0.36; k.box(x - 0.045, x + 0.045, PF + 0.82, PF + 0.88, a, b, 'paint', COL.white); k.box(x - 0.025, x + 0.025, PF + 0.10, PF + 0.15, a, b, 'paint', COL.white); for (let i = 1; i < n; i++) { const z = a + ((b - a) * i) / n; k.box(x - 0.018, x + 0.018, PF + 0.15, PF + 0.82, z - 0.018, z + 0.018, 'paint', COL.white, 'tu'); } }
   k.box(PX[0], PX[1], 3.18, 3.40, PZ - 0.38, PZ - 0.11, 'paint', COL.white); k.box(PX[0], PX[1], 3.18, 3.24, REC, PZ - 0.38, 'paint', COL.white); k.box(PX[1] - 0.05, PX[1], 3.18, 3.75, ST, PZ - 0.11, 'paint', COL.white); const eave = [PZ + 0.32, 3.36]; k.slope([PX[0] - 0.3, eave[1] + 0.12, eave[0]], [TL, eave[1] + 0.12, eave[0]], [TL, 4.18, REC], [PX[0] - 0.3, 4.18, REC], 'shingle', COL.slate); k.slope([TL, eave[1] + 0.12, eave[0]], [PX[1] + 0.12, eave[1] + 0.12, eave[0]], [PX[1] + 0.12, 3.92, ST], [TL, 3.92, ST], 'shingle', COL.slate); gutter(k, PX[0] - 0.3, PX[1] + 0.12, eave[1] + 0.12, eave[0] - 0.03);
   for (const x of [-9.05, -4.16]) { k.bar([[x, 3.2, 0], [x, 2.86, 0]], 0.008, 'metal', COL.iron); k.lathe(x, 0, 2.54, [[0, 0], [0.07, 0.01], [0.10, 0.22], [0.03, 0.32], [0, 0.32]], 'metal', COL.iron, 8); }
   /* steps */ for (let i = 0; i < 3; i++) k.box(-9.4, -7.8, -0.6, PF - 0.19 * (i + 1), PZ, PZ + 0.36 * (i + 1), 'slab', COL.concrete, 'bu');
+  (k.tags.porch ??= []).push([porch, k.P.length / 3]);
   /* downpipes */ for (const [x, y0, y1, z] of [[TR + 0.06, 3.75, 5.3, UP], [R - 0.08, 3.75, 5.4, UP], [R - 0.06, 0, 2.85, 0], [L + 0.1, 4.25, 5.4, REC]]) k.box(x - 0.04, x + 0.04, y0, y1, z, z + 0.07, 'paint', COL.white, 'b');
 }
 /* ---- a neighbour: wide body, a gabled garage in front. x from 0 to w, front at z = 0 ---- */
@@ -115,17 +119,20 @@ function things(k, land) {
   on(HYDRANT.x, HYDRANT.z); k.lathe(0, 0, 0, [[0.15, -0.1], [0.15, 0.05], [0.10, 0.06], [0.10, 0.48], [0.13, 0.50], [0.12, 0.60], [0.04, 0.68], [0, 0.70]], 'paint', COL.red, 14); k.bar([[-0.17, 0.40, 0], [0.17, 0.40, 0]], 0.05, 'paint', COL.red, 8);
 }
 /* ---- the whole place ---- */
-export function yard(land, play = false) {
+/* cine: the copy that the opening bends: without the drive, which it lays itself so that it can split */
+export function yard(land, play = false, cine = false) {
   const k = new Kit(); k.at(X(0), line(0) + LIFT, Z(0)); house(k,play); if(play) interior(k);
   HOUSES.forEach((h, i) => { const y = flatAt(land, Z(h.z)) + 0.08; if (h.side > 0) k.at(X(h.x0), y, Z(h.z)); else k.at(X(h.x1), y, Z(h.z), -1); neighbour(k, h.side > 0 ? h : { ...h, garage: h.garage === 'left' ? 'right' : 'left' }, i * 17 + 3); drape(k, land, ...h.drive, ...(h.side > 0 ? [h.z - 0.2, CURB[0]] : [CURB[3], h.z + 0.2]), 'drive', COL.concrete.map((q) => q * (0.9 + 0.012 * ((i * 7) % 13))), 0.002); });
-  drape(k, land, DRIVE[0], DRIVE[1], -0.2, CURB[0], 'drive', COL.concrete, 0.002); drape(k, land, PATH[0], PATH[1], PATH[2], PATH[3], 'slab', COL.concrete); for (const [a, b] of WALKS) drape(k, land, -FAR, FAR, a, b, 'slab', COL.concrete, 0.004); drape(k, land, -FAR, FAR, CURB[0], CURB[1], 'slab', COL.concrete, 0.001); drape(k, land, -FAR, FAR, CURB[1], CURB[2], 'tar', COL.tar, 0, false); drape(k, land, -FAR, FAR, CURB[2], CURB[3], 'slab', COL.concrete, 0.001);
+  if (!cine) drape(k, land, DRIVE[0], DRIVE[1], -0.2, CURB[0], 'drive', COL.concrete, 0.002); drape(k, land, PATH[0], PATH[1], PATH[2], PATH[3], 'slab', COL.concrete); for (const [a, b] of WALKS) drape(k, land, -FAR, FAR, a, b, 'slab', COL.concrete, 0.004); drape(k, land, -FAR, FAR, CURB[0], CURB[1], 'slab', COL.concrete, 0.001); drape(k, land, -FAR, FAR, CURB[1], CURB[2], 'tar', COL.tar, 0, false); drape(k, land, -FAR, FAR, CURB[2], CURB[3], 'slab', COL.concrete, 0.001);
   hedge(k, land, play);
   if(play) for(const side of RETURNS) hedge(k,land,false,side,6800);
   if (play) for (const {x,z,r,h} of STONES) {
     k.lathe(x,z,land.height(x,z)+h,[[r*.89,-.49],[r,-.09],[r*.94,-.025],[r*.82,0],[0,0]],'stone',COL.stone,11);
   }
-  cedar(k, land); things(k, land); return k.arrays();
+  cedar(k, land); things(k, land); return { ...k.arrays(), tags: k.tags };
 }
+/* how high paving lies at a place in the world, as drape lays it */
+export const paving = (land, x, z) => flatAt(land, z) + lift(x);
 /* the crater: bare earth with clods thrown out around it */
 export function crater(land) {
   const k = new Kit(), R = rng(21), n = 96, m = 34, far = PIT, ids = [], H = (a, r) => pit(a, r, land.height0(CRATER.x + r * cos(a), CRATER.z + r * sin(a)));

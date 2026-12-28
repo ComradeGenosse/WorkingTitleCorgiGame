@@ -5,9 +5,43 @@ const black=[.014,.017,.021], rubber=[.007,.008,.01], steel=[.29,.32,.35], lime=
 const {sin,cos,PI}=Math;
 const arc=(n,fn)=>Array.from({length:n+1},(_,i)=>fn(i/n*PI*2));
 
-export function interior(k){
-  const box=(x,y,z,w,h,d,c=black,kind='paint')=>k.box(x-w/2,x+w/2,y,y+h,z-d/2,z+d/2,kind,c);
-  const bar=(p,r,c=steel)=>k.bar(p,r,'paint',c,10);
+const tools=(k)=>({
+  box:(x,y,z,w,h,d,c=black,kind='paint')=>k.box(x-w/2,x+w/2,y,y+h,z-d/2,z+d/2,kind,c),
+  bar:(p,r,c=steel)=>k.bar(p,r,'paint',c,10),
+});
+
+/* three things the opening gets hold of (src/scene/opening.js), each on its own so that it can move */
+export function mower(k){ // folded upright on the left, with the underside facing the aisle
+  const {box,bar}=tools(k);
+  box(-1.43,.095,-.86,.27,.82,.57);
+  box(-1.27,.2,-.86,.08,.59,.48,lime);
+  for(const z of [-1.15,-.57]){
+    bar([[-1.34,.26,z],[-1.58,1.53,z]],.025);
+    for(const y of [.145,.84]){
+      box(-1.38,y-.09,z,.19,.18,.07,rubber);
+      const circle=r=>arc(16,a=>[-1.38+r*cos(a),y+r*sin(a),z+.04]);
+      bar(circle(.102),.04,rubber); bar(circle(.067),.014,lime);
+    }
+  }
+  bar([[-1.58,1.53,-1.15],[-1.58,1.53,-.57]],.036,black);
+  bar(arc(24,a=>[-1.218,.5+.218*cos(a),-.86+.218*sin(a)]),.025,black);
+  bar([[-1.21,.36,-.72],[-1.21,.64,-1]],.034,steel);
+}
+export function cordless(k,z){
+  const {box}=tools(k);
+  box(4.36,1.35,z,.11,.23,.083); box(4.36,1.32,z,.14,.071,.17);
+  box(4.36,1.52,z,.14,.13,.23,lime); box(4.36,1.54,z+.14,.08,.08,.08);
+}
+export function vacuum(k){ // with its hose
+  const {bar}=tools(k);
+  k.lathe(4.08,-2.15,0,[[.19,.05],[.21,.12],[.21,.45],[.18,.5],[0,.5]],'paint',orange);
+  k.lathe(4.08,-2.15,0,[[.23,.44],[.22,.54],[.11,.62],[0,.62]],'paint',black);
+  bar([[4.08,.47,-1.95],[3.99,.56,-1.81],[3.96,.14,-1.76],[4.26,.08,-1.64],[4.25,.86,-1.7]],.035,black);
+}
+
+/* loose: with the mower, the first cordless tool and the vacuum where they stand. false: without them, for the shots in which they move */
+export function interior(k,loose=true){
+  const {box,bar}=tools(k);
   const wall=[.66,.62,.55];
   box(1.405,-.07,-3.215,6.23,.073,6.43,COL.concrete,'slab');
   box(1.405,0,-6.48,6.23,3.31,.1,wall);
@@ -84,33 +118,15 @@ export function interior(k){
     }
   }
   box(2.35,0,-6.05,.9,.85,.74,COL.white); box(2.35,.86,-6.05,.93,.06,.76,COL.trim);
-  // Folded mower upright on the left, with the underside facing the aisle.
-  box(-1.43,.095,-.86,.27,.82,.57);
-  box(-1.27,.2,-.86,.08,.59,.48,lime);
-  for(const z of [-1.15,-.57]){
-    bar([[-1.34,.26,z],[-1.58,1.53,z]],.025);
-    for(const y of [.145,.84]){
-      box(-1.38,y-.09,z,.19,.18,.07,rubber);
-      const circle=r=>arc(16,a=>[-1.38+r*cos(a),y+r*sin(a),z+.04]);
-      bar(circle(.102),.04,rubber); bar(circle(.067),.014,lime);
-    }
-  }
-  bar([[-1.58,1.53,-1.15],[-1.58,1.53,-.57]],.036,black);
-  bar(arc(24,a=>[-1.218,.5+.218*cos(a),-.86+.218*sin(a)]),.025,black);
-  bar([[-1.21,.36,-.72],[-1.21,.64,-1]],.034,steel);
+  if(loose) mower(k);
   // Blower and cordless tools on the wall.
   box(4.38,.86,-1.09,.22,.26,.32,orange);
   bar([[4.36,.93,-1.12],[4.36,.61,-1.51],[4.36,.36,-1.93]],.069,black);
   bar([[4.36,1,-1.21],[4.36,1.24,-1.16],[4.36,1.24,-.92],[4.36,1,-.92]],.025,black);
-  for(const z of [-1.54,-1.91,-2.28]){
-    box(4.36,1.35,z,.11,.23,.083); box(4.36,1.32,z,.14,.071,.17);
-    box(4.36,1.52,z,.14,.13,.23,lime); box(4.36,1.54,z+.14,.08,.08,.08);
-  }
+  for(const z of [-1.54,-1.91,-2.28]) if(loose || z!==-1.54) cordless(k,z);
   for(let i=0;i<6;i++) bar(arc(32,a=>[4.39-.026*i,.89+(.31+i*.008)*cos(a),-2.73+.33*sin(a)]),.018,[.04,.28,.16]);
   bar([[4.26,.91,-2.41],[4.26,.37,-2.4],[4.23,.22,-2.28]],.023,lime);
-  k.lathe(4.08,-2.15,0,[[.19,.05],[.21,.12],[.21,.45],[.18,.5],[0,.5]],'paint',orange);
-  k.lathe(4.08,-2.15,0,[[.23,.44],[.22,.54],[.11,.62],[0,.62]],'paint',black);
-  bar([[4.08,.47,-1.95],[3.99,.56,-1.81],[3.96,.14,-1.76],[4.26,.08,-1.64],[4.25,.86,-1.7]],.035,black);
+  if(loose) vacuum(k);
 }
 
 export function doors(yard){
@@ -129,6 +145,7 @@ export function doors(yard){
     const g=k.arrays();
     panels.push({prop:yard.makeProp(g),p:g.position.slice(),n:g.normal.slice()});
   }
+  yard.doorProps=panels.map(q=>q.prop); // the opening puts them away for its two pictures from inside
   let last=-1;
   return t=>{
     if(t===last) return;
