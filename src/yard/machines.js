@@ -373,6 +373,6 @@ export const MACHINE_CAMS = {
   /* over the fast car's wing (the camera stays right of its side), down the aisle: the drum, the hose rearing up toward the eye, the things on the floor */
   vacuum: keys([[MACHINES.drill.end, [3.98, 1.28, -0.54], [4.07, 0.30, -1.74], 44], [V.awake, [3.96, 1.23, -0.60], [4.06, 0.31, -1.68], 44], [V.end, [3.93, 1.32, -0.42], [4.05, 0.34, -1.62], 46]], 5),
   /* low by the open door, clear of the door's upright track: the engine's side and the underside together. In to the engine, back a little when it takes */
-  mower: keys([[M.from, [-0.50, 0.96, 0.34], [-1.34, 0.36, -0.66], 50], [M.contact, [-0.66, 0.90, 0.18], [-1.44, 0.45, -0.76], 45], [M.pull1, [-0.70, 0.86, 0.14], [-1.46, 0.48, -0.78], 42], [M.pull2, [-0.70, 0.86, 0.14], [-1.46, 0.49, -0.78], 42], [M.end, [-0.56, 0.88, 0.30], [-1.42, 0.53, -0.80], 49]], 5,
+  mower: keys([[M.from, [-0.52, 0.96, 0.30], [-1.34, 0.36, -0.82], 49], [M.contact, [-0.66, 0.90, 0.18], [-1.44, 0.45, -0.76], 45], [M.pull1, [-0.70, 0.86, 0.14], [-1.46, 0.48, -0.78], 42], [M.pull2, [-0.70, 0.86, 0.14], [-1.46, 0.49, -0.78], 42], [M.end, [-0.56, 0.88, 0.30], [-1.42, 0.53, -0.80], 49]], 5,
     (t) => { const s = t - M.pull2; if (s <= 0) return [0, 0, 0]; const q = 0.014 * exp(-s * 5) + 0.0022; return [q * sin(s * 73), q * sin(s * 91 + 1), 0]; }),
 };
