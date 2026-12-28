@@ -1,3 +1,4 @@
+import { GAP } from '../yard/plan.js';
 // The game itself, so far: Prana in her yard on an ordinary day. The controls are those of the block room (play.js), the place is the yard (yardroom.js), and Koba and Nara mind their own business.
 // Plan and storyboard: design/playable-opening.md.
 import { Play } from './play.js'; import { Brains } from '../dog/brain.js'; import { Day } from '../scene/day.js';
@@ -33,7 +34,16 @@ export class Walk extends Play {
   again_() { const g = this.game; if (g.brains) { g.brains = this; if (g.eye) g.eye.brains = this; if (g.movie) g.movie.brains = this; } this.tick(1 / 60, { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} }); if (g.world) g.world.cut = true; }
   tick(dt, I = this.pad.read()) {
     if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { this.again(); return this.far; }
-    const far = super.tick(dt, I); return (this.far = this.day ? this.day.camera(this.game.cam, far) : far);
+    const far = super.tick(dt, I);
+    const [x,y,z]=this.body.p;
+    if(this.body.low && Math.abs(x-GAP.x)<GAP.half && z>GAP.back-.24 && z<GAP.front+.24){
+      const cam=this.game.cam, a=this.view.a;
+      const side=Math.sign(cos(a))||-1;
+      const eyeZ=max(GAP.back-.79,z-side*1.14);
+      cam.position.set(GAP.x, min(GAP.roof-.09,this.room.land(GAP.x,eyeZ)+.255),eyeZ);
+      cam.lookAt(x,y+.15,z+.24*side);
+      return this.far=Math.abs(eyeZ-z);
+    } return (this.far = this.day ? this.day.camera(this.game.cam, far) : far);
   }
   gaze(cam) { if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
   watch(dt) { this.friends.step(dt, this.game.cam.position); this.bump(dt); if (this.day?.phase !== 'night' && this.day?.phase !== 'touch') this.world.yard.puffs.step(dt); }
@@ -42,7 +52,9 @@ export class Walk extends Play {
   bump(dt) {
     const b = this.body; for (const d of this.dogs.slice(1)) { if (b.p[1] > d.y + 0.40) continue; for (const u of [0.24, 0.05, -0.12, -0.28]) { const dx = b.p[0] - d.x - sin(d.yaw) * u, dz = b.p[2] - d.z - cos(d.yaw) * u, l = hypot(dx, dz) || 1e-3, over = 0.30 - l; if (over <= 0) continue; const nx = dx / l, nz = dz / l, into = b.v[0] * nx + b.v[2] * nz, k = min(over, 3.5 * dt); if (into < 0) { b.v[0] -= nx * into * 0.8; b.v[2] -= nz * into * 0.8; } b.moveXZ(nx * k, nz * k); } }
   }
-  show(grass) { this.friends.states[0] = this.states[0]; this.lead.tilt ||= [0, 0]; if (this.lead.fresh) { this.herd.dogs[0].fresh = true; this.lead.fresh = false; } this.friends.show(grass); const D = this.day; if (this.scene && !this.scene.on && (D?.phase === 'shadows' || D?.phase === 'night' || D?.phase === 'touch')) this.scene.write(); }
+  show(grass) { this.friends.states[0] = this.states[0]; this.lead.tilt ||= [0, 0]; if (this.lead.fresh) { this.herd.dogs[0].fresh = true; this.lead.fresh = false; } for(const d of this.dogs.slice(1)) d.y+=d.lift||0;
+    this.friends.show(grass);
+    for(const d of this.dogs.slice(1)) d.y-=d.lift||0; const D = this.day; if (this.scene && !this.scene.on && (D?.phase === 'shadows' || D?.phase === 'night' || D?.phase === 'touch')) this.scene.write(); }
   shows() { return true; }
 }
 

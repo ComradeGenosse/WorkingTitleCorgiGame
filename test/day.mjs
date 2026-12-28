@@ -1,16 +1,52 @@
 // The whole opening as one plays it, without a screen: she wakes up, does everything there is to do, the star comes, she walks to the hole and touches it, and the day begins again.
-import assert from 'node:assert/strict'; import { PerspectiveCamera } from 'three/webgpu'; import { FILM } from '../src/dog/herd.js'; import { YardLand, THINGS } from '../src/yard/plan.js'; import { YardRoom } from '../src/play/yardroom.js'; import { Walk } from '../src/play/walk.js'; import { T } from '../src/scene/opening.js';
+import assert from 'node:assert/strict'; import { PerspectiveCamera } from 'three/webgpu'; import { FILM } from '../src/dog/herd.js'; import { GAP, STONES, YardLand, THINGS } from '../src/yard/plan.js'; import { YardRoom } from '../src/play/yardroom.js'; import { Walk } from '../src/play/walk.js'; import { T } from '../src/scene/opening.js';
 const { hypot, sin, cos, atan2 } = Math; let seed = 3; Math.random = () => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
-for (const fps of [60, 30, 144]) {
+for (const reverse of [false,true]) for (const fps of [60, 30, 144]) {
   const land = new YardLand(), room = new YardRoom(land), pieces = [], herd = { dogs: Object.values(FILM).map(({ LEG }) => ({ legs: LEG })), pose() {}, after() {} }, cam = new PerspectiveCamera(46, 16 / 9, 0.06, 1200), menu = { open: false }, clocks = [], yard = { things: [...THINGS], puffs: { add() {}, step() {} }, open(k) { land.crater(k); }, star: { show() {} } };
   const w = new Walk({ cam, ui: { toast() {}, hint() {}, get open() { return menu.open; }, menu(on) { menu.open = on; } } }, { herd, land, yard }, room), scene = { on: false, hold() {}, undo() { land.crater(0); }, still(t) { clocks.push(t); }, music() {}, fade() {}, hush() {}, write() {}, piece(a, b, at, done) { pieces.push([a, b]); assert(b > a && at.every((q) => q.length === 3)); done(); } }; w.begin(scene); w.day.told = 2;
   let was = {}, time = 0; const tick = (want, held = {}) => { const hit = {}; for (const k in held) if (held[k] && !was[k]) hit[k] = true; was = held; let x = 0, z = 0; if (want) { const dx = want[0] - w.body.p[0], dz = want[1] - w.body.p[2], l = hypot(dx, dz) || 1, a = w.view.a; const k = Math.min(1, l * 1.5); x = ((-dx * cos(a) + dz * sin(a)) / l) * k; z = ((dx * sin(a) + dz * cos(a)) / l) * k; } w.tick(1 / fps, { x, z, look: [0, 0], swipe: [0, 0], held, hit }); w.show(null); time += 1 / fps; assert([...w.body.p, cam.position.x, cam.position.y, cam.position.z, cam.fov, cam.quaternion.w].every(Number.isFinite)); };
-  const until = (ok, most, f, what) => { const t0 = time; while (!ok()) { f(time - t0); assert(time - t0 < most, `${what} takes longer than ${most} s`); } return time - t0; };
+  const until = (ok, most, f, what) => { const t0 = time; while (!ok()) { f(time - t0); if(time-t0>=most) console.log(what,w.body.p,w.dogs.map(d=>[d.x,d.y,d.z]),w.day.games.hide,w.day.games.route,w.day.games.follow); assert(time - t0 < most, `${what} takes longer than ${most} s`); } return time - t0; };
   { const p = [...w.body.p]; for (let i = 0; i < 2 * fps; i++) tick([0, -3]); assert(hypot(w.body.p[0] - p[0], w.body.p[2] - p[2]) < 0.01, 'she walks in her sleep'); assert(w.lead.k.slide > 0.8); } const up = until(() => w.day.phase === 'play', 12, () => tick(null), 'waking up'); assert(w.lead.k.slide < 0.1, 'still lying'); assert(hypot(cam.position.x - w.lead.x, cam.position.z - w.lead.z) > 1.8);
-  const jobs = Object.fromEntries(w.day.things.map((q) => [q.id, q])), order = fps === 30 ? ['crouch', 'koba', 'dash', 'nara', 'jump'] : ['nara', 'jump', 'dash', 'koba', 'crouch'];
-  for (const id of order) { const q = jobs[id]; assert(!q.used, `${id} is done before she does it`); assert.equal(w.day.phase, 'play', 'the star does not wait'); until(() => q.used, 25, (t) => { const d = hypot(w.body.p[0] - q.c[0], w.body.p[2] - q.c[2]); const k = Math.floor(t * 4) % 2 === 0; tick(id === 'nara' || id === 'koba' ? (d > 0.55 ? q.c.filter((_, i) => i !== 1) : [q.c[0], q.c[2]]) : [q.c[0], q.c[2]], id === 'jump' ? { jump: d < 1.1 } : id === 'dash' ? { rush: d < 1.8 && k } : id === 'crouch' ? { crouch: d < 1 } : { boop: d < 0.8 && k }); }, id); for (let i = 0; i < fps; i++) tick([0, 0]); }
+  const jobs = Object.fromEntries(w.day.things.map((q) => [q.id, q]));
+  const order = reverse ? ['crouch','jump','koba','nip','dash','follow','nara'] : ['nara','follow','dash','koba','nip','jump','crouch'];
+  const place=(x,z,a)=>{w.body.place(x,room.land(x,z),z,a);w.settle(a);tick(null);};
+  for(const id of order){
+    const q=jobs[id];
+    assert.equal(w.day.phase,'play');
+    if(id==='crouch'){
+      place(GAP.x,GAP.front+.52,Math.PI);
+      until(()=>q.used,5,()=>tick([GAP.x,GAP.back-.45],{crouch:true}),id);
+    } else if(id==='jump'){
+      for(const s of STONES.slice(0,2)){
+        place(s.x,s.z+1,Math.PI);
+        until(()=>w.day.games.stones.has(STONES.indexOf(s)),6,t=>tick([s.x,s.z],{jump:t%.95<.3}),id);
+      }
+    } else if(id==='nip'){
+      until(()=>!q.hidden,15,()=>tick(null),'drop');
+      for(let i=1;i<=4;i++){
+        place(q.c[0],q.c[2]+.53,Math.PI);
+        until(()=>w.day.games.hits>=i,3,t=>tick(null,{nip:t%.4<.2}),id);
+        until(()=>!w.day.games.flight,3,()=>tick(null),'toy reset');
+      }
+    } else if(id==='dash'){
+      place(0,0,0);
+      until(()=>w.day.games.racing && w.dogs[1].z<.7 && w.dogs[1].z>-.95,25,()=>tick(null),'race starts');
+      const k=w.dogs[1], a=k.yaw;
+      place(k.x-.7*sin(a)+.65*cos(a),k.z-.7*cos(a)-.65*sin(a),a);
+      until(()=>q.used,4,t=>tick([k.x+sin(a),k.z+cos(a)],{rush:t%.6<.2}),id);
+    } else {
+      place(0,0,0);
+      until(()=>q.used,35,t=>{
+        const d=hypot(w.body.p[0]-q.c[0],w.body.p[2]-q.c[2]);
+        tick([q.c[0],q.c[2]],{boop:id!=='follow' && d<.84 && t%.4<.2});
+      },id);
+    }
+    assert(q.used,id);
+    tick(null);
+  }
+  assert.equal(w.day.things.filter(q=>q.used).length,7);
   const wait = until(() => pieces.length === 1, 30, () => tick([sin(time) * 2, cos(time) * 2]), 'the star'); assert.deepEqual(pieces[0].map((x) => +x.toFixed(2)), [T.star, +(T.creep - 0.03).toFixed(2)]); assert.equal(w.day.phase, 'night'); assert(+land.hole === 1, 'no crater');
   for (let i = 0; i < 4 * fps; i++) { tick(null, { boop: i % fps === 3 }); } assert.equal(w.day.phase, 'night', 'touched from afar'); const H = w.day.hole; until(() => hypot(w.body.p[0] - H[0], w.body.p[2] - H[2]) < 1.5, 15, () => tick([H[0], H[2]]), 'the way to the hole'); for (let i = 0; i < 8 * fps; i++) tick([H[0], H[2]]); const near = hypot(w.body.p[0] - H[0], w.body.p[2] - H[2]); assert(near > 0.9, `she walked into the hole: ${near.toFixed(2)} m`); const with_ = w.dogs.slice(1).map((d) => hypot(d.x - H[0], d.z - H[2])); assert(with_.every((r) => r < 1.75 && r > 0.95), `they do not gather: ${with_.map((r) => r.toFixed(2))}`); { const a = w.dogs.map((d) => atan2(d.x - H[0], d.z - H[2])); const s = (i) => Math.sin(a[i] - a[0]); assert(s(1) * s(2) < 0, 'both stand on the same side'); }
   assert(Math.max(...clocks) < T.lean && clocks.every((t) => t < T.star || t > 30), 'the clock of the night leaves its quiet stretch'); until(() => pieces.length === 2, 5, (t) => tick(null, { boop: t > 0.2 }), 'the last boop'); assert.deepEqual(pieces[1], [T.lean, T.end]); assert.equal(w.day.phase, 'wake'); assert(menu.open && +land.hole === 0 && w.day.things.every((q) => !q.used), 'the day does not begin again'); for (let i = 0; i < fps * 3; i++) tick(null); assert(w.day.t < 0.1, 'she wakes up behind the menu'); menu.open = false; for (let i = 0; i < fps * 3; i++) tick(null); assert(w.day.t > 2);
-  console.log(`${fps} pictures a second: awake after ${(up + 2).toFixed(1)} s, five things done, the star ${wait.toFixed(1)} s later, Koba and Nara stand ${with_.map((r) => r.toFixed(2)).join(' and ')} m from the hole, touched, and once more from the start`);
+  console.log(`${fps} pictures a second: awake after ${(up + 2).toFixed(1)} s, seven things done, the star ${wait.toFixed(1)} s later, Koba and Nara stand ${with_.map((r) => r.toFixed(2)).join(' and ')} m from the hole, touched, and once more from the start`);
 }

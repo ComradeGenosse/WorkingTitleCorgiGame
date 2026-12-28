@@ -1,6 +1,6 @@
 # The playable opening: an ordinary day
 
-The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 and the music that follows the player are built and in `main`; pass 3 is next: [pass-3-brief.md](pass-3-brief.md).** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
+The owner's design of 27 December 2026, and the plan for building it. **Pass 1 is built and he likes it ("it was great", 27 December 2026). Pass 2 and the music that follows the player are built and in `main`; pass 3 is on opening-draft for playtesting: [pass-3-brief.md](pass-3-brief.md).** What is watched today is described in [opening.md](opening.md). His design is plain text here; everything marked **Proposal** is not agreed.
 
 An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 minutes, longer for whoever wants to look around.
 
@@ -20,7 +20,7 @@ An ordinary day in the life of a corgi, not a tutorial. One plays Prana. 3 to 5 
 | 3 | **Racing Koba.** He tears round the lawn and looks over his shoulder: dash | player | his clarinet joins in | dash, his gallop | Koba lets himself be raced |
 | 4 | **Over the stones.** Nara hops along the landscaping stones: jump | player | | jump | stones in the bed |
 | 5 | **Under the bushes.** A gap in the hedge, Koba's tail sticks out: crouch | player | leaves | crouch | the gap |
-| 6 | **The squeaky squirrel.** Koba shakes it and drops it at her feet: nip. It squeaks, squashes, tumbles and at last falls over with great drama; it never breaks | player | squeak, thump | hit pause, puffs, camera bump | the toy, the nip |
+| 6 | **The squeaky spiked bone.** Koba shakes it and drops it at her feet: nip. It squeaks, squashes, tumbles and at last falls over with great drama; it never breaks | player | squeak, thump | hit pause, puffs, camera bump | the toy, the nip |
 | 7 | **Noses.** Boop Nara: she melts. Boop Koba: he bows | player | one small, friendly sound | | the boop and their answers |
 | 8 | **The garage.** Boop the door, it rolls up slowly. Mower, leaf blower, shop vacuum, hose, power tools. All of it perfectly ordinary | player | motor, chain | the film's garage: moving doors, mower, shelves, both cars | moving it into the game |
 | 9 | **Golden specks** rise out of the grass. Nara snaps at them as if they were butterflies | player | tunes go on | the motes of the cutscene | rising from the grass |
@@ -78,14 +78,18 @@ Built as `src/play/yardroom.js` (the place) and `src/play/walk.js` (Prana, her f
 - [x] `src/play/pad.js`: nip and boop; the boop on the star
 - [x] `scripts/sound/opening.py`: not needed: the game plays the one recording from the right second. New instead: `scripts/sound/air.py`, a loop for the day and one for the night
 
-How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `shadows`, `scene`, `night`, `touch`, `over`) and the list `things`. Until pass 3 there are five of them, three only as plain spots: boop Nara, boop Koba, jump up on the stone bowl, dash on the drive, crouch beside the steps. X nips, but there is nothing to nip yet. Prana's model cannot lie down (only Nara's can), so she sleeps flat on her belly with her hind legs behind her, made from the belly slide. `?at=free`, `star`, `night` or `last` in the address starts at a later part. `test/day.mjs` plays all of it.
+How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `shadows`, `scene`, `night`, `touch`, `over`) and the list `things`. In pass 2 there were five of them, three only as plain spots: boop Nara, boop Koba, jump up on the stone bowl, dash on the drive, crouch beside the steps. X could nip at nothing. Prana's model cannot lie down (only Nara's can), so she sleeps flat on her belly with her hind legs behind her, made from the belly slide. `?at=free`, `star`, `night` or `last` in the address starts at a later part. `test/day.mjs` plays all of it.
 
-**Pass 3: friends and play.** *Are they dogs?* In detail: [pass-3-brief.md](pass-3-brief.md)
-- [ ] `src/scene/friends.js` (new): Nara leads, waits, chases specks; Koba races, shakes the toy, hides; they get out of her way
-- [ ] stones in the bed, the gap in the hedge
-- [x] the nose boop and the answers of both (came with pass 2)
-- [ ] the nip: reach, timing, hit pause; the squirrel toy with squash, tumble, squeak and its big death scene
-- [ ] the hints for walking, dash, jump, crouch, nip and boop
+**Pass 3: friends and play.** Built on opening-draft, awaiting the owner's playthrough.
+- [x] Follow Nara for 1.65 m while she leads. She waits, checks back and bows.
+- [x] Dash alongside Koba in his direction. There is no finish line.
+- [x] Land jumps on two distinct landscaping stones. Nara leads along the row.
+- [x] Crawl all the way through the hedge, either way. Koba rounds the bushes and waits on the porch side.
+- [x] Nip the spiked rubber bone Koba shakes and drops. One hit counts. Every third hit gives the big tumble, crossed eyes and a flop, then it recovers.
+- [x] Boop Nara and Koba separately. All seven count in any order.
+- [x] Nearby controls, swirls and short procedural sounds.
+
+See src/scene/friends.js for the games and src/yard/spiker.js for the toy. test/day.mjs uses starting positions for individual activities and exercises the ending twice per frame rate. Browser, sound, controls and performance still need the owner's check.
 
 **Pass 4: the garage.** *Does it look like theirs, and does it run?*
 - [ ] rooms, doors, mower, shelves and cars from the film project, lighter, without badges and plates

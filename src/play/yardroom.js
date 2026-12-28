@@ -1,6 +1,6 @@
 // The owner's yard in the form the controls understand (body.js, moves.js, view.js): the lawn as ground that slopes, the house and whatever stands about as boxes and upright rounds, and an edge that turns her back at the sidewalk.
 // Needs neither a screen nor three.js materials: test/walk.mjs walks through all of it.
-import { X, Z, OX, OZ, LIFT, line, HEDGE, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
+import { X, Z, OX, OZ, LIFT, line, SHRUB, GAP, STONES, CEDAR, ARCH, POT, BOXES, MAIL, CRATER } from '../yard/plan.js';
 const { min, max, abs, hypot, sqrt, PI } = Math, clamp = (x, a = 0, b = 1) => min(b, max(a, x));
 /* as far as she may go, in house metres: from the neighbour's drive to the other neighbour's wall, from beside the house to the sidewalk */
 export const EDGE = { x0: -13.7, x1: 7.0, z0: -1.0, z1: 11.7 }, SOFT = 0.9;
@@ -15,7 +15,12 @@ function solids(land) {
   const PF = 0.56, PZ = 1.0; house(-10.74, -1.71, -1, PF, -2.2, PZ); for (let i = 0; i < 3; i++) house(-9.4, -7.8, -1, PF - 0.19 * (i + 1), PZ - 0.05, PZ + 0.36 * (i + 1));
   for (const x of [-10.45, -6.85, -1.98]) house(x - 0.15, x + 0.15, PF, 3.2, PZ - 0.395, PZ - 0.095); for (const [a, b] of [[-6.73, -2.10], [-7.72, -6.97], [-10.33, -9.48]]) house(a, b, PF, PF + 0.88, PZ - 0.29, PZ - 0.20); house(-10.505, -10.415, PF, PF + 0.88, -2.15, PZ - 0.36);
   /* what grows and stands there */
-  { const h = HEDGE, y = on((h.x0 + h.x1) / 2, (h.z0 + h.z1) / 2); box(X(h.x0 + 0.05), X(h.x1 - 0.05), y - 0.5, y + h.h - 0.05, Z(h.z0 + 0.05), Z(h.z1 - 0.05)); }
+  const {x,half,roof,back,front} = GAP;
+  const top = land.height(x,front)+SHRUB.h;
+  box(X(SHRUB.x0),x-half,0,top,back,front);
+  box(x+half,X(SHRUB.x1),0,top,back,front);
+  box(x-half,x+half,roof,top,back,front);
+  STONES.forEach(({x,z,r,h},stone)=>round(x+OX,z+OZ,r,h,{stone}));
   round(CEDAR.x, CEDAR.z, 1.5, CEDAR.h); round(POT.x, POT.z, 0.26, 0.365); for (const [x, z, s] of [[6.6, 1.0, 0.62], [6.8, -1.6, 0.55], [-13.6, 1.0, 0.55]]) round(x, z, 1.0 * s, 2.2 * s);
   for (const s of [-1, 1]) { const x = ARCH.x + (s * ARCH.w) / 2, y = on(x, ARCH.z); box(X(x) - 0.03, X(x) + 0.03, y - 0.5, y + 1.9, Z(ARCH.z - ARCH.d / 2) - 0.02, Z(ARCH.z + ARCH.d / 2) + 0.02, { thin: true }); }
   for (const [x, z, w, h, d] of BOXES) { const y = on(x, z); box(X(x - w / 2) - 0.02, X(x + w / 2) + 0.02, y - 0.5, y + h, Z(z - d / 2) - 0.02, Z(z + d / 2) + 0.02); }

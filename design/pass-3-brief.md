@@ -4,6 +4,8 @@ For whoever builds it: a person or an AI. Written on 28 December 2026. Read `AGE
 
 **The question this pass answers: are they dogs?** Koba and Nara should feel like dogs one plays with, not like signs that explain buttons.
 
+Owner update: use the Juggernaut Spiker bone reference. Simple primitives, a squash and a cartwheel, then crossed eyes and a reusable flop on the third hit. The owner will playtest and listen.
+
 ## What it is now, and what it becomes
 
 Five things carry a golden swirl (`things` in `src/scene/day.js`). Two are right, three are plain spots standing in for real play.
@@ -14,7 +16,7 @@ Five things carry a golden swirl (`things` in `src/scene/day.js`). Two are right
 | dash on the drive | **Race Koba:** he tears round the lawn and looks over his shoulder. A dash beside him or past him counts. He lets himself be raced; nobody can lose |
 | jump up on the stone bowl | **Over the stones:** a row of low landscaping stones, Nara hops along them in front. Counts when one has hopped along them |
 | crouch beside the steps | **Under the bushes:** a real gap to crawl through, Koba's tail sticking out on the far side |
-| (X nips at nothing) | **The squeaky squirrel:** Koba shakes a stuffed toy and drops it near her. Nipping it squeaks, squashes it and knocks it over; after several nips it falls over with great drama, then can be nipped again. It never breaks |
+| (X nips at nothing) | **The squeaky spiked bone:** Koba shakes a rubber bone and drops it near her. Nipping it squeaks, squashes it and knocks it over; after several nips it falls over with great drama, then can be nipped again. It never breaks |
 | boop Nara, boop Koba | stay as they are: she melts, he bows |
 
 That makes seven. The garage door is pass 4.
