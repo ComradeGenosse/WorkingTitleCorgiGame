@@ -29,7 +29,7 @@ export class Day {
   }
   /* Nara comes, sniffs her face, asks her to play, and is off */
   visit(d, dt) {
-    const t = this.t, { friends, lead } = this.walk, h = lead.headAt(), w = { brow: 0.6, wag: 0.8, tailUp: 0.8, tailCurl: 1.4, happy: 0.3 }; d.vWant = 0; const at = friends.toward(d, ...h);
+    const t = this.t, { friends, lead } = this.walk, h = lead.headAt(), w = { brow: 0.6, wag: 0.8, tailUp: 0.8, tailCurl: 1.4, happy: 0.3 }; d.vWant = 0; if (this.walk.game.ui.open) return w; /* behind the menu nothing begins */ const at = friends.toward(d, ...h);
     if (t < 5.0) { const there = this.go(d, 0.80, 0.30, 1.15, 0.12); if (there) { d.yawWant = atan2(h[0] - d.x, h[2] - d.z); Object.assign(w, at, { sniff: t < 4.4 ? 1 : 0, low: t < 4.4 ? 0.42 : 0, nod: 0.05 }); } d.bowTo = t > 4.5 ? 1 : 0; }
     else if (t < UP + 0.2) { d.yawWant = atan2(h[0] - d.x, h[2] - d.z); d.bowTo = 1; Object.assign(w, at, { happy: 1, wag: 1 }); }
     else { d.bowTo = 0; if (this.go(d, 1.9, -2.3, 1.5, 0.2)) { d.role = null; friends.set(d, 'stand', 4); } w.happy = 1; }
