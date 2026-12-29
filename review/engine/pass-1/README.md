@@ -1,6 +1,6 @@
 # Engine pass 1: rendering faults, stalls, loading, diagnostics
 
-**Status: for review.** Branch `engine-pass`; `main` (533aef2) is untouched and is the "before" everywhere here. No level, gameplay, collision or dog asset was changed.
+**Status: merged into `main` on 29 December 2026.** `533aef2`, the last commit before it, is the "before" everywhere here. No level, gameplay, collision or dog asset was changed.
 
 Numbers: [`measurements.md`](measurements.md). Pictures: [`stills/region1a-before-after.jpg`](stills/region1a-before-after.jpg), [`stills/approved-before-after.jpg`](stills/approved-before-after.jpg), [`stills/loading-screen.jpg`](stills/loading-screen.jpg), [`graphs/overlook-climb-frame-times.png`](graphs/overlook-climb-frame-times.png).
 
