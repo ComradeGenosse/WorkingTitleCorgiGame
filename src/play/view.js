@@ -20,11 +20,11 @@ export class View {
       const reveal = this.room.trail.reveal(z);
       const downhill = this.room.trail.downhill?.(z,x) || 0;
       const lower = (this.room.trail.lower?.(y) || 0)*(1-downhill), bloom = this.room.trail.clearing?.(z) || 0;
-      e = clamp(e + .19*lower + .62*downhill + .56*(this.room.trail.lip?.(z) || 0) + .29*reveal - .165*bloom,-.55,1.35);
+      e = clamp(e + .12*lower + .30*downhill + .56*(this.room.trail.lip?.(z) || 0) + .29*reveal - .165*bloom,-.55,1.35);
       a += .31*reveal;
-      far += 1.15*lower + 2.45*downhill + 3.95*reveal - .38*bloom;
-      this.at.y +=  .31*lower + .17*downhill + 3.60 * reveal + .59*bloom;
-      fov += 8 + 10*lower + 19*downhill + 31 * reveal + 3*bloom;
+      far += .75*lower + .8*downhill + 3.95*reveal - .38*bloom;
+      this.at.y +=  .08*lower + .17*downhill + 3.60 * reveal + .59*bloom;
+      fov += 8 + 2*lower + 6*downhill + 31 * reveal + 3*bloom;
     }
     if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }
