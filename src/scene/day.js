@@ -33,7 +33,12 @@ export class Day {
   get yard() { return this.walk.world.yard; }
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
-    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
+    const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (room.trail) {
+      room.trail.hide();
+      room.trail = null;
+      room.solids = room.boxes = room.originalSolids;
+    }
+    if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
     this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.transform?.(false); room.doors(0); this.walk.friends.alone=false; this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
     body.place(BED[0], room.land(BED[0], BED[1]), BED[1], BED[2]); walk.settle(PI); lead.extra = { nod: 0.1, happy: 0, wag: 0, turn: 0.12 }; lead.sploot = 1; lead.headUp = 0; lead.k.low = lead.k.slide = 1; lead.asleep = 1;
     const [,k,n]=friends.dogs;
@@ -116,7 +121,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); this.use(dt, P, I); return; } this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2]); this.use(dt, P, I); return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
@@ -252,9 +257,15 @@ export class Day {
   region() {
     const { walk, scene, yard } = this, { lead, friends, body, room } = walk; this.dawn(); this.phase = 'morning'; this.since = 0; this.t = ALL; this.told = 2; walk.prompt?.say(null);
     lead.extra = null; lead.asleep = lead.sploot = lead.headUp = lead.k.low = lead.k.slide = 0; this.butterfly(ALL, lead, null, true);
-    room.transform(true); scene?.morning(); this.dirty = !!scene; this.air.to('day', 1.5);
+    room.transform(true); scene?.morning();
+    if (scene?.trail) {
+      room.originalSolids = room.solids;
+      room.trail = scene.trail;
+      room.solids = room.boxes = room.walls = scene.trail.walls;
+    }
+    this.dirty = !!scene; this.air.to('day', 1.5);
     friends.alone = true; for (const d of friends.dogs.slice(1)) { d.sleeping = d.role = d.rising = null; place(d, 900, 900, 0); d.y = -60; }
-    const [x, z] = MORNING_AT, from = (this.from = lastLook(walk.world.land)); body.place(x, room.land(x, z), z, 0); walk.settle(Math.atan2(from.at[0] - from.pos[0], from.at[2] - from.pos[2])); yard.sparks?.clear(); walk.again_();
+    const [x, z] = MORNING_AT, from = (this.from = lastLook(walk.world.land)); body.place(x, room.land(x, z), z, 0); walk.settle(room.trail ? Math.PI : Math.atan2(from.at[0] - from.pos[0], from.at[2] - from.pos[2])); yard.sparks?.clear(); walk.again_();
     walk.game.ui.toast('Region 1 · Driveway and front yard');
   }
 

@@ -16,8 +16,27 @@ export class View {
     // what it looks at: a little ahead of her; her height counts once she stands, or when she leaves the picture
     const [x, y, z] = (this.p = body.p), ahead = 0.16 * min(1, moving / T.run); if (body.ground) { this.stood = y; this.y = near(this.y, y, 9, dt); } else { const d = y - this.y; if (d > 0.75) this.y = near(this.y, y - 0.75, 12, dt); else if (d < -0.12) { /* into a pit it does not follow her */ const low = this.room.floor(x, z, y + 0.1); this.y = max(low > -20 ? -99 : this.stood - 0.35, near(this.y, y + 0.12, 16, dt)); } }
     const goal = new V3(x + body.dir[0] * ahead, 0, z + body.dir[1] * ahead); if (this.first || hypot(goal.x - this.at.x, goal.z - this.at.z) > 5) { this.at.copy(goal); this.y = y; this.first = false; this.cut = true; } this.at.x = near(this.at.x, goal.x, 16, dt); this.at.z = near(this.at.z, goal.z, 16, dt); this.at.y = this.y + 0.50;
-    let a = this.a, e = this.e, far = T.camFar, fov = this.fov; if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
+    let a = this.a, e = this.e, far = T.camFar, fov = this.fov; if (this.room.trail) {
+      const reveal = this.room.trail.reveal(z);
+      e -= 0.12 * reveal;
+      this.at.y += 0.73 * reveal;
+      fov += 8 + 8 * reveal;
+    }
+    if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }
+    // At tight inside turns swing the boom into available space before
+    // climbing. Leave the input basis and manual orbit unchanged.
+    if (this.room.trail) {
+      const origin = [this.at.x, this.at.y, this.at.z];
+      const reach = offset => this.room.feel(origin, [-sin(a+offset)*cos(e), sin(e), -cos(a+offset)*cos(e)], 2.3, 0.15);
+      let angle = 0, best = reach(0);
+      if (best < 1.95) for (const offset of [0.24,-0.24,0.48,-0.48,0.72,-0.72]) {
+        const score = reach(offset) - 0.75 * abs(offset);
+        if (score > best + 0.1) { best = score; angle = offset; }
+      }
+      this.swing = near(this.swing || 0, angle, angle ? 12 : 4, dt);
+      a += this.swing;
+    }
     { /* a wall at her back: the camera climbs until it has room */ const A = [this.at.x, this.at.y, this.at.z], room = (x) => this.room.feel(A, [-sin(a) * cos(x), sin(x), -cos(a) * cos(x)], 1.6, 0.12); let up = 0; if (this.side < 0.5 && room(e) < 1.25) { let best = room(e); for (let x = e + 0.2; x < 1.42; x += 0.2) { const r = room(x); if (r > best + 0.05) { best = r; up = x - e; } if (r > 1.4) break; } } this.climb = near(this.climb || 0, up, up > (this.climb || 0) ? 14 : 2.5, dt); e += this.climb; }
     this.kick = near(this.kick, body.mode === 'dash' || body.mode === 'charge' ? 1 : 0, body.mode === 'dash' ? 26 : 6, dt); fov += 5 * this.kick; const dir = new V3(sin(a) * cos(e), -sin(e), cos(a) * cos(e)), back = [-dir.x, -dir.y, -dir.z], free = this.side > 0.5 ? far : this.room.feel([this.at.x, this.at.y, this.at.z], back, far + 0.12, 0.12) - 0.12, want = max(0.42, min(far, free)); this.back = max(0, (this.back || 0) - dt); this.r = want < this.r ? near(this.r, want, 30, dt) : near(this.r, want, this.back ? 16 : 4, dt); if (this.cut) this.r = want;
     this.shakes *= exp(-dt * 7); const q = this.shakes * this.shakes * 0.05, t = performance.now() / 1000; c.position.copy(this.at).addScaledVector(dir, -min(this.r, max(0.42, free))); c.position.x += q * sin(t * 71); c.position.y += q * sin(t * 83 + 1); c.position.z += q * sin(t * 67 + 2); c.up.set(0, 1, 0); c.lookAt(c.position.clone().add(dir)); c.fov = fov + (this.pulse || 0); this.cut = false; const h = dog.headAt(); void tan;

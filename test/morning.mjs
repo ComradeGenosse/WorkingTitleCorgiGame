@@ -19,3 +19,30 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
 
 /* what runs on every picture of the morning must run at all: the walk above has a stand-in for the scene, so call the real one */
 { const { Opening } = await import('../src/scene/opening.js'); let drifted = 0; Opening.prototype.glint.call({ dawned: {}, game: { world: { yard: { rifts: { update() {} }, cinema: { drift() { drifted++; } } } } } }, 0.5); if (drifted !== 1) throw new Error('the morning does not move'); }
+
+/* Playable handoff, the same Body and Walk in both directions. */
+{
+  const { Kit } = await import('../src/yard/build.js');
+  const { buildRoute, roots, course, crest } = await import('../src/yard/route.js');
+  const [x, z] = MORNING_AT, original = room.solids;
+  scene.trail = { ...buildRoute(new Kit(), x, land.height(x,z), z), hide() {}, update() {}, reveal() { return 0; } };
+  w.day.last();
+  assert.equal(room.solids, scene.trail.walls);
+  assert.equal(room.land(x,z-crest), land.height(x,z)+2.5);
+  for (const direction of [1,-1]) {
+    let frames = 0;
+    while (frames++ < 60*25) {
+      const s = z-w.body.p[2];
+      if (direction === 1 ? s >= crest+2 : s <= 0) break;
+      const ahead = s+direction*0.72;
+      tick([x+course(ahead)[0],z-ahead], {jump:roots.some(r=>Math.abs(r-s)<1.1)});
+    }
+    assert(frames < 60*25, 'blocked on the trail at '+w.body.p);
+    console.log('Trail '+(direction===1?'up':'down')+' in '+((frames-1)/60).toFixed(2)+' s');
+  }
+  w.day.region();
+  assert.equal(room.solids,scene.trail.walls);
+  w.day.dawn();
+  assert.equal(room.solids,original);
+  assert.equal(room.walls.length,count);
+}

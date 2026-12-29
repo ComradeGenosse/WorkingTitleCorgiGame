@@ -1,3 +1,4 @@
+import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
 // The game itself, so far: Prana in her yard on an ordinary day. The controls are those of the block room (play.js), the place is the yard (yardroom.js), and Koba and Nara mind their own business.
@@ -26,7 +27,10 @@ export class Walk extends Play {
   constructor(game, world, room) { super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room); this.prompt = typeof document === 'undefined' ? null : new Prompt(game.ui.root); }
   company() { this.friends = new Friends(this.world, this.room, this.runners[0]); this.dogs = this.friends.dogs; }
   /* the day around her (src/scene/day.js). scene: the cutscene */
-  begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); if (new URLSearchParams(globalThis.location?.search || '').get('at') === 'morning') this.day.region(); }
+  begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); const direct = this.game.settings?.place === 'region1a';
+    const legacy = new URLSearchParams(globalThis.location?.search || '').get('at') === 'morning';
+    if (scene && this.game.world?.yard?.makeProp && (direct || !legacy)) scene.trail = prepareTrail(this.game.world);
+    if (direct || legacy) this.day.region(); }
   stop() { this.day?.stop(); super.stop(); this.prompt?.remove(); }
   /* she is alone here: nobody to change into yet */
   great() {}
@@ -50,7 +54,7 @@ export class Walk extends Play {
       cam.fov+=(37-cam.fov)*w;
       return this.far=far+(3.05-far)*w;
     }
-    if(this.body.low && Math.abs(x-GAP.x)<GAP.half && z>GAP.back-.24 && z<GAP.front+.24){
+    if(!this.room.trail && this.body.low && Math.abs(x-GAP.x)<GAP.half && z>GAP.back-.24 && z<GAP.front+.24){
       const cam=this.game.cam, a=this.view.a;
       const side=Math.sign(cos(a))||-1;
       const eyeZ=max(GAP.back-.79,z-side*1.14);

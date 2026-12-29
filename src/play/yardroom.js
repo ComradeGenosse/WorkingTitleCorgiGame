@@ -64,9 +64,9 @@ export class YardRoom {
   }
   reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */
-  land(x, z) { if (x>=X(-1.71) && x<=X(4.52) && z<Z(0)) return BASE+.003; return this.split?.(x, z) ?? this.ground.height(x, z); }
+  land(x, z) { if (this.trail) return this.trail.land(x,z); if (x>=X(-1.71) && x<=X(4.52) && z<Z(0)) return BASE+.003; return this.split?.(x, z) ?? this.ground.height(x, z); }
   /* near the edge the way out gets heavier and heavier, along it nothing changes. way: where the stick points, in the world */
-  edge(p, way) { const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= x>-1.71 && x<4.52 ? 1 : out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
+  edge(p, way) { if (this.trail) return way; const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= x>-1.71 && x<4.52 ? 1 : out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
   over(b, x, z) { return b.r ? hypot(x - b.x, z - b.z) < b.r : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }
   /* the highest thing at (x, z) that is not above y; the ground is always there */
   floor(x, z, y) { let h = this.land(x, z); for (const b of this.walls) if (b.y1 <= y && b.y1 > h && this.over(b, x, z)) h = b.y1; return h; }

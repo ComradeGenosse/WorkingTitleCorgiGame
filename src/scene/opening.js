@@ -332,6 +332,7 @@ export class Opening {
     const c = keep.col; get('sunCol').set(c.x * 0.92, c.y * 0.70, c.z * 0.48, c.w); keep.sh.forEach((v, i) => get('sh' + i).set(v.x * 0.55, v.y * 0.64, v.z * 0.82, v.w));
     for (const n of ['spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', 'shock', 'shockC', 'glow']) set(n, 0, 0, 0, 0); set('star', 0, -9, 0, 0); set('starB', 0, 0, 0, 0);
     post.G.z = t < T.wind ? 0 : 1; w.wind = keep.wind; w.windDir = keep.windDir; yard.clods.time(-1);
+    if (t >= T.wind) this.trail?.show();
     if (t >= T.wind && !this.morned) { this.morned = true; yard.puffs.clear(); yard.sparks.clear(); w.sky.mirror(); post.snap.value = 1; }
   }
   /* grass and trees lean toward the star, harder and harder; when it lands the air rushes back out */
