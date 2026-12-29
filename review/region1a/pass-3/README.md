@@ -1,6 +1,6 @@
 # Region 1A, graybox pass 3: gameplay refinement
 
-**Status: waiting for the owner's review.** Branch `graybox-pass-3`; `main` still holds the approved pass 2. The art pass has not been started.
+**Status: approved by the owner on 29 December 2026 and merged to `main`.** The art pass has not been started.
 
 Stills and films rendered on the RTX 5090. Stills at commit `72daba0`; films at `c739f24`, except the pot lift and the sprinkler fight at `525a067`.
 
@@ -16,7 +16,7 @@ Driven by a script, no sound. In the route films the enemies are switched off: t
 | [4-mailbox-and-fence.mp4](films/4-mailbox-and-fence.mp4) | parcels and shards, the flower pot climb, the broken fence, the way home |
 | [5-encounters.mp4](films/5-encounters.mp4) | one vacuum and one sprinkler, each switched off |
 
-Play it: `git checkout graybox-pass-3`, `npm start`, then `?place=region1a`. Add `&foes=off` to walk without enemies.
+Play it: `npm start`, then `?place=region1a`. Add `&foes=off` to walk without enemies.
 
 ![Route map](maps/route-map.png)
 ![Enemy placement](maps/enemy-diagram.png)
