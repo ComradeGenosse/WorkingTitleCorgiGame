@@ -54,9 +54,12 @@ export function show(canvas) { document.getElementById('look')?.remove(); if (!c
 export const picture = (name) => S.shots[name];
 export const jpeg = (canvas, quality = 0.85) => canvas.toDataURL('image/jpeg', quality);
 
+/* pictures a second this page is given: about 1 while the browser pane is hidden */
+export const fps = (ms = 1500) => new Promise((ok) => { let n = 0; const t0 = performance.now(), f = (now) => { n++; if (now - t0 < ms) requestAnimationFrame(f); else ok(Math.round((n * 1000) / (now - t0))); }; requestAnimationFrame(f); });
 /* film one route of test/legs.mjs, driven by test/pilot.mjs, in real time. Starts and returns at once; ask state() how far it is */
-export function film(name) {
-  if (S.busy) throw new Error('still filming ' + S.busy); if (!S.legs[name]) throw new Error('no route called ' + name); S.busy = name;
+export async function film(name) {
+  if (S.busy) throw new Error('still filming ' + S.busy); if (!S.legs[name]) throw new Error('no route called ' + name);
+  const rate = await fps(); if (rate < 25) throw new Error(`the page gets only ${rate} pictures a second: the browser pane is probably hidden. Pictures (shoot) work anyway, films do not`); S.busy = name;
   run(name).catch((e) => S.errors.push(name + ': ' + (e.stack || e))).finally(() => { S.busy = null; }); return 'filming ' + name;
 }
 async function run(name) {
