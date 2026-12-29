@@ -18,9 +18,9 @@ export class View {
     const goal = new V3(x + body.dir[0] * ahead, 0, z + body.dir[1] * ahead); if (this.first || hypot(goal.x - this.at.x, goal.z - this.at.z) > 5) { this.at.copy(goal); this.y = y; this.first = false; this.cut = true; } this.at.x = near(this.at.x, goal.x, 16, dt); this.at.z = near(this.at.z, goal.z, 16, dt); this.at.y = this.y + 0.50;
     let a = this.a, e = this.e, far = T.camFar, fov = this.fov; if (this.room.trail) {
       const reveal = this.room.trail.reveal(z);
-      e -= 0.12 * reveal;
+      e += 0.057 * reveal;
       this.at.y += 0.73 * reveal;
-      fov += 8 + 8 * reveal;
+      fov += 8 + 12 * reveal;
     }
     if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }

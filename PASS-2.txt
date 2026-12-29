@@ -1,0 +1,20 @@
+REGION 1A    /    PASS 2     /    LOCAL REVIEW
+Based on opening-rupture f980e0d. This extract contains play, source and tests.
+Apply revision.patch to the original checkout only if integrating via git apply.
+No install needed for the built game with Node on PATH.
+
+From this extracted folder run   node scripts/serve.mjs
+Open http://localhost:8123/?place=region1a in Chrome with WebGPU.
+Use the port printed in the terminal if 8123 is busy.
+For terrain review append &bare=1 to the URL. The story flower and distant backdrop remain.
+Move with WASD, hold Space for height, Q recenters and Backspace restarts.
+Look behind the forked root on the left for the petal. It is a landmark only.
+Stop at the rock rim. The yard below is scenery.
+
+The four lips at 10, 18, 23 and 28 m rise 35, 46, 52 and 48 cm.
+The original house deformation is retained. The garage is about 9 m below the summit.
+The perimeter uses invisible safety stops and boulders use round collision proxies.
+Camera clearance is tightest near the petal. Test free orbit here during review.
+The video uses scripted input at 41.1 percent stick through normal gameplay,
+including a detour to the petal and a final pause. No changes to run speed.
+No environmental art or playable space beyond the summit.

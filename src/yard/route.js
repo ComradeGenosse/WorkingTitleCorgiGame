@@ -1,20 +1,17 @@
 // Local metres from MORNING_AT. s is the distance along the reference's forward
 // axis (world -Z), not arc length. Art, contact and planning views share stations.
-export const roots = [13, 32, 51], rootHeights = [0.27, 0.34, 0.41], crest = 64;
-const stations = [
-  // s, centre x, half span across x, rise
-  [-5, 0, 4, 0], [3, 0, 4, 0], [4, 0, 1.55, 0.03],
-  [6, -0.35, 1.55, 0.11], [10, -2.8, 1.7, 0.23], [12, -3, 1.5, 0.32],
-  [15, -3, 1.5, 0.45],
-  // Only the left bank recedes into the pocket.
-  [17, -2.3, 1.5, 0.54], [18, -3.55, 2.75, 0.57], [20, -3.55, 2.75, 0.57],
-  [21, -2.3, 1.5, 0.60], [23, -1.8, 1.6, 0.67],
-  [29, 2.7, 1.8, 0.98], [31, 3, 1.5, 1.08], [34, 3, 1.5, 1.19],
-  [37, 4, 1.6, 1.33], [40, 4, 1.6, 1.47],
-  [47, -1.4, 1.8, 1.69], [49, -2, 1.5, 1.78], [53, -2, 1.5, 1.89],
-  [57, -4.5, 1.7, 2.04], [60, -4.5, 1.65, 2.12],
-  // A final dogleg. Keep the tall bank between the trail and the house.
-  [63.5, 1.45, 2.25, 2.46], [crest, 2, 2.5, 2.5], [crest + 4, 2, 2.5, 2.5],
+export const roots = [10, 18, 23, 28], crest = 28.01;
+// Forward station, lateral midpoint, half width, height. Close pairs are risers.
+export const stations = [
+  [-5,0,4,0],[-2,.35,4.35,0],[1,0,4,0],[3,-.35,3.72,0],
+  [5,-1.45,1.65,.28],[7,-1.7,1.24,.78],[9,-1,1.85,.96],
+  [10,-.65,2.1,.96],[10.01,-.65,2.1,1.31],[11.8,-.6,3.4,1.42],
+  [13,-1.2,4.7,1.42],[15,-.7,4.65,1.42],[16.6,.9,2.9,1.65],
+  [18,2,1.85,1.99],[18.01,2,1.85,2.45],[19.5,2.45,2.55,2.48],
+  [21,1.9,2.85,2.81],[23,.55,1.68,3.34],[23.01,.55,1.68,3.86],
+  [24.4,-.45,2.4,3.86],[26,-1,2,4.36],[28,-.35,1.45,4.95],
+  [crest,-.35,1.45,5.43],[29,.05,2.6,5.5],[30.6,.32,3.35,5.6],
+  [32,-.1,2.75,5.6],[33,-.55,1.4,5.6],[33.4,-.72,.45,5.6]
 ];
 export function course(s) {
   let i = 1;
@@ -38,7 +35,7 @@ function grass(k, x, y, z, h, angle, w, lean, col) {
   }
 }
 
-export function buildRoute(k, x0, y0, z0) {
+export function buildRoute(k, x0, y0, z0, vegetation = true) {
   const walls = [], land = (x, z) => y0 + course(z0 - z)[2];
   k.at(x0, y0, z0);
   function solid(x, s, halfX, halfZ, bottom, top, round = false) {
@@ -47,72 +44,107 @@ export function buildRoute(k, x0, y0, z0) {
       ...(round ? { x: x0 + x, z: z0 - s, r: halfX } : {}) });
   }
   solid(-0.44, 0.48, 0.065, 0.065, -0.1, 1.68, true);
-  // Cylinders tangent to each segment let Body slide along slanted banks with
-  // no staircase of box corners. The overlapping tufts occupy those cylinders.
   let seed = 71;
   const rand = () => ((seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296);
-  function bank([x, y, s], [xx, yy, ss], side) {
-    const dx = xx - x, ds = ss - s, len = Math.hypot(dx, ds), count = Math.ceil(len / 0.45);
-    const radius = 0.78, nx = side * ds / len, ns = -side * dx / len;
-    for (let j = 0; j <= count; j++) {
-      const t = j / count, a = x + dx * t + nx * radius, b = s + ds * t + ns * radius, h = y + (yy - y) * t;
-      const tall = (b > 52 ? 4.6 : 2.55) + rand() * 0.7;
-      solid(a, b, radius, radius, h - 0.35, h + tall, true);
-      k.lathe(a, -b, h, [[radius, -0.35], [radius, tall * 0.65], [radius * 0.88, tall], [0, tall + 0.25]], 'leaf', [0.05, 0.115 + 0.04 * rand(), 0.026], 10);
-      // Wrap the exposed ends of clumps where two banks meet at a bend.
-      if (j === 0 || j === count) {
-        for (let n = 1; n <= 6; n++) {
-          const angle = Math.atan2(-nx, ns) + side * (j === 0 ? 1 : -1) * n * 0.34;
-          const u = a + radius * Math.sin(angle), v = -b + radius * Math.cos(angle);
-          grass(k, u, h - 0.13, v, tall * (1 + 0.28 * Math.sin(n * 5 + s)), angle, 0.21, 0.34, greens[n % 4]);
-          grass(k, u, h - 0.09, v, 0.35 + n * 0.09, angle + 0.6, 0.12, 0.28, greens[(n + 1) % 4]);
+  const plant = vegetation ? grass : () => {};
+  const stone = [.29,.285,.255], soil = [.255,.154,.084];
+  const shade = (c,t) => c.map(v=>v*t);
+  function rock(x,s,r,h) {
+    const y = course(s)[2];
+    solid(x,s,r,r,y-1,y+h,true);
+    const ring = (size,up) => Array.from({length:8},(_,i)=>{
+      const a=i*Math.PI/4, d=r*size*(.88+.2*rand());
+      return [x+d*Math.cos(a),y+up,-s-d*Math.sin(a)];
+    });
+    const base=ring(1.24,-1), waist=ring(1,h*.68), cap=ring(.72,h);
+    k.flat(cap,'paint',stone);
+    for(const [a,b] of [[base,waist],[waist,cap]]) for(let i=0;i<8;i++){
+      const j=(i+1)%8;
+      k.flat([a[i],a[j],b[j],b[i]],'paint',shade(stone,.56+.43*rand()));
+    }
+  }
+  // The outer bank folds down into the rock face near the summit.
+  function section([s,x,w,y],d) {
+    const top=s>=crest, lift=top?-.28:.24+(.5+.5*Math.sin(s*.79+d*2))**2*1.75;
+    return [[x+d*w,y,-s],[x+d*(w+.65),y+lift,-s],
+      [x+d*(w+(top?1:2.8)),y+(top?-2:lift+.3),-s],
+      [x+d*(w+(top?1.6:7)),top?-3:y-.45,-s]];
+  }
+  function fence(a,b) {
+    const n=Math.ceil(Math.hypot(a[0]-b[0],a[2]-b[2])/.42);
+    for(let i=0;i<n;i++){
+      const [x,y,z]=a.map((v,j)=>v+(b[j]-v)*i/n);
+      solid(x,-z,.26,.26,y-1,y+2,true);
+      walls.at(-1).thin=true;
+    }
+  }
+  for(let i=1;i<stations.length;i++){
+    const a=stations[i-1], b=stations[i], [s,x,w,y]=a, step=b[0]-s<.02;
+    const left=section(a,-1), right=section(a,1), l=section(b,-1), r=section(b,1);
+    const mineral=s>=23 || step && s>10;
+    k.flat([left[0],right[0],r[0],l[0]], mineral?'paint':'dirt',
+      step?(s===10?bark:shade(stone,.62)):mineral?shade(stone,.94+.15*rand()):path);
+    if(step){
+      solid(x,s+.06,w,.06,y-.2,b[3]);
+      walls.at(-1).thin=true;
+    }
+    for(const [u,v,d] of [[left,l,-1],[right,r,1]]){
+      fence(u[0],v[0]);
+      for(let j=0;j<3;j++){
+        const face=[u[j],u[j+1],v[j+1],v[j]];
+        if(d<0)face.reverse();
+        for(const n of [1,2]) k.flat([face[0],face[n],face[n+1]],mineral?'paint':'dirt',
+          shade(mineral?stone:j===0?soil:verge,.64+.38*rand()));
+      }
+      if(step || s>=crest)continue;
+      for(let t=0;t<1;t+=.19/(b[0]-s)){
+        const at=s+t*(b[0]-s), [cx,span,h]=course(at);
+        const patch=.5+.5*Math.sin(at*1.61+d*2.4);
+        const pass=at>3 && at<10;
+        if(rand()>(pass?.98:patch*.85))continue;
+        const size=(pass?2.5:at>21?.74:1.42)*(.32+patch);
+        for(let j=0;j<4;j++){
+          const angle=rand()*6.28;
+          plant(k,cx+d*(span-.27+rand()*.58),h-.13,-at,size*(.33+rand()),angle,
+            .06+.14*rand(),.15+rand()*.62,greens[Math.floor(rand()*4)]);
         }
       }
-      for (let i = 0; i < 5; i++) {
-        const theta = Math.atan2(-nx, ns) + (rand() - 0.5) * 2.6;
-        grass(k, a - nx * 0.67, h - 0.16, -b + ns * 0.67, tall * (0.83 + 0.77 * rand()), theta,
-          0.15 + 0.2 * rand(), 0.18 + 0.68 * rand(), greens[Math.floor(rand() * greens.length)]);
-      }
-      grass(k, a - nx * radius, h - 0.08, -b + ns * radius, 0.32 + 0.6 * rand(), Math.atan2(-nx, ns), 0.09, 0.24, greens[j % 4]);
     }
   }
-  bank([-4, 0, -5], [4, 0, -5], 1);
-  for (let i = 1; i < stations.length; i++) {
-    const [s, x, w, y] = stations[i - 1], [ss, xx, ww, yy] = stations[i];
-    const a = side => [x + side * w, y, -s], b = side => [xx + side * ww, yy, -ss];
-    // Continue the floor underneath the tufts. All strips share the same
-    // grade right across the path, including through the side pocket.
-    const strips = [-1.5, -0.8, 0.8, 1.5];
-    for (let j = 1; j < strips.length; j++) {
-      const l = strips[j - 1], r = strips[j];
-      k.flat([a(l), a(r), b(r), b(l)], 'dirt', j === 2 ? path : verge);
+  // Back of the clearing and isolated fans on the open ground.
+  for(const [x,s,size] of [[-3,-4,2.1],[.2,-4.4,1.1],[2.7,-4,2.9],
+    [2.25,1.76,.56],[-2.96,.86,.94],[1.8,13.6,.61],[-3.6,15,.83],
+    [-1.98,12.34,.42],[3.15,16.4,1.45],[1.11,20,.52],[-1.82,24.6,.72],
+    [-2.04,29.88,.73],[2.45,30,.36]]) {
+    for(let i=0;i<19;i++){
+      const u=x+rand()-.5,v=s+rand()*.58-.29;
+      plant(k,u,course(v)[2]-.065,-v,size*(.36+rand()),6.28*rand(),
+        .045+.07*rand(),.38*rand(),greens[i%4]);
     }
-    if (s < crest) for (const d of [-1, 1]) bank([x + d * w, y, s], [xx + d * ww, yy, ss], d);
   }
-  // One fallen petal in the sheltered pocket. Flat enough to walk across.
-  const [cx, width, height] = course(19), px = cx - width + 1;
-  const base = [px + 0.42, height + 0.01, -18.86], tip = [px - 0.36, height + 0.04, -19.14];
-  k.flat([base, [px, height + 0.045, -19.22], tip], 'leaf', [0.22, 0.14, 0.67]);
-  k.flat([tip, [px - 0.13, height + 0.06, -18.82], base], 'leaf', [0.31, 0.21, 0.72]);
-  roots.forEach((s, i) => {
-    const [x, w, y] = course(s), h = rootHeights[i], r = h * 0.63;
-    solid(x, s, w + 0.16, r, y - 0.1, y + h);
-    walls.at(-1).thin = true; // Low roots should not collapse the boom during a jump.
-    k.bar([[-1.15, -0.25], [-0.78, 0], [0.6, 0], [1.15, -0.17]].map(([d, off]) =>
-      [x + d * w, y + h - r + off, -s]), r, 'dirt', bark, 8);
-  });
-  // A low stone sill frames the yard. Only here does the safety stop extend
-  // above its visible edge, so a jump can't leave this first playable slice.
-  function sill(x, s, w, d, h) {
-    solid(x, s, w, d, -0.3, 4.2);
-    k.box(x - w, x + w, -0.3, 2.5 + h, -s - d, -s + d, 'paint', [0.235, 0.21, 0.16]);
+  for(const row of [stations[0],stations.at(-1)]){
+    const a=section(row,-1)[0],b=section(row,1)[0];
+    fence(a,b);
+    k.flat([a,b,[b[0],-4,b[2]],[a[0],-4,a[2]]],'paint',stone);
   }
-  sill(2, crest + 4.2, 3, 0.2, 0.15);
-  for (const side of [-1, 1]) {
-    sill(2 + side * 2.75, crest + 2, 0.25, 2, 0.47);
-    for (let j = 0; j < 16; j++) grass(k, 2 + side * 2.85, 2.5, -crest - j / 4,
-      0.67 + 1.6 * rand(), side * 1.5, 0.2, 0.65, greens[j % 4]);
+  for(const p of [[3.45,2,1.22,1.46],[-3.6,4,.83,.72],[.12,7,.73,1.13],
+    [-3.55,12.35,.82,1.12],[2.65,14,1.15,.55],[-2.8,15.75,.92,1.4],
+    [3.9,18.7,.96,1.25],[.5,20,.65,.38],[2.05,23.7,1.07,1.61],
+    [-2.74,26,1.14,1.75],[1.48,27.65,1.02,2.05],[-2.52,29.5,.85,.94],
+    [2.85,30.6,.9,.51],[-2.35,32,.7,.32]]) rock(...p);
+  // Exposed root retaining the first shelf and fork curling around the petal.
+  k.bar([[-3,1.68,-10.5],[-1.95,1.23,-10.05],[.65,1.18,-10.05],[2,1.62,-10.6]],.17,'dirt',bark,9);
+  k.bar([[-5,2.65,-11],[-3.55,2.45,-12.35],[-2.65,1.63,-13],[-2,1.39,-14]],.23,'dirt',bark,9);
+  k.bar([[-3.6,2.36,-12.35],[-4.7,1.52,-13],[-5.9,1.35,-14]],.16,'dirt',bark,8);
+  for(const [x,s,r,h] of [[-2.88,12.87,.34,.56],[-2.52,13.24,.28,.35],[-2.25,13.61,.23,.22],[-4.54,12.98,.25,.27]]){
+    solid(x,s,r,r,1.3,1.42+h,true);
+    walls.at(-1).thin=true;
   }
-  k.at(0, 0, 0);
+  const [,,height]=course(14), px=-4.33;
+  const base = [px + 0.42, height + 0.01, -13.86], tip = [px - 0.36, height + 0.04, -14.14];
+  k.flat([base, [px, height + 0.045, -14.22], tip], 'leaf', [0.22, 0.14, 0.67]);
+  k.flat([tip, [px - 0.13, height + 0.06, -13.82], base], 'leaf', [0.31, 0.21, 0.72]);
+  k.at(0,0,0);
   return { walls, land };
 }
+

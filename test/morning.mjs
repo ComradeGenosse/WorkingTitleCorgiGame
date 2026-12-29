@@ -28,7 +28,7 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
   scene.trail = { ...buildRoute(new Kit(), x, land.height(x,z), z), hide() {}, update() {}, reveal() { return 0; } };
   w.day.last();
   assert.equal(room.solids, scene.trail.walls);
-  assert.equal(room.land(x,z-crest), land.height(x,z)+2.5);
+  assert.equal(room.land(x,z-crest), land.height(x,z)+5.43);
   for (const direction of [1,-1]) {
     let frames = 0;
     while (frames++ < 60*25) {
@@ -39,6 +39,16 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     }
     assert(frames < 60*25, 'blocked on the trail at '+w.body.p);
     console.log('Trail '+(direction===1?'up':'down')+' in '+((frames-1)/60).toFixed(2)+' s');
+  }
+  // Walk into each face without jumping, then jump from rest. Test the
+  // overlook boundary with continued forward input as well.
+  for (const stop of [...roots,33.4]) {
+    for(let frame=0;frame<300;frame++){
+      const s=z-w.body.p[2], next=s+.72;
+      tick([x+course(next)[0],z-next],{jump:frame<35 && stop!==roots[0]});
+    }
+    const at=z-w.body.p[2];
+    assert(at<stop && at>stop-.9,'expected a stop at '+stop+', reached '+at);
   }
   w.day.region();
   assert.equal(room.solids,scene.trail.walls);

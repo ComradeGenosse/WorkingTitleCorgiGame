@@ -8,9 +8,9 @@ import { buildVista } from './vista.js';
 export function prepareTrail(world) {
   const { yard } = world, [x,z] = MORNING_AT, y = yard.land.height(x,z);
   const path = new Kit(), horizon = new Kit();
-  const route = buildRoute(path,x,y,z);
+  const route = buildRoute(path,x,y,z,new URLSearchParams(globalThis.location?.search).get('bare') !== '1');
   const [dx,,dy] = course(crest);
-  buildVista(horizon,x+dx,y+dy,z-crest-2);
+  buildVista(horizon,x+dx,y+dy-5.6,z-crest-2);
   const terrain = yard.makeProp(path.arrays()), panorama = yard.makeProp(horizon.arrays());
   terrain.show(false);
   panorama.show(false);
@@ -30,7 +30,7 @@ export function prepareTrail(world) {
       yard.place.show(false);
       terrain.show(true);
     },
-    update(at) { panorama.show(z-at > crest-8); },
+    update(at) { panorama.show(z-at > crest-16); },
     reveal(at) {
       const t = Math.min(1, Math.max(0, (z-at-crest+2)/4));
       return t*t*(3-2*t);
