@@ -107,7 +107,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     for (const [x, s, h] of [pts[0], pts.at(-1)]) knob(x, s, h - r, r, col, kit);
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]], n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / (r * 0.75)));
-      for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t; wall(x, s, r * 0.92, r * 0.92, h - 2 * r, h, true, true); }
+      for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t; wall(x, s, r * 0.92, r * 0.92, h - 2 * r, h, true, true).soft = true; }
     }
   }
   /* a root lying on the ground: points [x, s, how far it stands out] */

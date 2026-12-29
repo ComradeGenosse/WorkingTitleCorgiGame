@@ -112,7 +112,7 @@ export class Body {
       } if (!hit) break;
     }
   }
-  free(y) { for (const b of this.room.solids) if (!b.off && b.y0 < y + this.tall && b.y1 > y + 1e-4 && this.near(b, SIZE.wide - 0.01)) return false; return true; }
+  free(y) { for (const b of this.room.solids) if (!b.off && !(b.soft && b.y1 <= y + this.stepUp) /* the next bulge of the same root is no ceiling */ && b.y0 < y + this.tall && b.y1 > y + 1e-4 && this.near(b, SIZE.wide - 0.01)) return false; return true; }
   moveY(dy, v1) {
     const y0 = this.p[1], y1 = y0 + dy; if (this.ground || dy <= 0) {
       // the highest thing under the feet between where they were and where they are going
