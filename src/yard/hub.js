@@ -425,11 +425,11 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   const looks = machines.foes.map((f) => {
     const vac = f.kind === 'vacuum';
     const body = mobile((kit) => {
-      if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .1]], 'metal', [.1, .1, .12], 20); kit.lathe(0, 0, 0, [[.36, .1], [.35, .16], [.3, .19], [0, .2]], 'metal', [.62, .64, .68], 20); kit.lathe(0, 0, .2, [[.11, 0], [.09, .035], [0, .04]], 'paint', cream, 12); }
+      if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .1]], 'metal', [.1, .1, .12], 20); kit.lathe(0, 0, 0, [[.36, .1], [.35, .16], [.3, .19], [0, .2]], 'metal', [.62, .64, .68], 20); kit.lathe(0, 0, .19, [[.13, 0], [.11, .045], [0, .05]], 'paint', [.95, .42, .05], 12); }
       else { kit.lathe(0, 0, 0, [[.16, 0], [.07, .05], [.06, .34], [.15, .36], [.15, .44], [0, .47]], 'paint', [.08, .25, .1], 12); kit.lathe(0, 0, .45, [[.07, 0], [.06, .03], [0, .035]], 'paint', red, 10); }
     });
     const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));
-    return { body, calm: eye([.1, .9, .35], .055), angry: eye([1, .1, .05], .08), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
+    return { body, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
   });
   let invulnerable = 0, rider = null;
   const events = [];
@@ -475,7 +475,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     machines.foes.forEach((f, n) => {
       const L = looks[n], y = f.h, on = below && f.state !== 'off', jolt = f.flash > 0 ? sin(f.flash * 90) * .05 : 0, vac = f.kind === 'vacuum';
       put(L.body, f.x + jolt, f.s, y, below);
-      const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .21 : .52);
+      const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .22 : .52);
       put(L.calm, ex + jolt, es, eh, on && !red && f.state !== 'dizzy'); put(L.angry, ex, es, eh + (f.state === 'wind' ? .03 * sin(f.since * 40) : 0), on && red);
       L.stars.forEach((m, i) => { const a = f.yaw * .7 + i * 2 * PI / 3; put(m, f.x + .34 * cos(a), f.s + .34 * sin(a), y + f.K.top + .28, on && f.state === 'dizzy'); });
       L.drops.forEach((m, i) => { const u = ((i + (f.t * 7) % 1) / L.drops.length), d = .25 + u * (f.K.reach - .25), a = f.a; put(m, f.x + sin(a) * d, f.s + cos(a) * d, y + .36 + .09 * sin(PI * u) - .06 * u, on && f.state === 'run'); });
