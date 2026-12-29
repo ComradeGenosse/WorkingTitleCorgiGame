@@ -1,6 +1,6 @@
 # Plan: the boop, next version of the signature effect
 
-For whoever builds it: Codex, Claude, any other AI, or a person. You need nothing from earlier conversations, only this file and the ones under "Read first".
+For whoever builds it: Codex, Claude, any other AI, or a person. Start with this file and the ones under "Read first".
 
 **Stage A is built, and the owner likes it ("yeah that looks way better"). The long version is built for the opening, differently from Stage B below, as he asked on 27 December 2026: nobody is swallowed. Three coats swirl round the star, it swells into one big black, then the blast flings Koba and Nara away (`src/scene/opening.js`, `lean`; `herd.disc`). G in the block room still plays the earlier one-dog version.** [What ships now](signature-effect.md) describes the implementation. The original plan follows, with “today” referring to `4260dc8`. The owner agreed to the idea ("yeah lets do that"). As everywhere in this folder, plain text is what he agreed to and **Proposal** marks details he has not seen. Technical steps are the planner's advice; do it differently if you find something better, as long as "Done when" holds.
 
