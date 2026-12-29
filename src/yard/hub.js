@@ -237,9 +237,9 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
 
   /* ---- the porch: a crawlway under a fallen board ---- */
   for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.5, (b - a) / 2, 1.1, -1, 1.9, shade(wood, .65)); /* back to the edge: no way round behind */
-  block(-12, 104.2, .75, .8, at(-12, 104) + .355, 1.9, shade(wood, .9), true);
+  block(-12, 104.45, .75, 1.05, at(-12, 104) + .355, 1.9, shade(wood, .9), true); /* the board lies right back to the edge: nothing to drop down behind it */
   k.box(-12.75, -11.25, -.2, .34, -105.6, -105.4, 'paint', dark);
-  for (let x = -18; x <= -6; x += .9) k.box(x - .34, x + .34, 1.9, 2.06 + .1 * hash(floor(x), 1), -105, -103.3, 'paint', shade(wood, .8 + .35 * hash(floor(x * 2), 4)));
+  for (let x = -18; x <= -6; x += .9) k.box(x - .34, x + .34, 1.9, 2.06 + .1 * hash(floor(x), 1), -105.6, -103.3, 'paint', shade(wood, .8 + .35 * hash(floor(x * 2), 4)));
 
   /* ---- the street corner: mailbox, arch, and what was left out on the lawn ---- */
   for (const x of [-36.2, -26.2]) block(x, 41.2, .5, .5, -1, 8.6, cream);

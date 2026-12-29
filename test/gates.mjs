@@ -39,6 +39,9 @@ console.log('  no new step leads to the three high places');
 const behind = [...explore(g, [at(-4, 103), at(-20, 103)], { cell: 0.7, dirs: 16, limit: 6000, plans: [PLANS.walk, PLANS.leap, PLANS.dashjump], bounds: (x, s) => s > 96 && s < 107 && x > -24 && x < 0 }).nodes.values()].filter((n) => n.p[0] < -5.8 && n.p[0] > -18.2 && n.p[1] > 105.1 && n.p[2] < 1.5);
 assert.equal(behind.length, 0, 'she gets round behind the porch: ' + behind.slice(0, 3).map((n) => n.p.map((v) => v.toFixed(1))));
 console.log('  no way round behind the porch');
+/* nor over the top of it: from the edge wall and the porch roof there is no hole to drop through behind the board */
+for (let x = -12.6; x <= -11.4; x += 0.2) for (const s of [105.1, 105.2, 105.34]) { g.put(x, s, 2.3); for (let i = 0; i < 960; i++) g.step(); const [X, S, h] = g.local(); assert(!(h < 1 && S > 103.4 && X > -12.8 && X < -11.2), 'she drops in behind the porch board at ' + [X, S, h].map((v) => v.toFixed(2))); }
+console.log('  no way in over the top of the porch');
 /* without the pod nobody gets to the far side of the pipe's roof: what lies in it wants the slide */
 {
   const [px, ps] = PAWS.drain; g.room.lacks = { crouch: false, dash: false };
