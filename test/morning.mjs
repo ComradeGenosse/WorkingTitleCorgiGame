@@ -64,7 +64,7 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     for(let i=1;i<14;i++){ const t=i/15; if(A[1]+d[1]*t<room.land(A[0]+d[0]*t,A[2]+d[2]*t)-.05) return true; }
     return room.walls.some(q=>{ if(q.off||q.thin) return false; /* thin: stems, and the open roof over the slide way */ let lo=0,hi=.93; for(const [k,l,h] of [[0,q.x0,q.x1],[1,q.y0,q.y1],[2,q.z0,q.z1]]){ if(Math.abs(d[k])<1e-9){ if(A[k]<l||A[k]>h) return false; continue; } let p=(l-A[k])/d[k], r=(h-A[k])/d[k]; if(p>r)[p,r]=[r,p]; lo=Math.max(lo,p); hi=Math.min(hi,r); if(lo>hi) return false; } return true; }); };
   const hidden=()=>{ const p=w.body.p, fx=sin(w.body.yaw), fz=cos(w.body.yaw), up=w.body.low?.6:1; return [[.34,.45],[0,.34],[-.3,.3]].every(([f,h])=>blocked([p[0]+fx*f,p[1]+h*up,p[2]+fz*f])); };
-  const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,1,true], bone:[1,0,false], crater:[0,0,false], craterback:[0,0,false], rake:[0,0,false], riftfloor:[0,0,false], mailbox:[1,1,false], pot:[0,0,false], drain:[0,0,true], leaves:[0,1,false], fence:[1,0,false], lift:[0,0,false] };
+  const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,1,true], bone:[1,0,false], crater:[0,0,false], craterback:[0,0,false], rake:[0,0,false], riftfloor:[0,0,false], mailbox:[1,1,false], pot:[0,0,false], drain:[0,0,true], leaves:[0,1,false], fence:[1,0,false], lift:[0,0,false], gardenreturn:[1,0,false], mailboxreturn:[0,0,false], fencereturn:[0,0,false] };
   assert.deepEqual(Object.keys(legs).sort(),Object.keys(want).sort());
   for(const [name,leg] of Object.entries(legs)){
     hub.reset();

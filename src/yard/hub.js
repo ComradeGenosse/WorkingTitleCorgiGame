@@ -425,7 +425,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   const looks = machines.foes.map((f) => {
     const vac = f.kind === 'vacuum';
     const body = mobile((kit) => {
-      if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .15], [.3, .19], [0, .2]], 'metal', [.12, .12, .14], 20); kit.lathe(0, 0, .2, [[.11, 0], [.09, .035], [0, .04]], 'paint', cream, 12); }
+      if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .1]], 'metal', [.1, .1, .12], 20); kit.lathe(0, 0, 0, [[.36, .1], [.35, .16], [.3, .19], [0, .2]], 'metal', [.62, .64, .68], 20); kit.lathe(0, 0, .2, [[.11, 0], [.09, .035], [0, .04]], 'paint', cream, 12); }
       else { kit.lathe(0, 0, 0, [[.16, 0], [.07, .05], [.06, .34], [.15, .36], [.15, .44], [0, .47]], 'paint', [.08, .25, .1], 12); kit.lathe(0, 0, .45, [[.07, 0], [.06, .03], [0, .035]], 'paint', red, 10); }
     });
     const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));

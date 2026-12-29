@@ -6,14 +6,14 @@ D=json.load(open(sys.argv[1]))
 OUT=os.path.join(sys.argv[2],'')
 F='/usr/share/fonts/truetype/dejavu/DejaVuSans'
 font=lambda n,b=False: ImageFont.truetype(F+('-Bold' if b else '')+'.ttf',n)
-INK=(22,57,57); CREAM=(248,245,234); MUTED=(82,108,101); RUST=(172,76,40); GOLD=(255,202,79); MINT=(89,228,198); RED=(217,84,50); PINK=(255,120,172); BLUE=(70,160,240); WHITE=(255,255,255)
+INK=(22,57,57); CREAM=(248,245,234); MUTED=(82,108,101); RUST=(172,76,40); GOLD=(255,202,79); MINT=(89,228,198); RED=(217,84,50); PINK=(255,120,172); BLUE=(70,160,240); WHITE=(255,255,255); VIOLET=(126,74,196)
 nx,ns,c,x0,s0=D['nx'],D['ns'],D['c'],D['x0'],D['s0']
 H=np.array(D['hs']).reshape(ns,nx); K=np.array(D['ks']).reshape(ns,nx); names=D['kinds']
 S=20; X1=x0+(nx-1)*c; S1=s0+(ns-1)*c
 MW,MH=int((X1-x0)*S),int((S1-s0)*S); LEFT,TOP=40,170
 def pt(x,s): return (LEFT+(x-x0)*S, TOP+(S1-s)*S)
 # ground: colour by kind, lit from the upper left, contour lines
-base={'turf':(122,150,84),'face':(150,128,108),'drive':(176,172,162),'soil':(160,128,98),'rock':(156,150,140),'broken':(176,130,100),'fissure':(96,66,52),'ramp':(196,164,124),None:(122,150,84),'joint':(148,144,134),'trench':(104,100,92)}
+base={'turf':(122,150,84),'face':(150,128,108),'drive':(176,172,162),'soil':(160,128,98),'rock':(156,150,140),'broken':(176,130,100),'fissure':(96,66,52),'ramp':(196,164,124),None:(122,150,84),'joint':(148,144,134),'trench':(104,100,92),'rift':(124,86,64),'talus':(150,122,92)}
 rgb=np.array([base[n] for n in names],float)[K]
 gs,gx=np.gradient(H,c)
 light=np.clip(1.0+np.clip(gx,-2,2)*0.11-np.clip(gs,-2,2)*0.11,0.7,1.22)
@@ -76,7 +76,11 @@ def route(names_,col,w=6,dash=False):
                 run=0; u=((b[0]-a[0])/L,(b[1]-a[1])/L); v=(-u[1],u[0]); tip=(b[0]+u[0]*11,b[1]+u[1]*11)
                 d.polygon([tip,(b[0]-u[0]*7+v[0]*10,b[1]-u[1]*7+v[1]*10),(b[0]-u[0]*7-v[0]*10,b[1]-u[1]*7-v[1]*10)],fill=col,outline=INK)
 route(['hub'],(236,236,226),5,True)
-route(['descent'],WHITE); route(['garden','bone'],PINK); route(['crater'],GOLD); route(['mailbox','pot'],BLUE)
+route(['gardenreturn'],PINK,5,True); route(['craterback'],GOLD,5,True); route(['mailboxreturn','fencereturn'],BLUE,5,True)
+route(['descent'],WHITE); route(['garden','bone','drain','leaves'],PINK); route(['crater','rake','riftfloor'],GOLD); route(['mailbox','pot','fence'],BLUE)
+# the pot lift, over everything
+for a_,b_ in zip(D['lift']['path'],D['lift']['path'][1:]): dashed(pt(a_[0],a_[1]),pt(b_[0],b_[1]),VIOLET,9,16,8)
+for q in (D['lift']['path'][0],D['lift']['path'][-1]): px_,py_=pt(q[0],q[1]); d.ellipse((px_-20,py_-20,px_+20,py_+20),outline=VIOLET,width=7)
 # shortcuts that a knot lets down
 for a,b in [((-28.9,45),(-33.7,56.4)),((-44.9,91.4),(-38.6,74.2))]:
     A,B=pt(*a),pt(*b); dashed(A,B,(12,120,104),7,14,10)
@@ -88,7 +92,10 @@ bones=[(-4.32,14),(-28,44),(-37.4,43.6),(-49,86)]
 for x,s in bones:
     if s>s0: mark(x,s,GOLD,'B')
 mark(-39.8,96.8,PINK,'A')
-for x,s,h in D['pods']['knots']: mark(x,s,MINT,'K')
+for x,s,h in D['pods']['knots']+[D['lift']['knot']]: mark(x,s,MINT,'K')
+for x,s in D['beds']: mark(x,s,(188,214,255),'Z',15)
+for q in D['paws']: mark(q['x'],q['s'],(240,224,200),'P',14)
+for f in D['foes']: mark(f['x'],f['s'],(60,60,66),'V' if f['kind']=='vacuum' else 'S',15,CREAM)
 locks=[(-27.3,96.95),(-12,104.2),(-41.2,67.6),(-51.6,66.4),(-35.9,43),(-42,36.65)]
 for x,s in locks: mark(x,s,RED,'×',17,CREAM)
 # names
@@ -100,24 +107,27 @@ for name,x,s,rx,rs,h,kind in D['terraces']:
     tag(x,s,label,16,*off)
 tag(-42.6,103.5,'FLOWER GARDEN',24); tag(-49.8,74.6,'IMPACT CRATER',24); tag(-44,31.9+2.0,"Koba's cracked wall",17,40,-2)
 tag(-31.2,39.6,'MAILBOX  and  ARCH',24); tag(5,103.3,'DRIVEWAY HUB',24); tag(-12,106.6,'porch crawlway',18)
-tag(-26.5,100.0,'root wall: slide way',17,60,0); tag(-37.6,45.9,'post cap 3.8',16); tag(-41.2,70.3,'high shard 5.25',16); tag(-51.6,63.4,'far shard',16)
-tag(-21.4,38.6,'mailbox',17); tag(-33.4,48.0,'flower pot',16,48,0); tag(-22.3,52.6,'parcels',16); tag(2.4,78.0,'split drive',17); tag(-23.5,86.9,'entry stones',16)
+tag(-26.5,100.0,'root wall: slide way',17,60,0); tag(-37.6,45.9,'post cap 3.8',16); tag(-46.4,69.6,'high shard 5.25',16); tag(-51.6,63.4,'far shard',16)
+tag(-21.4,38.6,'mailbox',17); tag(-33.4,48.0,'flower pot',16,48,0); tag(-22.3,52.6,'parcels',16); tag(2.4,77.0,'split drive',17); tag(-23.5,86.9,'entry stones',16)
+tag(-13.6,61.5,'POT LIFT',19); tag(-37.8,58.5,'the rift',17); tag(-32.6,72.6,'rake beam',16); tag(-41.3,100.0,'drain pipe (slide)',16,0,34); tag(-50.2,95.0,'leaves',16,0,32); tag(-48.4,39.9,'broken fence',16,0,-32)
 # head and foot
-t(LEFT,52,'REGION 1A  /  GRAYBOX PASS 2',24,RUST,'lm',True); t(LEFT,112,'The yard as the obstacle course: routes, shortcuts, gates',44,INK,'lm',True)
+t(LEFT,52,'REGION 1A  /  GRAYBOX PASS 3',24,RUST,'lm',True); t(LEFT,112,'The playable foundation: routes, returns, shortcuts, encounters',44,INK,'lm',True)
 t(LEFT+MW,52,'HOUSE ↑    STREET ↓',22,MUTED,'rm',True)
 px=LEFT+MW+45; y=TOP+20
 def head(s):
     global y; t(px,y,s,28,INK,'lm',True); y+=52
 head('Routes (as driven in the test)')
-for col,name,sub in [(WHITE,'Descent','%.1f s down, %.0f s back up'%(D['paths']['descent']['secs'],D['paths']['ascent']['secs'])),((236,236,226),'Driveway loop (dashed)','%.0f s round'%D['paths']['hub']['secs']),(PINK,'Flower garden, bone stone','%.0f s'%(D['paths']['garden']['secs']+D['paths']['bone']['secs'])),(GOLD,'Impact crater','%.0f s in and out'%D['paths']['crater']['secs']),(BLUE,'Mailbox, arch, flower pot','%.0f s'%(D['paths']['mailbox']['secs']+D['paths']['pot']['secs']))]:
-    d.line((px,y,px+52,y),fill=INK,width=14); d.line((px+2,y,px+50,y),fill=col,width=8); t(px+70,y-8,name,22,INK,'lm',True); t(px+70,y+20,sub,18,MUTED); y+=70
-y+=20; head('Marks')
-for col,l,tc,name,sub in [(GOLD,'B',INK,'Golden Bone','a fourth is above the overlook, off this map'),(PINK,'A',INK,'Seed pod','stand-in for learning Belly Slide'),(MINT,'K',INK,'Knot','step on it and a shortcut falls'),(RED,'×',CREAM,'Gate','locked, or needs a later ability')]:
-    d.ellipse((px+8,y-18,px+44,y+18),fill=col,outline=INK,width=3); t(px+26,y,l,21,tc,'mm',True); t(px+70,y-8,name,22,INK,'lm',True); t(px+70,y+20,sub,17,MUTED); y+=70
-dashed((px,y),(px+52,y),(12,120,104),7); t(px+70,y-8,'Shortcut',22,INK,'lm',True); t(px+70,y+20,'arch board → shards; broad leaf → far rim',17,MUTED); y+=85
+P_=lambda *n: sum(D['paths'][k]['secs'] for k in n)
+for col,name,sub,dsh in [(WHITE,'Descent','%.0f s down, %.0f s climbing back'%(P_('descent'),P_('ascent')),False),((236,236,226),'Driveway loop (dashed)','%.0f s round'%P_('hub'),True),(PINK,'Flower garden, pipe, leaves','%.0f s out, %.0f s home'%(P_('garden','bone'),P_('gardenreturn')),False),(GOLD,'Impact crater, three ways','%.0f s over the slabs'%P_('crater'),False),(BLUE,'Mailbox, pot, broken fence','%.0f s out, %.0f s home'%(P_('mailbox','pot'),P_('mailboxreturn')),False),(VIOLET,'Pot lift','%.0f s up, instead of climbing'%D['lift']['secs'],True)]:
+    d.line((px,y,px+52,y),fill=INK,width=14); d.line((px+2,y,px+50,y),fill=col,width=8); t(px+70,y-8,name,22,INK,'lm',True); t(px+70,y+20,sub,18,MUTED); y+=66
+t(px,y-12,'Dashed in a route colour: the way home.',17,MUTED); y+=30
+head('Marks')
+for col,l,tc,name,sub in [(GOLD,'B',INK,'Golden Bone','a fourth is above the overlook, off this map'),(PINK,'A',INK,'Seed pod','stand-in for learning Belly Slide'),(MINT,'K',INK,'Knot','step on it: a shortcut falls, or the pot comes'),(RED,'×',CREAM,'Gate','locked, or needs a later ability'),((60,60,66),'V',CREAM,'Robot vacuum (V), sprinkler (S)','placeholder enemies'),((188,214,255),'Z',INK,'Dog bed','rest, hearts back, machines on'),((240,224,200),'P',INK,'Paw print','placeholder, a proposal')]:
+    d.ellipse((px+8,y-18,px+44,y+18),fill=col,outline=INK,width=3); t(px+26,y,l,21,tc,'mm',True); t(px+70,y-8,name,22,INK,'lm',True); t(px+70,y+20,sub,17,MUTED); y+=58
+dashed((px,y),(px+52,y),(12,120,104),7); t(px+70,y-8,'Shortcut a knot lets down',22,INK,'lm',True); t(px+70,y+20,'arch board → shards; broad leaf → far rim',17,MUTED); y+=72
 head('Gates')
-for a,b in [('Root wall slot','snags hold until the pod is taken'),('Porch crawlway','same snags'),('Post cap, high shard','Spring Tail'),('Far shard','air dash'),("Cracked wall (only gold)","Koba's charge")]:
-    t(px,y,a,20,INK,'lm',True); t(px,y+27,b,18,MUTED); y+=64
+for a_,b_ in [('Root wall slot, porch crawlway','snags: hold until the pod is taken'),('Drain pipe','needs Belly Slide'),('Post cap, high shard','Spring Tail'),('Far shard','air dash'),("Cracked wall (only gold)","Koba's charge")]:
+    t(px,y,a_,20,INK,'lm',True); t(px,y+26,b_,18,MUTED); y+=60
 y+=30; d.line((px,y,px+10*S,y),fill=INK,width=7); t(px,y+28,'10 m',20,INK,'lm',True)
 t(LEFT,TOP+MH+45,'Drawn from the game\'s own terrain and collision shapes. Lines on the ground every 0.75 m of height, every 2 m above 5 m. Heights are metres above the driveway.',19,MUTED)
 im.save(OUT+'route-map.png'); print(im.size)

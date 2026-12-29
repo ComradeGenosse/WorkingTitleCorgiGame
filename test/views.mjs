@@ -29,6 +29,7 @@ export const views = {
     'west-leaves': { eye: [-38, 86, 7], look: [-50, 95, 3], fov: 50 },
     'broken-fence': { eye: [-44, 52, 6], look: [-47, 40, 1], fov: 55 },
     'parcels-vacuum': { from: [-23.6, 63.5], to: [-19.5, 59] },
-    'hillside-foot': { eye: [-26, 80, 6], look: [-8, 58, 6], fov: 60 }
+    'hillside-foot': { eye: [-26, 80, 6], look: [-8, 58, 6], fov: 60 },
+    'hub-machines': { eye: [-4, 76, 3.2], look: [5, 87, 0], fov: 55 }
   }
 };
