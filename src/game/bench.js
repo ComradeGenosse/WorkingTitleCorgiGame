@@ -20,7 +20,7 @@ export async function bench(game, { live = false, segments = Object.keys(SEGMENT
     const timed = timer && k % 4 === 0; if (timed) timer.begin(); game.tick(dt); const cpu = performance.now() - a; if (timed) jobs.push(timer.end().then((x) => { if (x) gpu.push(x.delta); })); if (!live) await device.queue.onSubmittedWorkDone();
     rows.push({ ms: live ? gap : performance.now() - a, cpu, s: O[2] - body.p[2], made: [C.pipelines + C.computes - before[0], C.shaders - before[1], C.madeBytes - before[2]] });
   };
-  const put = async (x, s, toX, toS, settle = 60) => { const y = hub.ground.height(x, s), yaw = Math.atan2(toX - x, -(toS - s)); body.place(O[0] + x, O[1] + y, O[2] - s, yaw); play.settle(yaw); world.cut = true; I = IDLE; for (let i = 0; i < settle; i++) await one([], [], 1); await Promise.all(jobs); last = performance.now(); };
+  const put = async (x, s, toX, toS, settle = 60) => { const X = O[0] + x, Z = O[2] - s, yaw = Math.atan2(toX - x, -(toS - s)); body.place(X, play.room.land(X, Z), Z, yaw); play.settle(yaw); world.cut = true; I = IDLE; for (let i = 0; i < settle; i++) await one([], [], 1); await Promise.all(jobs); last = performance.now(); };
   const run = {
     climb: async (rows, gpu) => {
       hub.quiet = true; await put(0, 0.3, 0, 3); const P = pilot(CLIMB.map(([s, x]) => [x, s])); let over = 0;
