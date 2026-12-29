@@ -159,6 +159,7 @@ export class Cinema {
   constructor(yard) {
     const land = yard.land; this.yard = yard; this.on = false;
     { const g = fracture(yardArrays(land, yard.play, true), [X(0), line(0) + LIFT, Z(0)]); this.copy = yard.makeProp(g); this.copy.body.frustumCulled = this.copy.cast.frustumCulled = false; this.g = g; this.norm = g.normal.slice(); g.position0 = g.position.slice(); this.shape = ''; this.far = []; const sum = {}; g.block.forEach((b, i) => { if (b < 0) return; this.far.push(i); const e = (sum[b] ||= [0, 0]); e[0] += g.position[i * 3]; e[1]++; }); this.mid = []; for (const b in sum) this.mid[b] = sum[b][0] / sum[b][1]; }
+    this.cache = this.places(); /* worked out now, behind the loading picture: in the middle of the ending it stopped the picture for a tenth of a second */
     this.after = new Aftermath(yard, { flower, clump, Kit, hex });
     this.drive = live(yard, (k, g) => drive(k, land, g)); this.stones = live(yard, (k, gs) => stones(k, land, gs || 0)); this.pebbles = live(yard, (k, t) => pebbles(k, land, t));
     this.clumps = CLUMPS.map((c) => live(yard, (k, q) => { const [g, whip, dx, dz] = q || [0, 0, 0, 0]; clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g), 34, whip, dx, dz); }));
@@ -179,7 +180,7 @@ export class Cinema {
      porch, facade, house: how far each has grown (rupture.js); split: how far apart each cut is */
   house(form) {
     const key = [form.porch, form.facade, form.house, ...form.split, form.twist, form.draw].map((v) => v.toFixed(4)).join(); if (key === this.shape) return; this.shape = key;
-    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], C = this.cache ??= this.places(), { at, of, gap, lo, hi } = C, [s0, s1, s2] = form.split, p = [0, 0, 0], s = [1, 1], m1 = [0, 0], m2 = [0, 0, 0, 0];
+    const a = this.copy.body.geometry.attributes, P = a.position.array, N = a.normal.array, M = this.norm, o = [X(0), line(0) + LIFT, Z(0)], C = this.cache, { at, of, gap, lo, hi } = C, [s0, s1, s2] = form.split, p = [0, 0, 0], s = [1, 1], m1 = [0, 0], m2 = [0, 0, 0, 0];
     for (let n = 0; n < at.length; n++) { const i = at[n], j = i * 3, q = n * 13, k = of[q + 3];
       if (k === 1) { m1[0] = of[q + 4]; m1[1] = of[q + 5]; } else if (k === 2) { m2[0] = of[q + 4]; m2[1] = of[q + 5]; m2[2] = of[q + 6]; m2[3] = of[q + 12]; }
       shaped(form, of[q], of[q + 1], of[q + 2], k, p, s, k === 1 ? m1 : k === 2 ? m2 : null);
