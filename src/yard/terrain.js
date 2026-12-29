@@ -166,7 +166,9 @@ export function shape(x, s) {
   if (x <= -16.6 && x >= -19) { const [a, k] = drive(x, s), [b, l] = lawn(x, s); h = a + (b - a) * side; kind = side > 0.5 ? l : k; }
   /* where the drive runs under the massif it lies flat */
   if (s < 71 && x > -15) h *= smooth((s - 68) / 3);
-  if (x > -18.5 && x < 19 && s < 74) { const [m, k] = massif(x, s); if (m > h + 0.02) return [m, k]; }
+  if (x > -18.5 && x < 19 && s < 74) { const [rock, k] = massif(x, s), m = min(rock, max(0, (17.2 - x) * 5)); /* a way out stays open along the east wall: no pocket to be left in */ if (m > h + 0.02) return [m, k]; }
+  /* the two low ways lie dead flat, or one could stand up in one end of them and not in the middle */
+  for (const [cx, cs, rx, rs, v] of [[-27.3, 96.95, 1.9, 0.8, 0.04], [-12, 104.2, 1.0, 1.1, -0.09]]) { const k = smooth((rx + 0.6 - abs(x - cx)) / 0.6) * smooth((rs + 0.5 - abs(s - cs)) / 0.5); h += (v - h) * k; }
   return [h, kind];
 }
 

@@ -116,7 +116,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
 
   /* ---- the edges of the slice ---- */
   for (const [x, s, w, d] of [[-63, 71, .5, 38], [19.5, 89, .5, 17], [-22, 106, 42.5, .5], [-40, 33.9, 24, .5]]) {
-    block(x, s, w, d, -5, 1.5, abs(x) > 30 ? shade(turf, 0.8) : rock); wall(x, s, w, d, -6, 7, false, true);
+    block(x, s, w, d, -5, 1.5, abs(x) > 30 ? shade(turf, 0.8) : rock); wall(x, s, w, d, -6, 45, false, true); /* and nobody stands on top of the edge */
   }
   wall(19.5, 52, .5, 20, -3, 45, false, true);
   /* behind the overlook: a face of rock, and nobody gets back up past it except by the trail */
@@ -281,6 +281,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     zig([[.5, 1], [.42, .72], [.55, .55], [.47, .3], [.6, 0]]); zig([[.55, .55], [.76, .62], [.92, .5]]); zig([[.42, .72], [.22, .66], [.1, .82]]); zig([[.47, .3], [.28, .18], [.14, .24]]);
   }
   for (const e of [-1, 1]) block(-42 + e * 2.05, 35.6, .3, 1.2, -1.4, 2.4, rock);
+  wall(-42, 35.1, 2.35, 1.73, 1.5, 45, false, true); /* a lid: nothing gets into the nook from above and is left there */
   { const y = at(-42, 36.8); block(-42, 36.65, 1.75, .18, y - .6, y + 2.2, shade(rock, .85)); cracks(-43.6, -40.4, y + .1, y + 2.1, -36.85); }
 
   /* ---- what can be picked up or set off ---- */

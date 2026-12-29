@@ -10,6 +10,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | The block room | Prana and Koba can be played; how it feels is still being tuned with the owner |
 | Changing dogs | a soft black star swallows the whole dog and pops the next one out. **Stage A is built and the owner likes it** |
 | The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Passes 1–4 and the guided opening polish are built. **Pass 4.5 awaits owner playtesting on opening-draft. Use ?place=game&at=garage for the garage alone.** The whole plan is in `design/playable-opening.md` |
+| Region 1A, the yard after the opening | graybox pass 2 on branch `graybox-pass-2-organic`, `?place=region1a`, **awaits the owner's playtest**: `design/regions/1a/pass-2/README.md` |
 | The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them; the quieter reflections in the eyes wait for his verdict. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`; on branch `opening-rupture`) **waits for his verdict**: `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 

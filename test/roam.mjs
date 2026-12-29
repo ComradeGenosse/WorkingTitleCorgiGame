@@ -1,0 +1,16 @@
+// The whole of Region 1A, tried every way by the real controller: what can be reached, and from where nobody gets back. About a quarter of an hour; not part of npm test.
+// node test/roam.mjs          nothing set off
+// node test/roam.mjs bridged  both shortcuts down
+import { region, explore, canReach, reached, PLANS } from './explore.mjs';
+import { LOCKED, GARDEN, CRATER_WAY } from '../src/yard/hub.js';
+const g = region(), { hub } = g;
+if (process.argv[2] === 'bridged') for (const e of hub.entities) if (e.kind === 'knot') for (const b of e.bridge.solids) b.off = false;
+const { nodes, tries } = explore(g, [[-0.72, 33.8, hub.ground.height(-0.72, 33.8)]], { cell: 0.9, dirs: 12, limit: 3e6, plans: [PLANS.walk, PLANS.hop, PLANS.leap, PLANS.longleap, PLANS.dashjump, PLANS.slide] });
+console.log(nodes.size, 'places stood on,', tries, 'tries');
+for (const [name, x, s, , h] of [...GARDEN, ...CRATER_WAY]) console.log(reached(nodes, x, s, h, 1.2) ? 'reached ' : 'NOT REACHED ', name);
+for (const [name, x, s, r, h] of Object.values(LOCKED)) console.log(reached(nodes, x, s, h, r) ? 'GOT ONTO ' : 'locked ', name);
+const inside = (p) => p[0] > -63.5 && p[0] < 19.6 && p[1] > 33.6 && p[1] < 105.5;
+const home = canReach(nodes, (p) => p[1] > 70 && p[1] < 100 && Math.abs(p[0]) < 18 && p[2] < 1);
+const stuck = [...nodes].filter(([k, n]) => !home.has(k) && inside(n.p) && n.out.size > 0);
+console.log('places inside the yard with no way back to the drive:', stuck.length); for (const [, n] of stuck.slice(0, 30)) console.log('  ', n.p.map((v) => v.toFixed(2)).join(', '));
+console.log('places outside the edges:', [...nodes.values()].filter((n) => n.p[0] < -63.5 || n.p[0] > 19.6 || n.p[1] > 106.5).length);
