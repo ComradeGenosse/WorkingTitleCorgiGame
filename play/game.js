@@ -874,7 +874,7 @@ fn film(c0: vec3<f32>, g: vec4<f32>) -> vec3<f32> { var c = agx(c0); let l = dot
 worst ${i(h.worst)} ms \xB7 game\u2019s own work ${i(d.median)} ms
 ${t.w}\xD7${t.h}${t.W!==t.w?` shown ${t.W}\xD7${t.H}`:""} \xB7 resolution \xD7${i(e.auto,2)}`);let f=this.graph,p=f.canvas.width,m=f.canvas.height;f.clearRect(0,0,p,m),f.fillStyle="rgba(255,255,255,.25)",f.fillRect(0,m-16.7/40*m,p,1),f.fillStyle="#ffd48a",this.ms.forEach((x,g)=>{let y=Math.min(1,x/40)*m;f.fillRect(g/600*p,m-y,1,y)})}s("gpu",Object.keys(this.pass).length?IA.filter(h=>this.pass[h]!==void 0).map(h=>`${h.padEnd(8)}${i(this.pass[h],2)}`).join(`
 `)+`
-total   ${i(IA.reduce((h,d)=>h+(this.pass[d]||0),0),2)}`:e.gpu?`total ${i(e.gpu,2)}`:"no timer on this card");let n=0,o=0,a=(h,d)=>{let f=d&&h.visible;h.isMesh&&(o++,f&&n++);for(let p of h.children)a(p,f)};a(t.scene,!0),a(t.glass,!0);let l=e.r.counts,c=t.herd;s("drawn",`draw calls ${this.draws} \xB7 triangles ${i((this.tris||0)/1e6,2)} M + fur
+total   ${i(IA.reduce((h,d)=>h+(this.pass[d]||0),0),2)}`:e.gpu?`total ${i(e.gpu,2)}`:e.timer?"not measured yet":"no timer on this card");let n=0,o=0,a=(h,d)=>{let f=d&&h.visible;h.isMesh&&(o++,f&&n++);for(let p of h.children)a(p,f)};a(t.scene,!0),a(t.glass,!0);let l=e.r.counts,c=t.herd;s("drawn",`draw calls ${this.draws} \xB7 triangles ${i((this.tris||0)/1e6,2)} M + fur
 things shown ${n} of ${o}
 fur strands: short ${c.nShort||0}, long ${c.nLong||0} (fewer with distance)
 buffers ${i(l.bufferBytes/1e6,0)} MB \xB7 textures ${i(l.textureBytes/1e6,0)} MB${performance.memory?` \xB7 script ${i(performance.memory.usedJSHeapSize/1e6,0)} MB`:""}
