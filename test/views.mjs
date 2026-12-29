@@ -8,7 +8,7 @@ export const views = {
     'wide-from-house': { eye: [-6, 112, 24], look: [-10, 60, 4], fov: 60 },
     overlook: { from: [-0.72, 33.7], to: [-3, 45] },
     'descent-middle': { from: [5.4, 50.4], to: [0, 62] },
-    'descent-foot': { from: [1.4, 69.4], to: [0, 82] },
+    'descent-foot': { from: [5, 64.4], to: [1, 78] },
     hub: { from: [0, 76], to: [-6, 95] },
     'garden-way-in': { from: [-17, 84], to: [-30, 89] },
     'garden-summit': { from: [-39.8, 96.8, 3.85], to: [-28, 90] },

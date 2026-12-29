@@ -75,11 +75,11 @@ async function run(name) {
   try {
     await new Promise((ok, no) => {
       const turn = (now) => { try {
-        const dt = Math.min(0.05, (now - last) / 1000); if (now - last > 34) F.late++; last = now; F.frames++;
+        /* the pilot counts in 60ths of a second, whatever the screen shows */ if (now - last < 15) return requestAnimationFrame(turn); const dt = 1 / 60; if (now - last > 34) F.late++; last = now - last > 34 ? now : last + 1000 / 60; F.frames++;
         const b = walk.body, lx = b.p[0] - O[0], ls = O[2] - b.p[2], o = P.step(lx, ls, b.p[1] - O[1], b.ground, b.speed), a = walk.view.a, sn = Math.sin(a), cs = Math.cos(a), wx = o.x, wz = -o.s;
         /* the camera is turned gently toward where the way goes next, as a player would */ let swing = 0; const n = leg.points[Math.min(P.index + 1, leg.points.length - 1)], dx = n[0] - lx, ds = n[1] - ls; if (Math.hypot(dx, ds) > 1.2 && !P.done) { const d = Math.atan2(dx, -ds) - a; swing = (d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) * (1 - Math.exp(-1.2 * dt)); }
         I = { x: -wx * cs + wz * sn, z: wx * sn + wz * cs, look: [0, 0], swipe: [-swing, 0], held: { jump: o.jump, crouch: o.crouch }, hit: { jump: o.jumpHit, rush: o.rushHit, crouch: o.crouchHit } };
-        G.tick(dt || 1 / 60); x.drawImage(view, 0, 0, S.w, S.h); label(x, stamp(name) + '  autopilot', S.w, S.h);
+        G.tick(dt); x.drawImage(view, 0, 0, S.w, S.h); label(x, stamp(name) + '  autopilot', S.w, S.h);
         S.at = `${name}: point ${P.index} of ${leg.points.length}, ${((now - t0) / 1000).toFixed(0)} s`;
         if (P.done) after += dt; if (after > 1) return ok(); if (now - t0 > 90000) return no(new Error('stuck before point ' + P.index)); requestAnimationFrame(turn);
       } catch (e) { no(e); } }; requestAnimationFrame(turn);
