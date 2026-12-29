@@ -22,6 +22,7 @@ export class View {
       const lower = (this.room.trail.lower?.(y) || 0)*(1-downhill), bloom = this.room.trail.clearing?.(z) || 0;
       e = clamp(e + .12*lower + .30*downhill + .56*(this.room.trail.lip?.(z) || 0) + .29*reveal - .165*bloom,-.55,1.35);
       a += .31*reveal;
+      const peek = this.room.trail.peek?.(x,z) || 0; e += (.92 - e)*peek;
       far += .75*lower + .8*downhill + 3.95*reveal - .38*bloom;
       this.at.y +=  .08*lower + .17*downhill + 3.60 * reveal + .59*bloom;
       fov += 8 + 2*lower + 6*downhill + 31 * reveal + 3*bloom;

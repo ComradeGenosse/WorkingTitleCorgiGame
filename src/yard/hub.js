@@ -2,7 +2,7 @@
    Coordinates relative to awakening: x across, s forward toward the house (world -Z), h above the driveway.
    The ground itself is in terrain.js; what stands on it is here. */
 import { Kit } from './build.js';
-import { makeTerrain, massif, noise, hash, AREA, STEEP } from './terrain.js';
+import { makeTerrain, massif, noise, hash, smooth, AREA, STEEP } from './terrain.js';
 export const base = -23.4;
 const { sin, cos, hypot, abs, min, max, floor, ceil, PI } = Math;
 
@@ -205,8 +205,11 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   }
   /* over the slot: roots with daylight between them, so that one sees her slide */
   wall(mid, gapMid, (WALL.x1 - WALL.x0) / 2, (WALL.gap[1] - WALL.gap[0]) / 2, at(mid, gapMid) + .355, WALL.top, false, true);
-  for (let x = WALL.x0 + .2; x <= WALL.x1 - .1; x += .72) k.bar([[x, .5, -WALL.gap[0] + .2], [x + .1, .53, -gapMid], [x, .5, -WALL.gap[1] - .2]], .13, 'dirt', shade(wood, 1.15), 7);
+  for (let x = WALL.x0 + .35; x <= WALL.x1 - .1; x += 1.2) k.bar([[x, .5, -WALL.gap[0] + .2], [x + .1, .53, -gapMid], [x, .5, -WALL.gap[1] - .2]], .13, 'dirt', shade(wood, 1.15), 7);
   for (const s of [WALL.gap[0] - .1, WALL.gap[1] + .1]) k.bar([[WALL.x0, .2, -s], [mid, WALL.top - .2, -s], [WALL.x1, .2, -s]], .3, 'dirt', wood, 9);
+
+  /* in the low way the camera looks down between the roots, or one would not see her at all */
+  route.peek = (X, Z) => smooth(1 - (abs(oz - Z - gapMid) - .9) / 1.2) * smooth(1 - (abs(X - ox - mid) - 2) / 1.8);
 
   /* ---- the porch: a crawlway under a fallen board ---- */
   for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.2, (b - a) / 2, .8, -1, 1.9, shade(wood, .65));
