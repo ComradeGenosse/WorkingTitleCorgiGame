@@ -408,7 +408,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     kit.bar([[-.22, .12, .1], [.2, .2, -.1]], .06, 'dirt', wood, 6);
   });
   function mobile(draw) { const kit = new Kit(); draw(kit); const mesh = prop(kit); mesh.show(false); return mesh; }
-  const put = (mesh, x, s, h, on = true) => { mesh.show(on); mesh.at?.value.set(ox + x, by + h, oz - s, 0); };
+  const put = (mesh, x, s, h, on = true) => { mesh.show(on); mesh.at?.set(ox + x, by + h, oz - s, 0); };
   const pot = mobile((kit) => {
     kit.lathe(0, 0, 0, [[0, .015], [.5, .02], [.6, .13], [.66, .14], [.64, .02], [.5, -.3], [0, -.34]], 'paint', terra, 18);
     for (let j = 0; j < 3; j++) { const a = j * 2 * PI / 3 + .5; kit.bar([[.62 * cos(a), .12, .62 * sin(a)], [.12 * cos(a), 1.9, .12 * sin(a)], [0, 2.5, 0]], .025, 'paint', cream, 5); }

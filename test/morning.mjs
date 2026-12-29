@@ -53,7 +53,7 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
   const {legs} = await import('./legs.mjs');
   const {STATIONS,KNOT} = await import('../src/yard/lift.js');
   const {pilot} = await import('./pilot.mjs');
-  const hub=buildHub(new Kit(),scene.trail,x,land.height(x,z),z,true,()=>({show(){}}));
+  const hub=buildHub(new Kit(),scene.trail,x,land.height(x,z),z,true,()=>({show(){},at:{set(){}}}));
   scene.trail.update=(at,pos)=>hub.update(pos); scene.trail.hub=hub;
   w.day.region();
   assert.equal(room.lacks,hub.lacks,'the region does not withhold her powers'); hub.quiet=true; /* the ways alone here; test/fight.mjs has the machines */
