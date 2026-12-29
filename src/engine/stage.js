@@ -1,13 +1,13 @@
 // The renderer, the pictures it works on, the camera's numbers and the sun's shadow squares.
 import * as THREE from 'three/webgpu'; import { uniform } from 'three/tsl';
-import { F, set, get, setMatrix, slot } from './frame.js'; import { shaded, mesh, blank } from './gpu.js';
+import { F, set, get, setMatrix, slot } from './frame.js'; import { shaded, mesh, blank } from './gpu.js'; import { watch } from './count.js';
 export const OUTPUTS = ['output', 'motion', 'normal', 'indirect'];
 const V3 = THREE.Vector3;
 
 export async function makeRenderer(canvas) {
   if (!navigator.gpu) throw new Error('nogpu'); const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' }); if (!adapter) throw new Error('nogpu');
   const L = adapter.limits, most = (k, v) => Math.min(L[k], v), r = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', requiredLimits: { maxStorageBuffersPerShaderStage: most('maxStorageBuffersPerShaderStage', 10), maxStorageBufferBindingSize: most('maxStorageBufferBindingSize', 1073741824), maxBufferSize: most('maxBufferSize', 1073741824), maxColorAttachmentBytesPerSample: most('maxColorAttachmentBytesPerSample', 64) } });
-  await r.init(); { const b = r.backend, own = b.hasCompatibility.bind(b); b.hasCompatibility = (n) => n === THREE.Compatibility.TEXTURE_COMPARE || own(n); } /* three.js turns the shadow lookup off on every Android phone; our shaders are written for it */ r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.sortObjects = true; r.info.autoReset = true; r.adapterInfo = adapter.info || {}; return r;
+  await r.init(); { const b = r.backend, own = b.hasCompatibility.bind(b); b.hasCompatibility = (n) => n === THREE.Compatibility.TEXTURE_COMPARE || own(n); } /* three.js turns the shadow lookup off on every Android phone; our shaders are written for it */ r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.sortObjects = true; r.info.autoReset = true; r.adapterInfo = adapter.info || {}; r.counts = watch(r.backend.device); return r;
 }
 const depthTexture = (w, h, compare) => { const t = new THREE.DepthTexture(w, h, THREE.FloatType); t.format = THREE.DepthFormat; if (compare) t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = compare ? THREE.LinearFilter : THREE.NearestFilter; return t; };
 const target = (w, h, o = {}) => { const { depth, ...rest } = o, t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: !!depth, generateMipmaps: false, ...rest }); if (depth) t.depthTexture = depth; return t; };

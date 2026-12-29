@@ -29,9 +29,10 @@ export function kernel(code, inputs, count, { uses = [], size = 64 } = {}) {
 }
 /* a drawn thing made of WGSL: vertex() returns a mat4x4 whose first column is the place on screen; the other three arrive in fragment() as a, b, c.
    `more` is a second vertex function for four more: d, e, g, h. fragment() returns a mat4x4 as well: one column for every picture that is being drawn (see TARGETS in renderer.js) */
-let serial = 0;
+/* The number that goes into the names of a material's in-between values. It comes from the source, not from a counter: two things with the same shaders then give the same WGSL, so the card compiles it once for both (and once for every size the picture ever has), instead of stopping the game for each */
+const names = new Map(); export const nameOf = (parts) => { const k = parts.join('\u0000'); let n = names.get(k); if (n === undefined) names.set(k, (n = names.size)); return n; };
 export function shaded({ vertex, more = null, vin = {}, vuses = [], fragment = null, fin = {}, fuses = [], outputs = ['output'], ...props }) {
-  const m = new THREE.NodeMaterial(), n = serial++, A = ['a', 'b', 'c'].map((k) => varyingProperty('vec4', `v${k}${n}`)), vf = fn(vertex, vuses), M = more ? ['d', 'e', 'g', 'h'].map((k) => varyingProperty('vec4', `v${k}${n}`)) : [], mf = more && fn(more, vuses);
+  const m = new THREE.NodeMaterial(), n = nameOf([vertex, more, fragment, vuses.join('\u0001'), fuses.join('\u0001'), outputs.join()]), A = ['a', 'b', 'c'].map((k) => varyingProperty('vec4', `v${k}${n}`)), vf = fn(vertex, vuses), M = more ? ['d', 'e', 'g', 'h'].map((k) => varyingProperty('vec4', `v${k}${n}`)) : [], mf = more && fn(more, vuses);
   m.vertexNode = Fn(() => { const I = { v: vertexIndex, i: instanceIndex, f: frameNode, ...vin }, r = vf(I).toVar(); A.forEach((q, k) => q.assign(r.element(k + 1))); if (mf) { const s = mf(I).toVar(); M.forEach((q, k) => q.assign(s.element(k))); } return r.element(0); })();
   if (fragment) { const ff = fn(fragment, fuses); const r = ff({ a: A[0], b: A[1], c: A[2], ...(more ? { d: M[0], e: M[1], g: M[2], h: M[3] } : {}), f: frameNode, ...fin }); m.fragmentNode = outputs.length > 1 ? mrt(Object.fromEntries(outputs.map((o, k) => [o, r.element(k)]))) : r.element(0); } else m.fragmentNode = vec4(0, 0, 0, 1);
   m.lights = false; m.fog = false; Object.assign(m, props); return m;

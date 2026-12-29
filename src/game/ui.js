@@ -6,7 +6,7 @@ const touch = () => matchMedia('(hover: none) and (pointer: coarse)').matches, e
 export class UI {
   constructor(root) {
     this.root = root; const T = touch(); root.innerHTML = `
-<section class="load" aria-live="polite"><div class="sun"><i></i></div><div class="line"><b></b></div><h1>Working title</h1><p class="who">Prana, Koba &amp; Nara</p><p class="step">Opening the gate</p><button class="go" hidden>Start the game</button></section>
+<section class="load" aria-live="polite"><div class="sun"><i></i></div><div class="line"><b></b></div><h1>Working title</h1><p class="who">Prana, Koba &amp; Nara</p><p class="step">Opening the gate</p><p class="detail"></p><ol class="phases" aria-hidden="true"></ol><button class="go" hidden>Start the game</button></section>
 <div class="live" hidden>
   <output class="rate" hidden></output><p class="hint"></p><p class="toast" role="status"></p>
   <nav class="names" aria-label="Whom the camera follows"><button data-do="follow" data-who="0">Prana</button><button data-do="follow" data-who="1">Koba</button><button data-do="follow" data-who="2">Nara</button><button data-do="follow" data-who="-1">All three</button></nav>
@@ -35,7 +35,13 @@ export class UI {
     this.game = game; if (this.bound) return; this.bound = true; this.root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (!b) return; const g = this.game, k = b.dataset.do; ({ follow: () => g.follow(+b.dataset.who), call: () => g.call(), film: () => g.film(), photo: () => g.photo(), save: () => g.save(), menu: () => this.menu(), level: () => g.level(b.dataset.level), light: () => g.light(b.dataset.light), place: () => g.go(b.dataset.place), bench: () => g.bench(), opening: () => g.opening(), unsee: () => { this.$('.seen').hidden = true; } })[k]?.(); if (k !== 'menu') b.blur(); });
     this.root.addEventListener('input', (e) => { const k = e.target.dataset?.set; if (!k) return; this.game.set(k, e.target.type === 'checkbox' ? e.target.checked : +e.target.value); this.show(); });
   }
-  loading(p, text) { this.$('.load').hidden = false; this.$('.load').classList.remove('gone'); this.$('.load').style.setProperty('--p', p); if (text) this.$('.step').textContent = text; }
+  /* v: Loading.view(), see game/loading.js */
+  loading(v) {
+    const l = this.$('.load'); l.hidden = false; l.classList.remove('gone'); l.style.setProperty('--p', v.fraction); const s = (x) => (x < 10 ? x.toFixed(1) : Math.round(x)) + ' s', put = (e, h) => { if (e.innerHTML !== h) e.innerHTML = h; };
+    put(this.$('.step'), `<b>${Math.floor(v.fraction * 100)} %</b> · ${v.label}`);
+    put(this.$('.detail'), [v.detail || v.kind, `${s(v.elapsed)} so far`, v.left !== null ? `about ${Math.max(1, Math.ceil(v.left))} s to go` : v.late ? 'slower than last time' : 'first load here: no estimate yet'].join(' · '));
+    put(this.$('.phases'), v.list.map((q) => `<li class="${q.done ? '' : 'now'}"><span>${q.done ? '✓ ' : ''}${q.label}</span><span>${q.count}</span><span>${s(q.seconds)}</span></li>`).join(''));
+  }
   ready() { const l = this.$('.load'); l.style.setProperty('--p', 1); l.classList.add('gone'); setTimeout(() => { l.hidden = true; }, 1600); this.$('.live').hidden = false; this.hint(this.root.classList.contains('in-room') ? '' : touch() ? 'Drag to look around. Pinch to come closer. Tap a dog to follow.' : 'Drag to look around, scroll to come closer, W A S D to walk. Click a dog to follow.'); }
   // on a phone nothing heavy starts by itself
   gate(go) { const l = this.$('.load'), b = this.$('.go'); l.classList.add('gate'); this.$('.step').textContent = 'Made for a computer with a strong graphics card. On a phone it may be slow or not run at all. Loads 28 MB.'; b.hidden = false; b.onclick = () => { b.hidden = true; l.classList.remove('gate'); go(); }; }

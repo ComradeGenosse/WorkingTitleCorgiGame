@@ -32,7 +32,7 @@ export function prepareTrail(world) {
       world.parts.grass = world.parts.trees = world.ground.visible = false;
       world.grass.casters.visible = world.trees.casters.visible = false;
       const { cinema } = yard;
-      for (const p of cinema.props()) if (p !== cinema.flower.prop && p !== cinema.drops) p.show(false);
+      for (const p of cinema.props()) if (p !== cinema.flower.prop) p.show(false);
       yard.place.show(false);
       terrain.show(true);
     },

@@ -19,6 +19,7 @@ const SLOTS = [
 export const FRAME_N = 136, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
 if (SLOTS.length > FRAME_N) throw new Error('too many frame slots');
 export const F = Array.from({ length: FRAME_N }, () => new Vector4());
+for (const n of ['dog0', 'dog1', 'dog2']) F[slot[n]].set(0, -999, 0, 0); // until a dog is posed she shades nothing
 for (const n of SLOTS.filter((n) => /^(spare|drain|lamp|rift|fault)/.test(n))) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
 export const frameNode = uniformArray(F, 'vec4');
 export const FP = `ptr<uniform, array<vec4<f32>, ${FRAME_N}>>`;            // the type of `f` in every shader function

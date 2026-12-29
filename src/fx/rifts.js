@@ -68,7 +68,7 @@ export class Rifts {
       if (q.spark > 0) { const f = q.spark * (0.85 + 0.15 * sin(t * 31)) * (0.5 + 0.5 * gain); this.seg(C, C, 2.6, 16, [60 * f, 46 * f, 24 * f], [9 * f, 4.4 * f, 0.7 * f]); }
     }
     /* dew catches the low sun: a point of light on each drop, each twinkling in its own time */
-    if (q.morning) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 1.9, 2.4 + 6.8 * e * e, [15 * e, 13.8 * e, 10.8 * e], [1.0 * e, 0.84 * e, 0.48 * e]); });
+    if (q.morning && !q.played) this.dew.forEach(([x, y, z, r], i) => { const e = 0.35 + 0.65 * max(0, sin(t * 2.3 + i * 2.7)) ** 4, p = [x - r * 0.4, y + r * 0.5, z + r * 1.3]; if (e > 0.36) this.seg(p, p, 1.9, 2.4 + 6.8 * e * e, [15 * e, 13.8 * e, 10.8 * e], [1.0 * e, 0.84 * e, 0.48 * e]); });
     /* gold on the broken edges themselves: it only picks out what has really come apart, and stays, faint, where it did not close */
     if (q.on && t >= CUES.tear && q.shot !== 'tools' && q.shot !== 'mower') for (let c = 0; c < 3; c++) {
       const i = c === 2 ? 1 : c, open = min(1.3, fault(t, i) + 0.6 * scar(t, i)); if (open < 0.03) continue; const e = gain * (q.morning ? 0.16 : 0.30 + 0.45 * min(1, fault(t, i)));

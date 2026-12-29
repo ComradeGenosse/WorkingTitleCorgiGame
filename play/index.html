@@ -18,7 +18,7 @@ html,body{margin:0;height:100%;background:#120d09;overflow:hidden;color:var(--in
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
 button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:6px}
 /* loading: the sun goes down to the horizon */
-.load{--p:0;position:absolute;inset:0;display:grid;grid-template-rows:1fr auto auto auto auto minmax(16vh,1fr);justify-items:center;text-align:center;padding:0 24px;background:linear-gradient(#16120f,#2d1d14 45%,#120d09);transition:opacity 1.4s ease}
+.load{--p:0;position:absolute;inset:0;display:grid;grid-template-rows:1fr auto auto auto auto auto minmax(16vh,1fr);justify-items:center;text-align:center;padding:0 24px;background:linear-gradient(#16120f,#2d1d14 45%,#120d09);transition:opacity 1.4s ease}
 .load.gone{opacity:0;pointer-events:none}
 .load .sun{align-self:end;width:min(56vw,420px);height:min(24vh,190px);overflow:hidden;position:relative}
 .load .sun i{position:absolute;left:50%;bottom:0;width:112px;height:112px;margin-left:-56px;border-radius:50%;background:radial-gradient(circle at 50% 50%,#fff1cf 0,#ffd48a 44%,#f49a45 100%);box-shadow:0 0 70px 16px rgba(255,170,82,.45);transform:translateY(calc((var(--p) * 1.0 - .72) * 82px));transition:transform .5s ease-out}
@@ -27,6 +27,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .load h1{font:500 clamp(36px,6.4vw,62px)/1.05 var(--sign);margin:26px 0 6px;text-wrap:balance}
 .load .who{margin:0;color:var(--soft);max-width:44ch}
 .load .step{margin:16px 0 0;color:var(--soft);font-size:13px;min-height:1.5em}
+.load .step b{color:var(--ink);font-weight:600}
+.load .detail{margin:2px 0 0;color:var(--soft);font-size:12px;min-height:1.5em;font-variant-numeric:tabular-nums}
+.load .phases{align-self:start;list-style:none;margin:14px 0 0;padding:0;width:min(86vw,360px);color:var(--soft);font-size:11px;line-height:1.55;font-variant-numeric:tabular-nums;overflow:hidden}
+.load .phases li{display:flex;gap:10px;text-align:left;opacity:.62}
+.load .phases li.now{opacity:1;color:var(--ink)}
+.load .phases li span:first-child{flex:1}
+.load.fail .detail,.load.gate .detail,.load.fail .phases,.load.gate .phases{display:none}
 .load.fail,.load.gate{background:linear-gradient(rgba(14,10,7,.30),rgba(14,10,7,.10) 34%,rgba(14,10,7,.88) 74%),url(poster.jpg) 50% 34%/cover #120d09;grid-template-rows:1fr auto auto auto auto auto;padding-bottom:max(34px,env(safe-area-inset-bottom))}
 .load.fail .sun,.load.gate .sun,.load.fail .line,.load.gate .line{visibility:hidden}
 .load.fail .step:empty{display:none}
