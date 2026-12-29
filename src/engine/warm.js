@@ -29,12 +29,13 @@ const meshes = (scene) => { let n = 0; scene.traverse((o) => { if (o.isMesh) n++
 
 /* report(phase, done, total): for the loading picture */
 export async function compile(world, cam, report = () => {}) {
-  const { r } = world, { passes, kernels } = record(world, cam), back = all(passes.map((p) => p.scene)), was = r.getRenderTarget();
+  const { r } = world, { passes, kernels } = record(world, cam), back = all(passes.map((p) => p.scene)), was = r.getRenderTarget(), own = { depth: r.depth, stencil: r.stencil };
   try {
     const sizes = passes.map((p) => meshes(p.scene)), total = sizes.reduce((a, b) => a + b, 0), done = sizes.map(() => 0), tell = () => report('shaders', done.reduce((a, b) => a + b, 0), total);
     tell();
     /* started one after the other, each with its own picture set; the browser then compiles them side by side */
-    await Promise.all(passes.map(({ scene, camera, rt }, i) => { r.setRenderTarget(rt); return r.compileAsync(scene, camera, null, (e) => { done[i] = Math.round((e.loaded / Math.max(1, e.total)) * sizes[i]); tell(); }).then(() => { done[i] = sizes[i]; tell(); }); }));
+    /* three r188 takes depth and stencil from the renderer when it compiles ahead, but from the target when it draws: without setting them here, every program for a picture without depth is made a second time in the middle of play */
+    await Promise.all(passes.map(({ scene, camera, rt }, i) => { r.setRenderTarget(rt); r.depth = rt ? rt.depthBuffer : own.depth; r.stencil = rt ? rt.stencilBuffer : own.stencil; const job = r.compileAsync(scene, camera, null, (e) => { done[i] = Math.round((e.loaded / Math.max(1, e.total)) * sizes[i]); tell(); }); Object.assign(r, own); return job.then(() => { done[i] = sizes[i]; tell(); }); }));
     report('kernels', 0, kernels.length);
     await r.compileComputeAsync(kernels, (e) => report('kernels', e.loaded, e.total));
     report('kernels', kernels.length, kernels.length);
