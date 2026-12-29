@@ -70,7 +70,7 @@ export async function film(name) {
 async function run(name) {
   const leg = S.legs[name], { walk, hub, O } = parts(), G = GH.game; G.on = false; await wait(100); if (!S.past) { for (let i = 0; i < 200; i++) await frame(); S.past = true; } hub.reset(); await put(leg.from, leg.points[0], 60);
   const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'), P = S.pilot(leg.points), chunks = [], F = { late: 0, frames: 0 }, view = document.getElementById('view');
-  const rec = new MediaRecorder(c.captureStream(60), { mimeType: ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9'].find((m) => MediaRecorder.isTypeSupported(m)), videoBitsPerSecond: 12e6 }); rec.ondataavailable = (e) => chunks.push(e.data); const ended = new Promise((r) => { rec.onstop = r; });
+  const rec = new MediaRecorder(c.captureStream(60), { mimeType: ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9'].find((m) => MediaRecorder.isTypeSupported(m)), videoBitsPerSecond: 5e6 }); rec.ondataavailable = (e) => chunks.push(e.data); const ended = new Promise((r) => { rec.onstop = r; });
   const read = walk.pad.read; let I = idle(); walk.pad.read = () => I; rec.start(1000); let last = performance.now(), after = 0; const t0 = last;
   try {
     await new Promise((ok, no) => {
