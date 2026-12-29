@@ -2,7 +2,7 @@
    Coordinates relative to awakening: x across, s forward toward the house (world -Z), h above the driveway.
    The ground itself is in terrain.js; what stands on it is here. */
 import { Kit } from './build.js';
-import { makeTerrain, massif, noise, hash, smooth, AREA, STEEP } from './terrain.js';
+import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
 import { makeFoes } from '../play/foes.js';
 export const base = -23.4;
@@ -90,7 +90,14 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     else if (kind === 'broken') col = shade(clay, 0.68 + 0.08 * h + 0.2 * n);
     else if (kind === 'fissure') col = dark;
     else if (kind === 'ramp') col = shade(clay, 1.15 + 0.2 * n);
+    else if (kind === 'rift') col = shade(clay, 0.5 + 0.16 * n);
+    else if (kind === 'talus') col = shade(clay, 0.9 + 0.22 * n);
     else col = shade(rock, 0.86 + 0.3 * n);
+    /* where drive and lawn meet, the colour passes over gradually, with grass coming up through the broken concrete */
+    if (g < STEEP && cx > -22 && cx < -13 && cs > 33 && (kind === 'drive' || kind === 'turf' || kind === 'joint')) {
+      const m = smooth((seam(cx, cs) - 0.15 + 0.5 * noise(cx * 0.9, cs * 0.9)) / 0.7), paving = shade(concrete, 0.86 + 0.06 * n), grass = shade(turf, 0.95 + 0.2 * n);
+      col = paving.map((v, i) => v + (grass[i] - v) * m);
+    }
     k.flat(t.map(point), 'paint', col);
   }
 

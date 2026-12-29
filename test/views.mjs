@@ -28,7 +28,7 @@ export const views = {
     'drain-pipe': { from: [-37.6, 99.9], to: [-44, 99.9] },
     'west-leaves': { eye: [-38, 86, 7], look: [-50, 95, 3], fov: 50 },
     'broken-fence': { eye: [-44, 52, 6], look: [-47, 40, 1], fov: 55 },
-    'parcels-vacuum': { from: [-17, 57], to: [-21, 62] },
+    'parcels-vacuum': { from: [-23.6, 63.5], to: [-19.5, 59] },
     'hillside-foot': { eye: [-26, 80, 6], look: [-8, 58, 6], fov: 60 }
   }
 };

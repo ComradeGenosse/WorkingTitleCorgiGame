@@ -179,11 +179,12 @@ export function lawn(x, s) {
 }
 
 /* ---------------- all of it together ---------------- */
+/* pass 3: drive and lawn run into each other along an uneven edge, not a ruled one. 0: drive, 1: lawn */
+export function seam(x, s) { return smooth((-17.4 + noise(x * 0.2 + 3, s * 0.21) * 3.4 - x + 1.6) / 3.2); }
 export function shape(x, s) {
-  /* pass 3: drive and lawn run into each other along a ragged edge, not a ruled one */
-  const edge = -17.4 + noise(x * 0.2 + 3, s * 0.21) * 4.2 + noise(x * 0.8, s * 0.7) * 1.1, side = smooth((edge - x + 1.1) / 2.2);
+  const side = seam(x, s);
   let [h, kind] = x > -14 ? drive(x, s) : lawn(x, s);
-  if (x <= -14 && x >= -22) { const [a, k] = drive(x, s), [b, l] = lawn(x, s); h = a + (b - a) * side; kind = side > 0.5 ? l : k; if (kind === 'drive' && x < -14.5 && noise(x * 0.55, s * 0.55) > 0.17) kind = 'turf'; }
+  if (x <= -14 && x >= -22) { const [a, k] = drive(x, s), [b, l] = lawn(x, s); h = a + (b - a) * side; kind = side > 0.5 ? l : k; }
   /* where the drive runs under the massif it lies flat */
   if (s < 71 && x > -15) h *= smooth((s - 68) / 3);
   if (x > -20.5 && x < 19 && s < 76) { const [rock, k] = massif(x, s), m = min(rock, max(0, (17.2 - x) * 5), max(0, (x + 18.6 + noise(x * 0.3, s * 0.42) * 1.6) * 9)); /* a way out stays open along the east wall: no pocket to be left in */ if (m > h + 0.02) return [m, k]; }
