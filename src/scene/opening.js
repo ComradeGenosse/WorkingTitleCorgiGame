@@ -274,7 +274,7 @@ export class Opening {
     this.rupture(t);
   }
   /* the yard as the last picture of the ending leaves it, to play in: the same things in the same places, the same low sun */
-  morning() { const { yard } = this.game.world; this.breakable(); this.broke = true; this.morned = false; const q = this.dawned = { ...sampleRupture(T.end), bent: true, morning: true, on: false, insert: null }; yard.cinema.update(T.end, q); yard.machines.show(false); this.day_(T.end); this.glint(0); }
+  morning() { const { yard } = this.game.world; this.breakable(); this.broke = true; this.morned = false; yard.cinema.trailBloom=!!this.trail; const q = this.dawned = { ...sampleRupture(T.end), bent: true, morning: true, on: false, insert: null }; yard.cinema.update(T.end, q); yard.machines.show(false); this.day_(T.end); this.glint(0); }
   /* the dew goes on catching the sun. t: seconds since the morning began */
   glint(t) { const { yard } = this.game.world; yard.rifts.update(T.end + t, this.dawned); yard.cinema?.drift(T.end + t); }
   /* the copy of the yard that can bend, and the gold lines: made before the scene plays, not on a cut */

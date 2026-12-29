@@ -40,9 +40,8 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     assert(frames < 60*25, 'blocked on the trail at '+w.body.p);
     console.log('Trail '+(direction===1?'up':'down')+' in '+((frames-1)/60).toFixed(2)+' s');
   }
-  // Walk into each face without jumping, then jump from rest. Test the
-  // overlook boundary with continued forward input as well.
-  for (const stop of [...roots,33.4]) {
+  // Walk into each face without jumping, then jump from rest. 
+  for (const stop of roots) {
     for(let frame=0;frame<300;frame++){
       const s=z-w.body.p[2], next=s+.72;
       tick([x+course(next)[0],z-next],{jump:frame<35 && stop!==roots[0]});
@@ -50,9 +49,44 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     const at=z-w.body.p[2];
     assert(at<stop && at>stop-.9,'expected a stop at '+stop+', reached '+at);
   }
+  const {buildHub} = await import('../src/yard/hub.js');
+  const {legs} = await import('./legs.mjs');
+  const hub=buildHub(new Kit(),scene.trail,x,land.height(x,z),z,true,()=>({show(){}}));
+  scene.trail.update=(at,pos)=>hub.update(pos);
+  w.day.region();
+  for(const [name,points] of Object.entries(legs)){
+    let total=0;
+    for(const [u,s] of points){
+      let i=0;
+      for(;i<540;i++){
+        const gap=hypot(w.body.p[0]-x-u,z-w.body.p[2]-s);
+        if(gap<.29)break;
+        const station=z-w.body.p[2];
+        const jump=name==='intro'?roots.some(r=>abs(r-station)<1):name==='descent'?[36.5,46.25,56,65.5].some(r=>abs(r-station)<.5):i%50<25;
+        tick([x+u,z-s],{jump});
+      }
+      if(i===540)throw Error(name+' blocked before '+[u,s]+' at '+[w.body.p[0]-x,z-w.body.p[2],w.body.p[1]]);
+      total+=i;
+    }
+    console.log(name,total/60,hub.state);
+  }
+  assert.deepEqual(hub.state,{bones:4,opened:2});
+  for (const [u,s] of legs.descent.slice(0,-1).reverse().concat([[0,32]])) {
+    let i=0;
+    while(hypot(w.body.p[0]-x-u,z-w.body.p[2]-s)>.29 && i++<360){
+      const at=z-w.body.p[2];
+      tick([x+u,z-s],{jump:[36.5,46.25,56,65.5].some(r=>at-r<.4 && at-r>-.65)});
+    }
+    assert(i<360,'return obstructed near '+[u,s]+' at '+w.body.p);
+  }
+  console.log('Back at the overlook from the hub');
+  hub.reset();
+  assert.deepEqual(hub.state,{bones:0,opened:0});
   w.day.region();
   assert.equal(room.solids,scene.trail.walls);
   w.day.dawn();
   assert.equal(room.solids,original);
   assert.equal(room.walls.length,count);
 }
+
+

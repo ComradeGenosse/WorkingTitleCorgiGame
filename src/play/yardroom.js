@@ -65,21 +65,22 @@ export class YardRoom {
   reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */
   land(x, z) { if (this.trail) return this.trail.land(x,z); if (x>=X(-1.71) && x<=X(4.52) && z<Z(0)) return BASE+.003; return this.split?.(x, z) ?? this.ground.height(x, z); }
+  steep(x, z) { return this.trail?.steep?.(x, z) ?? null; }
   /* near the edge the way out gets heavier and heavier, along it nothing changes. way: where the stick points, in the world */
   edge(p, way) { if (this.trail) return way; const x = p[0] + OX, z = p[2] + OZ, E = EDGE, out = (d) => clamp((d - 0.16) / SOFT); if (way[0] < 0) way[0] *= out(x - E.x0); else way[0] *= out(E.x1 - x); if (way[1] < 0) way[1] *= x>-1.71 && x<4.52 ? 1 : out(z - E.z0); else way[1] *= out(E.z1 - z); if (this.hole) { /* nobody walks into it: from its edge on the way in is closed */ const dx = CRATER.x - p[0], dz = CRATER.z - p[2], l = hypot(dx, dz) || 1e-3, into = (way[0] * dx + way[1] * dz) / l; if (into > 0) { const k = into * (1 - clamp((l - 0.98) / 0.5)); way[0] -= (dx / l) * k; way[1] -= (dz / l) * k; } } return way; }
   over(b, x, z) { return b.r ? hypot(x - b.x, z - b.z) < b.r : x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1; }
   /* the highest thing at (x, z) that is not above y; the ground is always there */
-  floor(x, z, y) { let h = this.land(x, z); for (const b of this.walls) if (b.y1 <= y && b.y1 > h && this.over(b, x, z)) h = b.y1; return h; }
+  floor(x, z, y) { let h = this.land(x, z); for (const b of this.walls) if (!b.off && b.y1 <= y && b.y1 > h && this.over(b, x, z)) h = b.y1; return h; }
   /* where a paw comes down, for a dog who stands at height y. Too far down: it hangs level with the others */
   paw(x, z, y) { const h = this.floor(x, z, y + 0.25); return h < y - 0.32 ? y : min(h, y + 0.32); }
   /* how far from a in direction d (length 1) until something is in the way. Long feelers are the camera's: they also stop at the ground, and look past thin things */
   feel(a, d, far, r = 0) {
     let best = far; const eye = far > 1; for (const b of this.walls) {
-      if (eye && b.thin) continue; let t0 = 0, t1 = best;
+      if (b.off || (eye && b.thin)) continue; let t0 = 0, t1 = best;
       if (b.r) { /* an upright round */ const ox = a[0] - b.x, oz = a[2] - b.z, A = d[0] * d[0] + d[2] * d[2], R = b.r + r, C = ox * ox + oz * oz - R * R; if (A < 1e-9) { if (C > 0) continue; } else { const B = ox * d[0] + oz * d[2], D = B * B - A * C; if (D <= 0) continue; const q = sqrt(D); t0 = max(t0, (-B - q) / A); t1 = min(t1, (-B + q) / A); } if (abs(d[1]) < 1e-9) { if (a[1] < b.y0 - r || a[1] > b.y1 + r) continue; } else { const u = (b.y0 - r - a[1]) / d[1], v = (b.y1 + r - a[1]) / d[1]; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)); } }
       else for (const [k, lo, hi] of [[0, b.x0, b.x1], [1, b.y0, b.y1], [2, b.z0, b.z1]]) { if (abs(d[k]) < 1e-9) { if (a[k] < lo - r || a[k] > hi + r) { t1 = -1; break; } continue; } const u = (lo - r - a[k]) / d[k], v = (hi + r - a[k]) / d[k]; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)); if (t0 > t1) break; }
       if (t0 <= t1 && t0 < best) best = t0;
     }
-    if (eye && d[1] < 0.15) { const n = 14, low = (t) => a[1] + d[1] * t - this.land(a[0] + d[0] * t, a[2] + d[2] * t) < r; for (let i = 1; i <= n; i++) { const t = (best * i) / n; if (low(t)) { let lo = (best * (i - 1)) / n, hi = t; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (low(m)) hi = m; else lo = m; } best = lo; break; } } } return best;
+    if (eye && (d[1] < 0.15 || this.trail?.steep)) { const n = 14, low = (t) => a[1] + d[1] * t - this.land(a[0] + d[0] * t, a[2] + d[2] * t) < r; for (let i = 1; i <= n; i++) { const t = (best * i) / n; if (low(t)) { let lo = (best * (i - 1)) / n, hi = t; for (let k = 0; k < 6; k++) { const m = (lo + hi) / 2; if (low(m)) hi = m; else lo = m; } best = lo; break; } } } return best;
   }
 }

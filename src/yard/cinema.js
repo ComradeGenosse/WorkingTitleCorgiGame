@@ -163,7 +163,7 @@ export class Cinema {
     this.drive = live(yard, (k, g) => drive(k, land, g)); this.stones = live(yard, (k, gs) => stones(k, land, gs || 0)); this.pebbles = live(yard, (k, t) => pebbles(k, land, t));
     this.clumps = CLUMPS.map((c) => live(yard, (k, q) => { const [g, whip, dx, dz] = q || [0, 0, 0, 0]; clump(k, land, c, 0.075 * mix(1, 12, g), 0.0055 * mix(1, 2, g), 34, whip, dx, dz); }));
     this.lane = live(yard, (k, g) => clump(k, land, [...LANE, 77], 0.02 + 0.50 * g, 0.004 + 0.003 * g, 9));
-    this.flower = live(yard, (k, q) => { const [g, at, open, split] = q || [0, FLOWER, 0, 0]; flower(k, land, at, g, 1, 1, open, split); });
+    this.flower = live(yard, (k, q) => { const [g, at, open, split, span = 1] = q || [0, FLOWER, 0, 0]; flower(k, land, at, g, span, 1, open, split); });
     /* the small one is lit as by day: at its own size, at night, it would not be seen at all */ this.twin = live(yard, (k, q) => { const [at, wide] = q || [TWIN, TWIN_WIDE]; flower(k, land, at, TWIN_G, wide, 3.2); });
     { const k = new Kit(); drops(k, land); this.drops = yard.makeProp(k.arrays()); this.drops.body.frustumCulled = this.drops.cast.frustumCulled = false; }
     this.chip = live(yard, (k, at) => { const [x, z] = at || CHIP; k.lathe(x, z, land.height(x, z) - 0.01, [[0.046, 0], [0.050, 0.035], [0.040, 0.062], [0.022, 0.074], [0.001, 0.078]], 'stone', hex('#e9e5d8'), 9); });
@@ -215,7 +215,7 @@ export class Cinema {
     const lane = q.shot === 'face' ? clamp(soft(0.70, 0.80, q.wave * 0.97)) : 0; this.lane.set(lane); this.lane.prop.show(q.shot === 'face');
     /* in the morning flower and chip stand where she now lies. The stem goes up before the bloom opens; where the third tear crossed it, it has not quite closed */
     const move = morning ? [MORNING_AT[0] - PRANA_AT[0], MORNING_AT[1] - PRANA_AT[1]] : [0, 0], at = [FLOWER[0] + move[0], FLOWER[1] + move[1]], g = G('stem', FLOWER), open = G('bloom', FLOWER), cut = fault(t, 2) + 0.18 * scar(t, 2) * soft(CUES.snap, CUES.snap + 0.2, t);
-    this.flower.set([g, at, open, cut], `${g.toFixed(4)} ${open.toFixed(4)} ${cut.toFixed(4)} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
+    const span = morning && this.trailBloom ? 1.72 : 1; this.flower.set([g, at, open, cut, span], `${span} ${g.toFixed(4)} ${open.toFixed(4)} ${cut.toFixed(4)} ${morning}`); this.chip.set(morning ? [CHIP[0] + move[0], CHIP[1] + move[1]] : CHIP, morning ? 1 : 0);
     this.drops.show(morning); this.after.update(t); this.after.show(morning); this.twin.prop.show(q.twin > 0); if (q.twin) { const k = q.merge; this.twin.set([[mix(TWIN[0], FLOWER[0], k), mix(TWIN[1], FLOWER[1], k)], TWIN_WIDE * max(0.02, 1 - k)], k || 0); }
   }
 }

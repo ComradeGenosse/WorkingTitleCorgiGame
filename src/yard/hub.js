@@ -1,0 +1,359 @@
+/* Region 1A below the overlook: the massif, the driveway, and the three branches. Graybox.
+   Coordinates relative to awakening: x across, s forward toward the house (world -Z), h above the driveway.
+   The ground itself is in terrain.js; what stands on it is here. */
+import { Kit } from './build.js';
+import { makeTerrain, massif, noise, hash, AREA, STEEP } from './terrain.js';
+export const base = -23.4;
+const { sin, cos, hypot, abs, min, max, floor, ceil, PI } = Math;
+
+const turf = [.19, .31, .06], leaf = [.14, .27, .05], clay = [.34, .18, .09], rock = [.36, .34, .29], wood = [.26, .10, .04],
+  concrete = [.52, .485, .43], card = [.45, .29, .13], terra = [.55, .2, .09], cream = [.76, .62, .36],
+  gold = [1, .56, .035], blue = [.06, .27, .59], pink = [.94, .2, .44], green = [.05, .34, .14], red = [.72, .07, .045], dark = [.05, .04, .03];
+const shade = (c, t) => c.map((v) => v * t);
+
+/* [x, s, h] of the four Golden Bones. h null: on the ground */
+export const BONES = [[-4.32, 14, 24.82], [-28, 44, 3.0], [-37.4, 43.6, null], [-49, 86, 2.4]];
+
+/* what one climbs on: [name, x, s, radius, top] */
+export const GARDEN = [
+  ['entry stone', -28.4, 87.4, 1.3, 1.55], ['second stone', -31.8, 89.9, 1.15, 2.05],
+  ['lawn stone', -27.8, 82.2, 1.05, 0.72], ['lawn stone 2', -30.6, 85.4, 1.0, 1.38],
+  ['stem end', -40.4, 88.6, 1.45, 2.45], ['broad leaf', -44.2, 90.7, 1.6, 2.95], ['back stone', -43.7, 94.3, 1.15, 3.4],
+  ['summit', -39.8, 96.8, 1.85, 3.85], ['side step', -46.9, 88.2, 1.0, 2.62], ['bone stone', -49, 86, 1.35, 2.4]
+];
+export const CRATER_WAY = [
+  ['first shard', -30.2, 58.4, 1.25, 1.35], ['second shard', -33.7, 56.4, 1.15, 2.0], ['third shard', -37.7, 56.9, 1.1, 2.6],
+  ['broken floor', -40.7, 60.1, 1.65, 3.15], ['last shard', -43.2, 63.9, 1.2, 3.72]
+];
+/* later abilities, in plain sight */
+export const LOCKED = {
+  springShard: ['high shard', -41.2, 67.6, 1.5, 5.25], dashShard: ['far shard', -51.6, 66.4, 1.3, 3.72],
+  springShelf: ['post cap', -35.9, 43.0, 0.95, 3.8]
+};
+export const PODS = { slide: [-39.8, 96.8, 3.85], knots: [[-28.9, 45.0, 3.0], [-44.9, 91.4, 2.95]] };
+
+export function buildHub(k, route, ox, oy, oz, veg, prop) {
+  const by = oy + base, walls = route.walls, old = route.land, ground = makeTerrain();
+  const at = (x, s) => ground.height(x, s);
+  let seed = 347;
+  const rand = () => ((seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 4294967296);
+
+  route.land = (X, Z) => { const x = X - ox, s = oz - Z; return s < AREA.s0 ? old(X, Z) : by + at(x, s); };
+  /* a face too steep to walk up: [uphill X, uphill Z], else null. Small breaks in a gentle way do not count */
+  route.steep = (X, Z) => {
+    const x = X - ox, s = oz - Z; if (s < AREA.s0 + 0.05) return null;
+    const [a, b] = ground.slope(x, s), g = hypot(a, b); if (g <= STEEP) return null;
+    const u = a / g, v = b / g; if (at(x + u * 0.22, s + v * 0.22) - at(x - u * 0.22, s - v * 0.22) <= 0.44 * STEEP * 0.8) return null;
+    return [u, -v];
+  };
+
+  k.at(ox, by, oz);
+  function wall(x, s, w, d, b, t, round = false, thin = false) {
+    const o = { x0: ox + x - w, x1: ox + x + w, z0: oz - s - d, z1: oz - s + d, y0: by + b, y1: by + t, kind: 'yard', i: walls.length, thin };
+    if (round) Object.assign(o, { x: ox + x, z: oz - s, r: w });
+    walls.push(o); return o;
+  }
+
+  /* ---- the sheet of ground ---- */
+  const { X, S, H, kinds, nx, ns } = ground;
+  const point = (i) => [X[i], H[i], -S[i]];
+  const cellAt = (x, s) => floor((x - AREA.x0) / AREA.cell) + nx * floor((s - AREA.s0) / AREA.cell);
+  for (let j = 0; j < ns - 1; j++) for (let i = 0; i < nx - 1; i++) for (const t of ground.triangles(i, j)) {
+    const [a, b, c] = t, cx = (X[a] + X[b] + X[c]) / 3, cs = (S[a] + S[b] + S[c]) / 3, h = (H[a] + H[b] + H[c]) / 3;
+    const [gx, gs] = ground.slope(cx, cs), g = hypot(gx, gs), n = noise(cx * 0.8, cs * 0.8);
+    const kind = kinds[t[floor(hash(a, b) * 3)]], stonyFace = cs < 72 && cx > -18.5, slab = cs > 68 && cx > -18;
+    let col;
+    if (g > STEEP && h > 0.6 && stonyFace) col = shade(noise(cx * 0.16 + 31, h * 0.42) > 0.16 ? clay : rock, 0.74 + 0.16 * hash(floor(h / 0.9), floor(cx / 3.1)) + 0.08 * n);
+    else if (g > STEEP) col = slab ? shade(concrete, 0.52) : shade(clay, 0.58 + 0.3 * n);
+    else if (kind === 'drive') col = shade(concrete, 0.93 + 0.13 * noise(cx * 0.12, cs * 0.12) + 0.06 * n + max(-.3, min(1, h)) * 0.07);
+    else if (kind === 'joint') col = shade(concrete, 0.45);
+    else if (kind === 'trench') col = shade(concrete, 0.4 + 0.12 * n);
+    else if (kind === 'turf') col = shade(turf, 0.95 + 0.35 * n);
+    else if (kind === 'soil') col = shade(clay, 0.92 + 0.3 * n);
+    else if (kind === 'broken') col = shade(clay, 0.68 + 0.08 * h + 0.2 * n);
+    else if (kind === 'fissure') col = dark;
+    else if (kind === 'ramp') col = shade(clay, 1.15 + 0.2 * n);
+    else col = shade(rock, 0.86 + 0.3 * n);
+    k.flat(t.map(point), 'paint', col);
+  }
+
+  /* ---- growing things. No bodies, so they never catch a paw ---- */
+  function tuft(x, s, h, y = at(x, s), blades = 7, col = leaf) {
+    if (!veg) return;
+    for (let j = 0; j < blades; j++) {
+      const a = rand() * 6.28, r = .15 + rand() * .5, l = h * (.45 + .7 * rand()), w = .045 + h * .022;
+      const p = (u, v) => [x + cos(a) * r * v + u * w * sin(a), y - .1 + l * v, -s + sin(a) * r * v - u * w * cos(a)];
+      k.flat([p(-1, 0), p(1, 0), p(.72, .64), p(0, 1), p(-.6, .63)], 'leaf', shade(col, .7 + rand()));
+    }
+  }
+  /* ---- stones, roots, shards ---- */
+  function outline(x, s, r, n = 11) {
+    return Array.from({ length: n }, (_, i) => { const a = i * 2 * PI / n, d = r * (0.94 + 0.2 * hash(floor(x * 7) + i, floor(s * 7))); return [x + d * cos(a), s + d * sin(a)]; });
+  }
+  /* a rock one can stand on: top flat, sides rough. from: where its underside is */
+  function stone(x, s, r, top, col = rock, from = at(x, s) - 0.4, kit = k) {
+    const O = outline(x, s, r), cap = O.map(([u, v]) => [u, top, -v]), waist = O.map(([u, v], i) => [x + (u - x) * 1.1, top - (top - from) * (0.3 + 0.2 * hash(i, floor(x))), -s - (v - s) * 1.1]),
+      foot = O.map(([u, v], i) => [x + (u - x) * (0.72 + 0.3 * hash(floor(s), i)), from, -s - (v - s) * (0.72 + 0.3 * hash(i, floor(s)))]);
+    kit.flat(cap, 'paint', shade(col, 1.08));
+    for (const [a, b, t] of [[waist, cap, 0.86], [foot, waist, 0.62]]) for (let i = 0; i < O.length; i++) { const j = (i + 1) % O.length; kit.flat([a[i], a[j], b[j], b[i]], 'paint', shade(col, t * (0.85 + 0.3 * hash(i, floor(x + s))))); }
+    kit.flat([...foot].reverse(), 'paint', shade(col, 0.4));
+    return wall(x, s, r * 0.97, r * 0.97, from, top, true);
+  }
+  /* a root or stem lying or climbing: pts [x, s, h of its upper side]. Walked along, jumped over, or passed under */
+  function root(pts, r, col = wood, kit = k) {
+    kit.bar(pts.map(([x, s, h]) => [x, h - r, -s]), r, 'dirt', col, 10);
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]], n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / (r * 0.75)));
+      for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t; wall(x, s, r * 0.92, r * 0.92, h - 2 * r, h, true, true); }
+    }
+  }
+  /* a root lying on the ground: points [x, s, how far it stands out] */
+  const lying = (pts, r, col) => root(pts.map(([x, s, up]) => [x, s, at(x, s) + up]), r, col);
+  function block(x, s, w, d, b, t, col, thin = false) { k.box(x - w, x + w, b, t, -s - d, -s + d, 'paint', col); return wall(x, s, w, d, b, t, false, thin); }
+
+  /* ---- the edges of the slice ---- */
+  for (const [x, s, w, d] of [[-63, 71, .5, 38], [19.5, 89, .5, 17], [-22, 106, 42.5, .5], [-40, 33.9, 24, .5]]) {
+    block(x, s, w, d, -5, 1.5, abs(x) > 30 ? shade(turf, 0.8) : rock); wall(x, s, w, d, -6, 7, false, true);
+  }
+  wall(19.5, 52, .5, 20, -3, 45, false, true);
+  /* behind the overlook: a face of rock, and nobody gets back up past it except by the trail */
+  for (const [a, b] of [[-64, -2.12], [0.68, 26]]) wall((a + b) / 2, 33.05, (b - a) / 2, .35, -6, 45, false, true);
+  for (let i = 0; i < nx - 1; i++) if (H[i] > 0.3 || H[i + 1] > 0.3) k.flat([[X[i], -1, -AREA.s0], [X[i], H[i], -AREA.s0], [X[i + 1], H[i + 1], -AREA.s0], [X[i + 1], -1, -AREA.s0]].reverse(), 'paint', shade(rock, 0.55 + 0.2 * hash(i, 3)));
+
+  /* ---- the descent: roots to hop, great roots down the faces, boulders, hanging stone ---- */
+  lying([[-3, 36.1, .2], [-1.2, 36.3, .34], [.5, 36.0, .22]], .2);
+  lying([[-12.3, 46.6, .2], [-10.9, 47.1, .42], [-9.3, 47.0, .2]], .22);
+  lying([[1.6, 68.2, .2], [3.6, 67.4, .38], [5.4, 66.6, .2]], .21);
+  for (const way of [[[1.6, 36.4, 26.9], [4.4, 41.6, 24], [3.1, 45.4, 19.5], [1.4, 47.2, 16.2]], [[-6.2, 39.4, 26.9], [-5.4, 45.5, 22], [-4.6, 49, 19.4], [-5.6, 55.5, 13], [-7.4, 58.8, 11]], [[9.6, 51.8, 16.4], [8.4, 55.8, 11.5], [10.2, 60.6, 7], [11.6, 65.5, 1]], [[-7.8, 60.2, 11.4], [-8.6, 63.4, 6], [-10.8, 68.8, .4]], [[-11.6, 42.4, 23.4], [-13.6, 47, 18], [-13, 53.5, 10], [-15.4, 60, .5]]]) {
+    k.bar(way.map(([x, s, h]) => [x, h + .12, -s]), .26, 'dirt', shade(wood, .9), 9);
+    k.bar(way.map(([x, s, h], i) => [x + .7 * sin(i * 2.1), h - .5, -s - .5 * cos(i * 1.7)]), .14, 'dirt', shade(wood, 1.2), 7);
+  }
+  for (const [x, s, r, up] of [[3.1, 37.6, .85, 1.0], [-5.6, 37.6, .7, .7], [-11.8, 42.2, .75, 1.1], [-11.6, 52, .8, .9], [9.6, 48.6, 1.0, 1.3], [7.6, 53.2, .65, .6], [-6.6, 60.2, .8, 1.1], [9.6, 63.6, .8, .8]]) stone(x, s, r, at(x, s) + up);
+  for (const [x, s, h] of [[3.6, 46.2, 14.2], [-7.6, 54.4, 17.2], [2.2, 60.6, 9], [-2.4, 45.6, 20.4], [11.4, 46, 12.5]]) {
+    const O = outline(x, s, 1.5, 7); k.flat(O.map(([u, v]) => [u, h, -v]), 'paint', rock);
+    for (let i = 0; i < 7; i++) k.flat([[x, h - 2.2, -s], [O[(i + 1) % 7][0], h, -O[(i + 1) % 7][1]], [O[i][0], h, -O[i][1]]].reverse(), 'paint', shade(rock, .55 + .06 * i));
+  }
+  for (let i = 0; i < 700; i++) {
+    const x = -15 + rand() * 30, s = 34 + rand() * 36, h = at(x, s); if (h < 0.6) continue;
+    const [a, b] = ground.slope(x, s); if (hypot(a, b) > 0.35) continue;
+    const [m, kind] = massif(x, s); if (m > 0 && (kind === 'turf' || rand() < 0.14)) tuft(x, s, .22 + rand() * .42, h, 5, kind === 'rock' ? shade(leaf, .9) : turf);
+  }
+
+  /* ---- the driveway: broken pieces, great weeds, and things that lead the eye ---- */
+  for (const [x, s, w, d, t] of [[-6.6, 79.7, .75, .7, .12], [-12.2, 93.2, 1.1, .8, .55], [-4.6, 95.5, .7, .9, .5], [12.2, 80.8, .9, .7, .48], [6.4, 99.4, 1.2, .7, .6], [-13.8, 67.2, .9, .8, .5], [-16.2, 63.4, .8, 1.1, .7]]) {
+    const y = at(x, s); block(x, s, w, d, y - 1.2, max(y, 0) + t, shade(concrete, .86 + .2 * hash(floor(x), floor(s))));
+  }
+  for (let i = 0; i < 900; i++) {
+    const x = -17 + rand() * 36, s = 70 + rand() * 34, j = cellAt(x, s);
+    if (kinds[j] === 'joint' && rand() < .5) tuft(x, s, .24 + rand() * .5, at(x, s), 5);
+    else if (kinds[j] === 'trench' && rand() < .08) tuft(x, s, .2 + rand() * .3, at(x, s), 4);
+  }
+  /* four dandelions grown past all reason: stems to pass, heads far overhead */
+  for (const [x, s, h, lean] of [[-14.6, 90.5, 5.6, .9], [15.4, 82.5, 4.6, -.8], [-9.4, 102.4, 3.8, .5], [16.6, 100, 6.4, -.6]]) {
+    const y = at(x, s); k.bar([[x, y - .3, -s], [x + lean * .3, y + h * .55, -s], [x + lean, y + h, -s]], .14, 'leaf', shade(turf, 1.3), 8);
+    wall(x, s, .15, .15, y - .3, y + 2, true, true);
+    k.lathe(x + lean, -s, y + h, [[0, -.25], [.55, -.1], [1.05, .28], [.8, .62], [0, .75]], 'paint', [.93, .69, .02], 12);
+    for (let j = 0; j < 9; j++) { const a = j * 2 * PI / 9; tuft(x + .5 * cos(a), s + .5 * sin(a), 1.1, y, 2, turf); }
+  }
+  /* a garden hose, run from the drive's foot to the mailbox */
+  const hose = [[-2.5, 72], [-7, 69.6], [-11.6, 66.6], [-13.6, 61.6], [-17.6, 58.2], [-19, 53.4], [-21.6, 50.4], [-24, 49.6], [-23.4, 47.4], [-21.4, 47.6], [-20.6, 45.4]];
+  k.bar(hose.map(([x, s]) => [x, at(x, s) + .11, -s]), .12, 'paint', green, 8);
+  /* a root that has crept out of the flower bed and across the drive */
+  lying([[-7, 81.6, .08], [-10.6, 83.4, .26], [-14, 83, .34], [-17.4, 84.8, .42]], .24);
+
+  /* ---- the flower bed ---- */
+  root([[-17.4, 84.8, at(-17.4, 84.8) + .42], [-21, 85.2, .62], [-24.2, 86.2, .92], [-26.9, 86.8, 1.2]], .42);
+  for (const [name, x, s, r, top] of GARDEN) {
+    if (name === 'broad leaf') {
+      stone(x, s, r, top, leaf, top - .34);
+      k.bar([[x - 1.6, top + .015, -s + .3], [x + 1.6, top + .015, -s - .3]], .045, 'leaf', shade(turf, 1.5), 5);
+      k.bar([[x, top - .3, -s], [x - .9, .1, -s - 1.6]], .26, 'leaf', shade(turf, 1.1), 8); wall(x - .9, s + 1.6, .26, .26, -.3, 1.6, true, true);
+    } else stone(x, s, r, top, name.startsWith('lawn') ? shade(rock, 1.15) : rock);
+  }
+  root([[-32.4, 90.2, 2.12], [-34.6, 90.6, 2.34], [-36.8, 89.6, 2.22], [-39.3, 88.8, 2.42]], .44, shade(turf, 1.15));
+  for (const [a, b, c, d] of [[-52, 93, -46.5, 97.5], [-37.5, 83.4, -33.5, 87.2], [-52.4, 82.6, -47.2, 80.6], [-36.4, 101.4, -44.6, 102.6], [-34, 94.4, -38.6, 92.2]]) lying([[a, b, .12], [(a + c) / 2 + .5, (b + d) / 2 - .4, .46], [c, d, .1]], .25);
+  for (const [x, s, h] of [[-35.4, 84.4, 7.4], [-49.6, 91.6, 9.8], [-53.6, 86.6, 6.8], [-48.4, 99.6, 11.4], [-38, 102.6, 9.2], [-32.2, 100.4, 6.6], [-33.6, 93.8, 8.2], [-55.2, 97.8, 8.6], [-22, 101.6, 6], [-20.6, 93.4, 7], [-47, 81.6, 7.8]]) {
+    const y = at(x, s), bend = sin(x * 3) * .9;
+    k.bar([[x, y - .4, -s], [x + bend * .2, y + h * .5, -s - .3], [x + bend, y + h, -s]], .3, 'leaf', shade(turf, 1.2), 10);
+    wall(x, s, .34, .34, y - .4, y + 3, true, true);
+    for (let j = 0; j < 7; j++) { const b = j * PI * 2 / 7; k.lathe(x + bend + 1.45 * cos(b), -s + 1.45 * sin(b), y + h, [[0, -.3], [1.02, 0], [0, .42]], 'leaf', j % 2 ? pink : [1, .5, .66], 10); }
+    k.lathe(x + bend, -s, y + h, [[.85, -.1], [0, .75]], 'paint', gold, 12);
+    for (let j = 0; j < 5; j++) tuft(x + rand() * 2.4 - 1.2, s + rand() * 2.4 - 1.2, 1.3 + rand(), y, 4);
+  }
+  /* landscaping stones along the bed's ragged edge */
+  for (const [x, s, r, h] of [[-22.4, 88.8, .8, .5], [-23.6, 91.2, .62, .38], [-55.6, 92.4, 1.2, .9], [-54, 102, 1, .7], [-51.4, 78.6, .9, .55], [-30.4, 79.6, .66, .4], [-20.4, 80.6, .55, .3], [-42.6, 79.4, .8, .5]]) stone(x, s, r, at(x, s) + h, shade(rock, 1.2));
+  for (let i = 0; i < 420; i++) {
+    const x = -58 + rand() * 38, s = 74 + rand() * 31, j = cellAt(x, s);
+    if (kinds[j] === 'turf' || rand() < .12) tuft(x, s, .25 + rand() * .65, at(x, s), 5, rand() < .5 ? turf : leaf);
+  }
+
+  /* ---- the root wall behind the bed, with the low way through ---- */
+  const WALL = { x0: -28.9, x1: -25.7, gap: [96.35, 97.55], top: 2.75 };
+  const mid = (WALL.x0 + WALL.x1) / 2, gapMid = (WALL.gap[0] + WALL.gap[1]) / 2;
+  for (const [a, b] of [[89.8, WALL.gap[0]], [WALL.gap[1], 105.6]]) {
+    wall(mid, (a + b) / 2, (WALL.x1 - WALL.x0) / 2, (b - a) / 2, -1, WALL.top);
+    for (let s = a + .55; s < b; s += 1.05) {
+      const q = min(b - .5, max(a + .5, s));
+      k.bar([[WALL.x0 + .55, -.5, -q], [WALL.x0 + .9, 1.4, -q - .2], [mid, WALL.top - .3, -q], [WALL.x1 - .8, 1.5, -q + .25], [WALL.x1 - .5, -.5, -q]], .52, 'dirt', shade(wood, .75 + .5 * hash(floor(s * 3), 2)), 9);
+    }
+    k.box(WALL.x0 + .7, WALL.x1 - .7, -.5, WALL.top - .5, -b, -a, 'dirt', shade(clay, .55));
+    k.box(WALL.x0 + .35, WALL.x1 - .35, WALL.top - .3, WALL.top, -b, -a, 'dirt', shade(wood, .8));
+  }
+  /* over the slot: roots with daylight between them, so that one sees her slide */
+  wall(mid, gapMid, (WALL.x1 - WALL.x0) / 2, (WALL.gap[1] - WALL.gap[0]) / 2, at(mid, gapMid) + .355, WALL.top, false, true);
+  for (let x = WALL.x0 + .2; x <= WALL.x1 - .1; x += .72) k.bar([[x, .5, -WALL.gap[0] + .2], [x + .1, .53, -gapMid], [x, .5, -WALL.gap[1] - .2]], .13, 'dirt', shade(wood, 1.15), 7);
+  for (const s of [WALL.gap[0] - .1, WALL.gap[1] + .1]) k.bar([[WALL.x0, .2, -s], [mid, WALL.top - .2, -s], [WALL.x1, .2, -s]], .3, 'dirt', wood, 9);
+
+  /* ---- the porch: a crawlway under a fallen board ---- */
+  for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.2, (b - a) / 2, .8, -1, 1.9, shade(wood, .65));
+  block(-12, 104.2, .75, .8, at(-12, 104) + .355, 1.9, shade(wood, .9), true);
+  k.box(-12.75, -11.25, -.2, .34, -105.6, -105.4, 'paint', dark);
+  for (let x = -18; x <= -6; x += .9) k.box(x - .34, x + .34, 1.9, 2.06 + .1 * hash(floor(x), 1), -105, -103.3, 'paint', shade(wood, .8 + .35 * hash(floor(x * 2), 4)));
+
+  /* ---- the street corner: mailbox, arch, and what was left out on the lawn ---- */
+  for (const x of [-36.2, -26.2]) block(x, 41.2, .5, .5, -1, 8.6, cream);
+  k.bar(Array.from({ length: 21 }, (_, i) => [-31.2 + 5 * cos(i * PI / 20), 8.5 + 4.6 * sin(i * PI / 20), -41.2]), .52, 'paint', cream, 10);
+  block(-21.4, 42.2, .5, .52, -1, 6.9, wood);
+  block(-21.4, 42.2, 1.55, 2.1, 6.4, 8.5, blue);
+  k.lathe(-21.4, -42.2, 8.5, [[1.5, 0], [1.2, .55], [0, .72]], 'paint', blue, 10);
+  k.bar([[-19.7, 7.6, -41.6], [-19.7, 10.8, -41.6]], .12, 'paint', red); k.box(-19.86, -19.56, 9.9, 10.8, -43.3, -41.6, 'paint', red);
+  /* a board bracketed out from the post side of the arch: where the climbs end */
+  k.bar([[-36.2, 2.4, -41.6], [-36.0, 3.3, -42.8]], .14, 'paint', wood);
+  stone(-28, 44, 1.6, 3.0, shade(wood, 1.25), 2.62);
+  k.bar([[-26.4, 2.7, -44], [-26.2, 1.3, -41.6]], .16, 'paint', wood);
+  /* east side: parcels someone never took in */
+  function parcel(x, s, w, d, top, from = at(x, s) - .2) {
+    block(x, s, w, d, from, top, shade(card, .85 + .3 * hash(floor(x * 3), floor(s * 3))));
+    k.box(x - .14, x + .14, top, top + .012, -s - d, -s + d, 'paint', cream);
+    for (const e of [-1, 1]) k.box(x + e * w - .012, x + e * w + .012, max(from, top - .34), top - .1, -s - d * .7, -s + d * .1, 'paint', [.66, .63, .55]);
+  }
+  parcel(-23.8, 53.4, 1.25, 1.0, .72);
+  parcel(-25.2, 50.6, 1.1, 1.1, 1.0); parcel(-25.35, 50.5, .85, .8, 1.5, 1.0);
+  parcel(-25.6, 47.3, 1.15, .95, 2.25);
+  /* west side: a watering can, a rolled newspaper, a flower pot */
+  stone(-33.2, 53.4, 1.2, .76, [.2, .33, .36], at(-33.2, 53.4) - .2);
+  k.bar([[-32.2, .5, -53.6], [-30.8, 1.15, -54.1], [-30.1, 1.55, -54.3]], .16, 'metal', [.2, .33, .36], 8);
+  root([[-33.6, 51.9, .95], [-34.2, 50, 1.3], [-34.5, 48.2, 1.72]], .5, [.62, .58, .48]);
+  k.lathe(-33.4, -45.6, at(-33.4, 45.6) - .2, [[.75, 0], [1.02, 1.7], [1.25, 1.74], [1.25, 2.55], [0, 2.55]], 'paint', terra, 14);
+  wall(-33.4, 45.6, 1.2, 1.2, -.3, 2.35, true);
+  for (let j = 0; j < 4; j++) tuft(-33.4 + (rand() - .5), 46.4 + rand() * .2, .3, 2.35, 3);
+  /* bricks, half sunk, between the two climbs */
+  for (const [x, s, t] of [[-29.2, 53.9, .42], [-30.4, 51.6, .34], [-21.4, 55.8, .36], [-37.6, 52.8, .5]]) { const y = at(x, s); block(x, s, .62, .34, y - .3, y + t, terra); }
+  /* low fencing that carries the line of the street on toward the crater */
+  for (let x = -55; x < -46; x += 2.3) { const s = 40 + .8 * sin(x), y = at(x, s); block(x, s, .16, .16, y - .4, y + .95 + .3 * hash(floor(x), 8), cream); }
+  for (let i = 0; i < 160; i++) { const x = -37 + rand() * 18, s = 35 + rand() * 24; if (kinds[cellAt(x, s)] === 'turf') tuft(x, s, .2 + rand() * .45, at(x, s), 4, turf); }
+
+  /* ---- the crater: shards hung in the air, ground heaved up ---- */
+  function shard([, x, s, r, top], col = clay, depth = 1.5) {
+    stone(x, s, r, top, col, top - .42);
+    const O = outline(x, s, r * .72, 7);
+    for (let i = 0; i < 7; i++) { const j = (i + 1) % 7; k.flat([[x + .2, top - .42 - depth, -s], [O[j][0], top - .4, -O[j][1]], [O[i][0], top - .4, -O[i][1]]].reverse(), 'paint', shade(col, .45 + .07 * i)); }
+  }
+  for (const piece of CRATER_WAY) shard(piece);
+  shard(LOCKED.springShard, shade(rock, 1.05), 2.4); shard(LOCKED.dashShard, shade(rock, 1.05), 2.2); shard(LOCKED.springShelf, shade(wood, 1.3), .5);
+  /* pieces that are only seen: the column of the impact, to be found from anywhere in the yard */
+  for (const [x, s, h, r] of [[-37, 66, 8.4, 1.3], [-40.6, 61.6, 10.6, .9], [-38, 62.4, 13.4, 1.5], [-42.6, 68, 12, .8], [-35.2, 60.6, 11.6, .6], [-39.4, 65.4, 16.6, 1.1], [-33.4, 68.8, 6.6, .7], [-47.4, 57.8, 7.2, .9]]) {
+    const O = outline(x, s, r, 7);
+    k.flat(O.map(([u, v], i) => [u, h + .35 * sin(i * 2.2), -v]), 'paint', clay);
+    for (let i = 0; i < 7; i++) { const j = (i + 1) % 7; k.flat([[x, h - 1.3 * r, -s], [O[j][0], h + .35 * sin(j * 2.2), -O[j][1]], [O[i][0], h + .35 * sin(i * 2.2), -O[i][1]]].reverse(), 'paint', shade(clay, .5 + .07 * i)); }
+  }
+  /* slabs torn out of the ground and left standing on edge around the hole */
+  for (const [x, s, r, h] of [[-48.2, 72.4, 1.3, 3.2], [-52, 59, 1.1, 2.6], [-33, 74.6, .9, 2.1], [-45.6, 50.6, 1.0, 2.3], [-27.6, 75.8, .7, 1.5], [-53.4, 71, .9, 1.9]]) {
+    const y = at(x, s); stone(x, s, r, y + h, shade(clay, .8), y - .6);
+    k.flat([[x - r, y + h, -s], [x + r * .2, y + h + 1.1, -s - .3], [x + r, y + h, -s]], 'paint', shade(clay, .9));
+  }
+  /* the drive's own edge has been dragged toward the hole */
+  for (const [x, s, w, d, lift, lean] of [[-19.6, 62.6, 1.4, 1.1, .34, .5], [-22.4, 67.6, 1.1, .8, .5, -.4], [-18.4, 69.6, .9, .8, .42, .25]]) {
+    const y = at(x, s) + lift;
+    k.flat([[x - w, y - lean * .4, -s + d], [x + w, y, -s + d * .7], [x + w * .8, y + lean * .2, -s - d], [x - w * .9, y - lean * .25, -s - d * .8]], 'paint', shade(concrete, .8));
+    wall(x, s, w * .8, d * .8, y - 1.2, y - .06);
+  }
+  /* gold marks only what can be broken: Koba's wall, across a nook at the street end */
+  function cracks(x0, x1, y0, y1, z) {
+    const zig = (pts) => k.bar(pts.map(([u, v]) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z]), .045, 'paint', gold, 5);
+    zig([[.5, 1], [.42, .72], [.55, .55], [.47, .3], [.6, 0]]); zig([[.55, .55], [.76, .62], [.92, .5]]); zig([[.42, .72], [.22, .66], [.1, .82]]); zig([[.47, .3], [.28, .18], [.14, .24]]);
+  }
+  for (const e of [-1, 1]) block(-42 + e * 2.05, 35.6, .3, 1.2, -1.4, 2.4, rock);
+  { const y = at(-42, 36.8); block(-42, 36.65, 1.75, .18, y - .6, y + 2.2, shade(rock, .85)); cracks(-43.6, -40.4, y + .1, y + 2.1, -36.85); }
+
+  /* ---- what can be picked up or set off ---- */
+  const state = { bones: 0, opened: 0, slide: false }, entities = [];
+  function movable(build) { const kit = new Kit(); kit.at(ox, by, oz); const from = walls.length; build(kit); const mesh = prop(kit); return { mesh, solids: walls.slice(from) }; }
+  function item(x, s, h, kind, draw) {
+    const kit = new Kit(); kit.at(ox + x, by + h, oz - s); draw(kit);
+    const mesh = prop(kit); mesh.show(false);
+    const e = { mesh, x, s, h, kind, taken: false }; entities.push(e); return e;
+  }
+  for (const [x, s, h] of BONES) item(x, s, h ?? at(x, s), 'bone', (kit) => {
+    kit.bar([[-.3, .42, 0], [.3, .42, 0]], .085, 'paint', gold, 9);
+    for (const u of [-.29, .29]) for (const v of [.34, .5]) kit.lathe(u, 0, v, [[0, -.12], [.115, -.05], [.115, .05], [0, .12]], 'paint', gold, 10);
+  });
+  /* the seed pod on the summit. Graybox stand-in for learning Belly Slide: it pulls the two snags */
+  item(...PODS.slide, 'slide', (kit) => {
+    kit.lathe(0, 0, 0, [[.1, 0], [.34, .22], [.3, .5], [.08, .74], [0, .8]], 'paint', [.42, .19, .5], 10);
+    kit.bar([[0, .76, 0], [.2, 1.05, .08], [.42, 1.1, .1]], .045, 'leaf', turf, 6);
+  });
+  const snags = [
+    { x: WALL.x1 + .16, s: gapMid, w: .14, d: (WALL.gap[1] - WALL.gap[0]) / 2 + .05, along: 'forward' },
+    { x: -12, s: 103.32, w: .8, d: .1, along: 'across' }
+  ].map(({ x, s, w, d, along }) => movable((kit) => {
+    const y = at(x, s);
+    for (let j = 0; j < 4; j++) {
+      const h = y + .05 + j * .09;
+      kit.bar(along === 'forward' ? [[x, h, -s - d - .1], [x + .06, h + .03, -s], [x, h, -s + d + .1]] : [[x - w - .1, h, -s], [x, h + .03, -s - .06], [x + w + .1, h, -s]], .055, 'dirt', shade(wood, 1.3), 6);
+    }
+    wall(x, s, w, d, y - .2, y + .42);
+  }));
+  /* two ways that fall into place. Each knot is a wedge of wood: step on it */
+  const bridges = [
+    /* a loose plank from the arch's board down to the second shard: street corner into the crater */
+    movable((kit) => root([[-29.2, 45.2, 3.0], [-30.6, 48.6, 2.72], [-32.2, 52.4, 2.38], [-33.3, 55.4, 2.04]], .34, shade(wood, 1.4), kit)),
+    /* a flower stem that lays itself from the broad leaf down to the hole's far rim: garden into the crater */
+    movable((kit) => root([[-44.3, 89.2, 2.95], [-44.9, 85, 2.7], [-44.2, 80.2, 2.25], [-42.8, 75.6, at(-42.8, 75.6) + .8], [-42.2, 72.8, at(-42.2, 72.8) + .3]], .4, shade(turf, 1.25), kit))
+  ];
+  PODS.knots.forEach(([x, s, h], n) => { item(x, s, h, 'knot', (kit) => {
+    kit.lathe(0, 0, 0, [[.34, 0], [.3, .07], [0, .09]], 'paint', shade(wood, 1.9), 7);
+    kit.bar([[-.22, .12, .1], [.2, .2, -.1]], .06, 'dirt', wood, 6);
+  }).bridge = bridges[n]; });
+  /* the same plank and stem, still up, so that one sees what is waiting */
+  const waiting = [
+    movable((kit) => kit.bar([[-29.4, 3.2, -45.6], [-28.9, 7.4, -46.3]], .34, 'dirt', shade(wood, 1.4), 9)),
+    movable((kit) => kit.bar([[-44.5, 2.9, -89.6], [-45.6, 6.4, -88], [-45.2, 8.4, -86.4]], .4, 'leaf', shade(turf, 1.25), 9))
+  ];
+
+  const downed = (g) => entities.find((e) => e.bridge === g).taken;
+  let lastZone;
+  function reset() {
+    lastZone = null; state.bones = state.opened = 0; state.slide = false;
+    for (const e of entities) { e.taken = false; e.mesh.show(false); }
+    for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
+    bridges.forEach((g, n) => { g.mesh.show(false); waiting[n].mesh.show(false); for (const b of g.solids) b.off = true; });
+  }
+  reset();
+  function update(p, ui) {
+    if (!p) return;
+    const X = p[0] - ox, S = oz - p[2], H = p[1] - by, below = S >= 28.46;
+    const zone = below && [
+      [-27.2, 96.95, 3, 0, state.slide ? 'The way through is open: run, then crouch' : 'A low way, snagged shut'],
+      [-12, 102.6, 2.6, 0, state.slide ? 'Under the porch: the garage comes next' : 'Under the porch: a low way, snagged shut'],
+      [-42, 38, 2.6, -5, 'A cracked wall. Something heavier could break it'],
+      [-41.2, 64, 3.4, 2.5, 'Out of reach for now'],
+      [-34.6, 44.4, 2.2, 2.0, 'The cap above is too high for now']
+    ].find(([x, s, r, low]) => hypot(x - X, s - S) < r && (!low || H > low))?.[4];
+    if (zone && zone !== lastZone) ui?.toast?.(zone);
+    lastZone = zone || null;
+    for (const e of entities) {
+      if (!e.taken && hypot(e.x - X, e.s - S) < .8 && abs(H - e.h) < (e.kind === 'knot' ? .35 : 1.0)) {
+        e.taken = true;
+        if (e.kind === 'bone') { state.bones++; ui?.toast?.('Golden Bone    ' + state.bones + ' / 4'); }
+        else if (e.kind === 'slide') { state.slide = true; for (const g of snags) for (const b of g.solids) b.off = true; ui?.toast?.('Belly Slide: the snags let go'); }
+        else { state.opened++; for (const b of e.bridge.solids) b.off = false; ui?.toast?.(e.bridge === bridges[0] ? 'The plank is down' : 'The stem is down'); }
+      }
+      e.mesh.show(!e.taken && (e.s < 30 || below));
+    }
+    for (const g of snags) g.mesh.show(below && !state.slide);
+    bridges.forEach((g, n) => { g.mesh.show(below && downed(g)); waiting[n].mesh.show(below && !downed(g)); });
+  }
+  k.at(0, 0, 0);
+  return { state, update, reset, entities, ground, origin: [ox, by, oz] };
+}

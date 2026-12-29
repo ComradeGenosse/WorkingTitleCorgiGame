@@ -18,9 +18,13 @@ export class View {
     const goal = new V3(x + body.dir[0] * ahead, 0, z + body.dir[1] * ahead); if (this.first || hypot(goal.x - this.at.x, goal.z - this.at.z) > 5) { this.at.copy(goal); this.y = y; this.first = false; this.cut = true; } this.at.x = near(this.at.x, goal.x, 16, dt); this.at.z = near(this.at.z, goal.z, 16, dt); this.at.y = this.y + 0.50;
     let a = this.a, e = this.e, far = T.camFar, fov = this.fov; if (this.room.trail) {
       const reveal = this.room.trail.reveal(z);
-      e += 0.057 * reveal;
-      this.at.y += 0.73 * reveal;
-      fov += 8 + 12 * reveal;
+      const downhill = this.room.trail.downhill?.(z,x) || 0;
+      const lower = (this.room.trail.lower?.(y) || 0)*(1-downhill), bloom = this.room.trail.clearing?.(z) || 0;
+      e = clamp(e + .19*lower + .62*downhill + .56*(this.room.trail.lip?.(z) || 0) + .29*reveal - .165*bloom,-.55,1.35);
+      a += .31*reveal;
+      far += 1.15*lower + 2.45*downhill + 3.95*reveal - .38*bloom;
+      this.at.y +=  .31*lower + .17*downhill + 3.60 * reveal + .59*bloom;
+      fov += 8 + 10*lower + 19*downhill + 31 * reveal + 3*bloom;
     }
     if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }
@@ -38,6 +42,19 @@ export class View {
       a += this.swing;
     }
     { /* a wall at her back: the camera climbs until it has room */ const A = [this.at.x, this.at.y, this.at.z], room = (x) => this.room.feel(A, [-sin(a) * cos(x), sin(x), -cos(a) * cos(x)], 1.6, 0.12); let up = 0; if (this.side < 0.5 && room(e) < 1.25) { let best = room(e); for (let x = e + 0.2; x < 1.42; x += 0.2) { const r = room(x); if (r > best + 0.05) { best = r; up = x - e; } if (r > 1.4) break; } } this.climb = near(this.climb || 0, up, up > (this.climb || 0) ? 14 : 2.5, dt); e += this.climb; }
+    // A landing against a high shelf can leave the smoothed aim inside
+    // its face. Move the pivot above the paws and look down past the shelf.
+    if(this.room.trail?.lower?.(y)>0){
+      const clear=(pitch)=>this.room.feel([this.at.x,this.at.y,this.at.z],
+        [-sin(a)*cos(pitch),sin(pitch),-cos(a)*cos(pitch)],2.05,.12);
+      if(clear(e)<1.45){
+        this.at.x=x;this.at.z=z;this.at.y=max(this.at.y,y+.69);
+        for(let pitch=e;pitch<1.54;pitch+=.12){
+          e=pitch;
+          if(clear(e)>1.6)break;
+        }
+      }
+    }
     this.kick = near(this.kick, body.mode === 'dash' || body.mode === 'charge' ? 1 : 0, body.mode === 'dash' ? 26 : 6, dt); fov += 5 * this.kick; const dir = new V3(sin(a) * cos(e), -sin(e), cos(a) * cos(e)), back = [-dir.x, -dir.y, -dir.z], free = this.side > 0.5 ? far : this.room.feel([this.at.x, this.at.y, this.at.z], back, far + 0.12, 0.12) - 0.12, want = max(0.42, min(far, free)); this.back = max(0, (this.back || 0) - dt); this.r = want < this.r ? near(this.r, want, 30, dt) : near(this.r, want, this.back ? 16 : 4, dt); if (this.cut) this.r = want;
     this.shakes *= exp(-dt * 7); const q = this.shakes * this.shakes * 0.05, t = performance.now() / 1000; c.position.copy(this.at).addScaledVector(dir, -min(this.r, max(0.42, free))); c.position.x += q * sin(t * 71); c.position.y += q * sin(t * 83 + 1); c.position.z += q * sin(t * 67 + 2); c.up.set(0, 1, 0); c.lookAt(c.position.clone().add(dir)); c.fov = fov + (this.pulse || 0); this.cut = false; const h = dog.headAt(); void tan;
     return (this.far = max(0.3, new V3(...h).sub(c.position).dot(dir)));
@@ -45,3 +62,5 @@ export class View {
   /* where the stick points, seen through the camera. When the camera swings to the side (or back) while the stick is held, it goes on meaning the same way until it is let go or moved */
   way(I) { const S = this.room.sideAt(this.p || [0, 0, 0]), now = S ? PI + S.look : this.a, l = hypot(I.x, I.z), way = atan2(I.x, I.z); if (this.first) { this.wasSide = !!S; this.kept = null; } /* she was put somewhere else */ if (!!S !== this.wasSide) { this.wasSide = !!S; this.kept = l > 0.3 ? { a: this.meant ?? now, way } : null; } if (this.kept && (l < 0.3 || abs(wrap(way - this.kept.way)) > 0.6)) this.kept = null; const a = this.kept ? this.kept.a : now, s = sin(a), c = cos(a); this.meant = a; return [I.z * s - I.x * c, I.z * c + I.x * s]; }
 }
+
+

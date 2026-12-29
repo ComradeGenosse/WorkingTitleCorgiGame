@@ -149,7 +149,10 @@ export class Brains {
   }
   /* hands the poses to the dogs, and tells the grass who stands where */
   show(grass) {
-    this.dogs.forEach((d, i) => this.herd.pose(i, this.states[i], { x: d.x, z: d.z, y: d.y, yaw: d.yaw, tilt: d.tilt })); this.herd.after();
+    this.dogs.forEach((d, i) => this.herd.pose(i, this.states[i], { x: d.x, z: d.z, y: d.y, yaw: d.yaw, tilt: d.tilt,
+      ground: d.room?.trail ? [.13,-.31].map(offset =>
+        d.room.floor(d.x + Math.sin(d.yaw)*offset, d.z + Math.cos(d.yaw)*offset, d.floorY+.16) + .004) : undefined
+    })); this.herd.after();
     grass?.tread(this.dogs.flatMap((d) => d.legs.map((l) => [l.p[0], l.p[1], clamp(1 - l.high / 0.035)])), this.dogs.map((d) => { const s = sin(d.yaw), c = cos(d.yaw), v = d.v, lie = d.c.lie[0], sit = d.c.sit[0]; return [d.x - s * 0.27, d.z - c * 0.27, d.x + s * 0.10, d.z + c * 0.10, s * v, c * v, 0.115, 0.30 + 0.35 * sit + 0.7 * lie]; }));
   }
   middle(o = new V3()) { o.set(0, 0, 0); for (const d of this.dogs) { o.x += d.x / 3; o.y += d.y / 3; o.z += d.z / 3; } return o; }

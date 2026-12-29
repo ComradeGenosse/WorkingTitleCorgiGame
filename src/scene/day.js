@@ -121,7 +121,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2]); this.use(dt, P, I); return; } this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;

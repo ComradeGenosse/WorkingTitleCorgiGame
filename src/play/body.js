@@ -90,7 +90,19 @@ export class Body {
   /* what is in the way */
   near(b, r) { if (b.r) return hypot(this.p[0] - b.x, this.p[2] - b.z) < b.r + r; /* an upright round: b.x, b.z, b.r */ const x = clamp(this.p[0], b.x0, b.x1), z = clamp(this.p[2], b.z0, b.z1); return hypot(this.p[0] - x, this.p[2] - z) < r; }
   under(tall = SIZE.tall) { const y0 = this.p[1] + 0.02, y1 = this.p[1] + tall; for (const b of this.room.solids) if (!b.off && b.y0 < y1 && b.y1 > y0 && b.y0 >= this.p[1] + 0.1 && this.near(b, SIZE.wide - 0.02)) return b; return null; }
+  /* a face of ground too steep to walk up stops her like a wall, and she slides along it. Small steps are still walked up */
+  bank(dx, dz) {
+    const R = this.room; if (!R.steep) return [dx, dz];
+    for (let n = 0; n < 2; n++) {
+      const x = this.p[0] + dx, z = this.p[2] + dz, up = R.steep(x, z); if (!up || R.land(x, z) <= this.p[1] + 0.002) return [dx, dz];
+      if (this.ground && R.land(x + up[0] * 0.3, z + up[1] * 0.3) <= this.p[1] + this.stepUp) return [dx, dz];
+      const k = dx * up[0] + dz * up[1]; if (k <= 0) break; dx -= up[0] * k; dz -= up[1] * k;
+      const v = this.v[0] * up[0] + this.v[2] * up[1]; if (v > 0) { this.v[0] -= up[0] * v; this.v[2] -= up[1] * v; }
+    }
+    const x = this.p[0] + dx, z = this.p[2] + dz; return R.steep(x, z) && R.land(x, z) > this.p[1] + 0.002 ? [0, 0] : [dx, dz];
+  }
   moveXZ(dx, dz) {
+    [dx, dz] = this.bank(dx, dz);
     this.p[0] += dx; this.p[2] += dz; const r = SIZE.wide; for (let n = 0; n < 3; n++) {
       let hit = false; for (const b of this.room.solids) {
         if (b.off || this.p[1] >= b.y1 - 1e-4 || this.p[1] + this.tall <= b.y0 + 1e-4) continue; const cx = clamp(this.p[0], b.x0, b.x1), cz = clamp(this.p[2], b.z0, b.z1); let ex = this.p[0] - cx, ez = this.p[2] - cz, d = hypot(ex, ez); if (b.r) { ex = this.p[0] - b.x; ez = this.p[2] - b.z; d = hypot(ex, ez) - b.r; } if (d >= r) continue;
@@ -105,7 +117,7 @@ export class Body {
     const y0 = this.p[1], y1 = y0 + dy; if (this.ground || dy <= 0) {
       // the highest thing under the feet between where they were and where they are going
       const reach = this.ground ? y0 - this.stepUp : y1; let best = null; for (const b of this.room.solids) if (!b.off && b.y1 <= y0 + 2e-3 + max(0, b.moved?.[1] || 0) && b.y1 >= reach - 1e-4 && (!best || b.y1 > best.y1) && this.near(b, SIZE.foot)) best = b;
-      if (this.room.land) { /* a place with real ground: it slopes, and it is under everything */ const h = this.room.land(this.p[0], this.p[2]), E = this.room.earth; if (h >= reach && (!best || h > best.y1)) { E.y1 = h; best = E; } }
+      if (this.room.land) { /* a place with real ground: it slopes, and it is under everything */ const h = this.room.land(this.p[0], this.p[2]), E = this.room.earth; if (h >= reach && (!best || h > best.y1)) { const up = this.room.steep?.(this.p[0], this.p[2]); if (!up) { E.y1 = h; best = E; } else if (h >= y1 - 0.02) { /* nothing to stand on: she goes down the face, and cannot jump off it */ this.p[0] -= up[0] * 2.2 * STEP; this.p[2] -= up[1] * 2.2 * STEP; this.p[1] = max(y1, this.room.land(this.p[0], this.p[2])); this.ground = false; this.on = null; this.left = -9; this.rising = false; this.v[1] = max(v1, -4); return; } } }
       if (best) { this.p[1] = best.y1; if (!this.ground) this.land(best, -v1); this.on = best; this.ground = true; this.v[1] = 0; this.airUsed = false; return; }
       if (this.ground) { this.ground = false; this.on = null; this.left = this.t; this.rising = false; this.top = y0; this.v[1] = 0; if (this.low && !this.under()) this.low = false; return; } this.p[1] = y1; this.v[1] = v1; return;
     }
