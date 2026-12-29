@@ -296,7 +296,8 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* the drive's own edge has been dragged toward the hole */
   for (const [x, s, w, d, lift, lean] of [[-19.6, 62.6, 1.4, 1.1, .34, .5], [-22.4, 67.6, 1.1, .8, .5, -.4], [-18.4, 69.6, .9, .8, .42, .25]]) {
     const y = at(x, s) + lift;
-    k.flat([[x - w, y - lean * .4, -s + d], [x + w, y, -s + d * .7], [x + w * .8, y + lean * .2, -s - d], [x - w * .9, y - lean * .25, -s - d * .8]], 'paint', shade(concrete, .8));
+    const top = [[x - w, y - lean * .4, -s + d], [x + w, y, -s + d * .7], [x + w * .8, y + lean * .2, -s - d], [x - w * .9, y - lean * .25, -s - d * .8]], foot = top.map(([u, h, z]) => [u, min(h, at(u, -z)) - .5, z]);
+    k.flat(top, 'paint', shade(concrete, .8)); top.forEach((p, i) => { const j = (i + 1) % 4; k.flat([p, foot[i], foot[j], top[j]], 'paint', shade(concrete, i % 2 ? .5 : .62)); });
     wall(x, s, w * .8, d * .8, y - 1.2, y - .06);
   }
   /* ---- pass 3: across the rift ---- */
