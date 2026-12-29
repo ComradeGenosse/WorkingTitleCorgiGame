@@ -51,37 +51,41 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
   }
   const {buildHub} = await import('../src/yard/hub.js');
   const {legs} = await import('./legs.mjs');
+  const {pilot} = await import('./pilot.mjs');
   const hub=buildHub(new Kit(),scene.trail,x,land.height(x,z),z,true,()=>({show(){}}));
   scene.trail.update=(at,pos)=>hub.update(pos);
   w.day.region();
-  for(const [name,points] of Object.entries(legs)){
-    let total=0;
-    for(const [u,s] of points){
-      let i=0;
-      for(;i<540;i++){
-        const gap=hypot(w.body.p[0]-x-u,z-w.body.p[2]-s);
-        if(gap<.29)break;
-        const station=z-w.body.p[2];
-        const jump=name==='intro'?roots.some(r=>abs(r-station)<1):name==='descent'?[36.5,46.25,56,65.5].some(r=>abs(r-station)<.5):i%50<25;
-        tick([x+u,z-s],{jump});
-      }
-      if(i===540)throw Error(name+' blocked before '+[u,s]+' at '+[w.body.p[0]-x,z-w.body.p[2],w.body.p[1]]);
-      total+=i;
+  const by=hub.origin[1], idle={x:0,z:0,look:[0,0],swipe:[0,0],held:{},hit:{}};
+  /* the ending's camera hands over to hers first */ for(let i=0;i<200;i++)tick(null);
+  /* is she out of sight: something solid, or the ground, between the camera and every one of her head, her back and her rump */
+  const blocked=(b)=>{ const a=cam.position, d=[b[0]-a.x,b[1]-a.y,b[2]-a.z], A=[a.x,a.y,a.z];
+    for(let i=1;i<14;i++){ const t=i/15; if(A[1]+d[1]*t<room.land(A[0]+d[0]*t,A[2]+d[2]*t)-.05) return true; }
+    return room.walls.some(q=>{ if(q.off||q.thin) return false; /* thin: stems, and the open roof over the slide way */ let lo=0,hi=.93; for(const [k,l,h] of [[0,q.x0,q.x1],[1,q.y0,q.y1],[2,q.z0,q.z1]]){ if(Math.abs(d[k])<1e-9){ if(A[k]<l||A[k]>h) return false; continue; } let p=(l-A[k])/d[k], r=(h-A[k])/d[k]; if(p>r)[p,r]=[r,p]; lo=Math.max(lo,p); hi=Math.min(hi,r); if(lo>hi) return false; } return true; }); };
+  const hidden=()=>{ const p=w.body.p, fx=sin(w.body.yaw), fz=cos(w.body.yaw), up=w.body.low?.6:1; return [[.34,.45],[0,.34],[-.3,.3]].every(([f,h])=>blocked([p[0]+fx*f,p[1]+h*up,p[2]+fz*f])); };
+  const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,1,true], bone:[1,0,false], crater:[0,0,false], mailbox:[1,1,false], pot:[0,0,false] };
+  assert.deepEqual(Object.keys(legs).sort(),Object.keys(want).sort());
+  for(const [name,leg] of Object.entries(legs)){
+    hub.reset();
+    const [u,s,h]=leg.from, at=[x+u, h==null?scene.trail.land(x+u,z-s):by+h, z-s], a0=atan2(leg.points[0][0]-u,-(leg.points[0][1]-s));
+    w.body.place(...at,a0); w.view.a=a0; w.view.e=.24; w.view.first=true; for(let i=0;i<40;i++)tick(null);
+    const P=pilot(leg.points); let n=0, stall=0, last=-1, out=0, run=0, longest=0;
+    while(!P.done){
+      const b=w.body, lx=b.p[0]-x, ls=z-b.p[2], o=P.step(lx,ls,b.p[1]-by,b.ground,b.speed), a=w.view.a, S=sin(a), C=cos(a), wx=o.x, wz=-o.s, k=Math.min(P.index+1,leg.points.length-1);
+      let turn=0; const dx=leg.points[k][0]-lx, ds=leg.points[k][1]-ls; if(hypot(dx,ds)>1.2&&P.index<leg.points.length){ const q=atan2(dx,-ds)-a; turn=(q-2*Math.PI*Math.round(q/(2*Math.PI)))*.02; }
+      w.tick(1/60,{x:-wx*C+wz*S,z:wx*S+wz*C,look:[0,0],swipe:[-turn,0],held:{jump:o.jump,crouch:o.crouch},hit:{jump:o.jumpHit,rush:o.rushHit,crouch:o.crouchHit}}); w.show(null);
+      assert([...w.body.p,cam.position.x,cam.position.y,cam.position.z,cam.fov,cam.quaternion.w].every(Number.isFinite),'a broken number');
+      const far=cam.position.distanceTo({x:w.body.p[0],y:w.body.p[1],z:w.body.p[2]}); assert(far<14,name+': the camera is left '+far.toFixed(1)+' m behind, at '+[lx,ls,n,cam.position.x-x,z-cam.position.z,cam.position.y-by,w.body.p[1]-by,w.day.phase]);
+      if(hidden()){ out++; run++; longest=Math.max(longest,run); } else run=0;
+      if(P.index!==last){last=P.index;stall=0} else stall++;
+      n++; assert(stall<360&&n<60*90,name+' blocked before '+leg.points[P.index]+' at '+[lx,ls,w.body.p[1]-by]);
     }
-    console.log(name,total/60,hub.state);
+    for(let i=0;i<60;i++)w.tick(1/60,idle);
+    console.log('  '+name.padEnd(8),(n/60).toFixed(1)+' s, out of sight '+(100*out/n).toFixed(1)+'% (longest '+(longest/60).toFixed(2)+' s)');
+    assert.deepEqual([hub.state.bones,hub.state.opened,hub.state.slide],want[name],name);
+    assert(longest<60*1.5,name+': she is out of sight for '+(longest/60).toFixed(1)+' s');
   }
-  assert.deepEqual(hub.state,{bones:4,opened:2});
-  for (const [u,s] of legs.descent.slice(0,-1).reverse().concat([[0,32]])) {
-    let i=0;
-    while(hypot(w.body.p[0]-x-u,z-w.body.p[2]-s)>.29 && i++<360){
-      const at=z-w.body.p[2];
-      tick([x+u,z-s],{jump:[36.5,46.25,56,65.5].some(r=>at-r<.4 && at-r>-.65)});
-    }
-    assert(i<360,'return obstructed near '+[u,s]+' at '+w.body.p);
-  }
-  console.log('Back at the overlook from the hub');
   hub.reset();
-  assert.deepEqual(hub.state,{bones:0,opened:0});
+  assert.deepEqual(hub.state,{bones:0,opened:0,slide:false});
   w.day.region();
   assert.equal(room.solids,scene.trail.walls);
   w.day.dawn();
