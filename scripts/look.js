@@ -61,15 +61,31 @@ export const jpeg = (canvas, quality = 0.85) => canvas.toDataURL('image/jpeg', q
 
 /* pictures a second this page is given: about 1 while the browser pane is hidden */
 export const fps = (ms = 1500) => new Promise((ok) => { let n = 0; const t0 = performance.now(), f = (now) => { n++; if (now - t0 < ms) requestAnimationFrame(f); else ok(Math.round((n * 1000) / (now - t0))); }; requestAnimationFrame(f); });
-/* film one route of test/legs.mjs, driven by test/pilot.mjs, in real time. Starts and returns at once; ask state() how far it is */
-export async function film(name) {
-  if (S.busy) throw new Error('still filming ' + S.busy); if (!S.legs[name]) throw new Error('no route called ' + name);
+/* film one route of test/legs.mjs, driven by test/pilot.mjs, in real time. Starts and returns at once; ask state() how far it is.
+   learned: she starts with Belly Slide. machines: the woken machines stay on (off otherwise, so that a route film shows the route).
+   hold: seconds to go on filming after the last point (the pot lift's ride). fight: { foe: n, from: [x, s] } instead of a route: she goes for that machine. */
+export async function film(name, opts = {}) {
+  if (S.busy) throw new Error('still filming ' + S.busy); if (!opts.fight && !S.legs[name]) throw new Error('no route called ' + name);
   const rate = await fps(); if (rate < 25) throw new Error(`the page gets only ${rate} pictures a second: the browser pane is probably hidden. Pictures (shoot) work anyway, films do not`); S.busy = name;
-  run(name).catch((e) => S.errors.push(name + ': ' + (e.stack || e))).finally(() => { S.busy = null; }); return 'filming ' + name;
+  run(name, opts).catch((e) => S.errors.push(name + ': ' + (e.stack || e))).finally(() => { S.busy = null; }); return 'filming ' + name;
 }
-async function run(name) {
-  const leg = S.legs[name], { walk, hub, O } = parts(), G = GH.game; G.on = false; await wait(100); if (!S.past) { for (let i = 0; i < 200; i++) await frame(); S.past = true; } hub.reset(); await put(leg.from, leg.points[0], 60);
-  const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'), P = S.pilot(leg.points), chunks = [], F = { late: 0, frames: 0 }, view = document.getElementById('view');
+/* for a fight film: close in, nip, step aside from the red warning, jump on the button; duck under a jet */
+function fighter(f, hub) {
+  let n = 0, air = 0;
+  return { index: 0, get done() { return f.state === 'off'; }, step(x, s, h, ground) {
+    const o = { x: 0, s: 0, jump: air > 0, jumpHit: false, rushHit: false, crouch: false, crouchHit: false, nip: false }; if (air > 0) air--; n++;
+    if (f.state === 'off') return o;
+    const dx = f.x - x, ds = f.s - s, d = Math.hypot(dx, ds) || 1e-6, u = dx / d, v = ds / d, go = (a, b, k) => { o.x = a * k; o.s = b * k; };
+    if (f.kind === 'sprinkler' && f.state !== 'dizzy') { const off = Math.atan2(-dx, -ds) - f.a; if (Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < 0.45 && d < f.K.reach + 0.2) { o.crouch = true; o.crouchHit = n % 20 === 0; go(u, v, d > f.K.r + 0.3 ? 0.6 : 0); return o; } }
+    if (f.state === 'dizzy') { go(u, v, d > 0.12 ? (ground && d < 0.9 ? 0.6 : d < 0.5 ? 0.3 : 0.9) : 0); if (ground && d < 0.75 && n % 12 === 0) { o.jumpHit = o.jump = true; air = 18; } return o; }
+    if (f.state === 'wind' || f.state === 'lunge') { go(-v, u, 1); return o; }
+    if (d > f.K.r + 0.4) go(u, v, 0.85); else { go(u, v, 0.08); o.nip = n % 24 === 0; }
+    return o;
+  } };
+}
+async function run(name, opts) {
+  const { walk, hub, O } = parts(), foe = opts.fight && hub.machines.foes[opts.fight.foe], leg = foe ? { from: opts.fight.from, points: [[foe.x, foe.s]] } : S.legs[name], G = GH.game; G.on = false; await wait(100); if (!S.past) { for (let i = 0; i < 200; i++) await frame(); S.past = true; } hub.quiet = !(foe || opts.machines); hub.reset(); if (opts.learned && hub.lacks) hub.lacks.crouch = true; await put(leg.from, leg.points[0], 60);
+  const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'), P = foe ? fighter(foe, hub) : S.pilot(leg.points), chunks = [], F = { late: 0, frames: 0 }, view = document.getElementById('view');
   const rec = new MediaRecorder(c.captureStream(60), { mimeType: ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9'].find((m) => MediaRecorder.isTypeSupported(m)), videoBitsPerSecond: 5e6 }); rec.ondataavailable = (e) => chunks.push(e.data); const ended = new Promise((r) => { rec.onstop = r; });
   const read = walk.pad.read; let I = idle(); walk.pad.read = () => I; rec.start(1000); let last = performance.now(), after = 0; const t0 = last;
   try {
@@ -77,11 +93,11 @@ async function run(name) {
       const turn = (now) => { try {
         /* the pilot counts in 60ths of a second, whatever the screen shows */ if (now - last < 15) return requestAnimationFrame(turn); const dt = 1 / 60; if (now - last > 34) F.late++; last = now - last > 34 ? now : last + 1000 / 60; F.frames++;
         const b = walk.body, lx = b.p[0] - O[0], ls = O[2] - b.p[2], o = P.step(lx, ls, b.p[1] - O[1], b.ground, b.speed), a = walk.view.a, sn = Math.sin(a), cs = Math.cos(a), wx = o.x, wz = -o.s;
-        /* the camera is turned gently toward where the way goes next, as a player would */ let swing = 0; const n = leg.points[Math.min(P.index + 1, leg.points.length - 1)], dx = n[0] - lx, ds = n[1] - ls; if (Math.hypot(dx, ds) > 1.2 && !P.done) { const d = Math.atan2(dx, -ds) - a; swing = (d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) * (1 - Math.exp(-1.2 * dt)); }
-        I = { x: -wx * cs + wz * sn, z: wx * sn + wz * cs, look: [0, 0], swipe: [-swing, 0], held: { jump: o.jump, crouch: o.crouch }, hit: { jump: o.jumpHit, rush: o.rushHit, crouch: o.crouchHit } };
+        /* the camera is turned gently toward where the way goes next, as a player would */ let swing = 0; const n = foe ? [foe.x, foe.s] : leg.points[Math.min(P.index + 1, leg.points.length - 1)], dx = n[0] - lx, ds = n[1] - ls; if (Math.hypot(dx, ds) > 1.2 && !P.done) { const d = Math.atan2(dx, -ds) - a; swing = (d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) * (1 - Math.exp(-1.2 * dt)); }
+        I = { x: -wx * cs + wz * sn, z: wx * sn + wz * cs, look: [0, 0], swipe: [-swing, 0], held: { jump: o.jump, crouch: o.crouch }, hit: { jump: o.jumpHit, rush: o.rushHit, crouch: o.crouchHit, nip: o.nip } };
         G.tick(dt); x.drawImage(view, 0, 0, S.w, S.h); label(x, stamp(name) + '  autopilot', S.w, S.h);
         S.at = `${name}: point ${P.index} of ${leg.points.length}, ${((now - t0) / 1000).toFixed(0)} s`;
-        if (P.done) after += dt; if (after > 1) return ok(); if (now - t0 > 90000) return no(new Error('stuck before point ' + P.index)); requestAnimationFrame(turn);
+        if (P.done) after += dt; if (after > 1 + (opts.hold || 0)) return ok(); if (now - t0 > 90000) return no(new Error('stuck before point ' + P.index)); requestAnimationFrame(turn);
       } catch (e) { no(e); } }; requestAnimationFrame(turn);
     });
   } finally { walk.pad.read = read; rec.stop(); await ended; }
