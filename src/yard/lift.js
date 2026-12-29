@@ -22,7 +22,7 @@ export function makeLift() {
     if (!L.open) return null;
     if (L.to) {
       L.t = min(1, L.t + dt / RIDE); L.u = L.to === 'top' ? ease(L.t) : 1 - ease(L.t);
-      if (L.t >= 1) { L.at = L.to; L.to = null; const had = L.rider; L.rider = false; L.armed = false; return had ? 'arrive' : null; }
+      if (L.t >= 1) { L.at = L.to; L.to = null; const had = L.rider; L.rider = false; L.armed = !had; /* who rode it must step off first; who waited under it gets in */ return had ? 'arrive' : null; }
       return null;
     }
     const to = L.at === 'bottom' ? 'top' : 'bottom', here = STATIONS[L.at], there = STATIONS[to];

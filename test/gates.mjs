@@ -49,3 +49,12 @@ console.log('  no way in over the top of the porch');
   assert(!got, 'what lies in the pipe can be had without the slide'); delete g.room.lacks.crouch; delete g.room.lacks.dash;
 }
 console.log('  what lies in the pipe wants the slide');
+/* whoever waits on the very spot while the pot comes down gets in; whoever rode it has to step off before it takes them back */
+{
+  const { makeLift, STATIONS: S_ } = await import('../src/yard/lift.js'), L = makeLift(), run = (who, secs) => { const got = []; for (let i = 0; i < secs * 60; i++) { const e = L.step(1 / 60, who); if (e) got.push(e); } return got; };
+  const low = { x: S_.bottom[0], s: S_.bottom[1], h: S_.bottom[2], ground: true }, high = { x: S_.top[0], s: S_.top[1], h: S_.top[2], ground: true };
+  const ride = (who) => { const got = []; for (let i = 0; i < 25 * 60 && got[got.length - 1] !== 'arrive'; i++) { const e = L.step(1 / 60, who); if (e) got.push(e); } return got; };
+  L.unlock(); assert.deepEqual(ride(low), ['board', 'arrive'], 'she waits under the pot and it never takes her');
+  assert.deepEqual(run(high, 15), [], 'the pot takes her straight back down');
+  console.log('  the pot takes whoever waits for it, once');
+}
