@@ -1,6 +1,6 @@
 // Region 1A, as far as it goes yet: the yard as the ending leaves it, walked through without a screen.
 import assert from 'node:assert/strict'; import { PerspectiveCamera } from 'three/webgpu'; import { FILM } from '../src/dog/herd.js'; import { X, Z, YardLand, THINGS } from '../src/yard/plan.js'; import { YardRoom } from '../src/play/yardroom.js'; import { Walk } from '../src/play/walk.js'; import { T, lastLook } from '../src/scene/opening.js'; import { MORNING_AT } from '../src/yard/cinema.js'; import { SOLIDS } from '../src/yard/aftermath.js'; import { Sparks } from '../src/yard/sparks.js';
-const { hypot, sin, cos, atan2, abs } = Math;
+const { hypot, sin, cos, atan2, abs, min } = Math;
 const land = new YardLand(true), room = new YardRoom(land), was = room.solids.map((b) => [b.x0, b.x1, b.y0, b.y1]), count = room.walls.length, herd = { dogs: Object.values(FILM).map(({ LEG }) => ({ legs: LEG })), pose() {}, after() {} }, cam = new PerspectiveCamera(46, 16 / 9, 0.06, 1200), yard = { sparks: new Sparks(), things: [...THINGS], puffs: { add() {}, step() {} }, open(k) { land.crater(k); }, star: { show() {} } };
 const w = new Walk({ cam, ui: { toast() {}, hint() {}, get open() { return false; }, menu() {} } }, { herd, land, yard }, room), seen = { morning: 0, glint: 0, undo: 0 }, scene = { hold() {}, undo() { seen.undo++; }, still() {}, music() {}, fade() {}, hush() {}, write() {}, morning() { seen.morning++; }, glint() { seen.glint++; }, piece(a, b, at, done) { assert.deepEqual([a, b], [T.lean, T.end]); done(); } };
 w.begin(scene); w.prompt = { say() {} };
@@ -51,10 +51,12 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
   }
   const {buildHub} = await import('../src/yard/hub.js');
   const {legs} = await import('./legs.mjs');
+  const {STATIONS,KNOT} = await import('../src/yard/lift.js');
   const {pilot} = await import('./pilot.mjs');
   const hub=buildHub(new Kit(),scene.trail,x,land.height(x,z),z,true,()=>({show(){}}));
-  scene.trail.update=(at,pos)=>hub.update(pos);
+  scene.trail.update=(at,pos)=>hub.update(pos); scene.trail.hub=hub;
   w.day.region();
+  assert.equal(room.lacks,hub.lacks,'the region does not withhold her powers'); hub.quiet=true; /* the ways alone here; test/fight.mjs has the machines */
   const by=hub.origin[1], idle={x:0,z:0,look:[0,0],swipe:[0,0],held:{},hit:{}};
   /* the ending's camera hands over to hers first */ for(let i=0;i<200;i++)tick(null);
   /* is she out of sight: something solid, or the ground, between the camera and every one of her head, her back and her rump */
@@ -62,7 +64,7 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     for(let i=1;i<14;i++){ const t=i/15; if(A[1]+d[1]*t<room.land(A[0]+d[0]*t,A[2]+d[2]*t)-.05) return true; }
     return room.walls.some(q=>{ if(q.off||q.thin) return false; /* thin: stems, and the open roof over the slide way */ let lo=0,hi=.93; for(const [k,l,h] of [[0,q.x0,q.x1],[1,q.y0,q.y1],[2,q.z0,q.z1]]){ if(Math.abs(d[k])<1e-9){ if(A[k]<l||A[k]>h) return false; continue; } let p=(l-A[k])/d[k], r=(h-A[k])/d[k]; if(p>r)[p,r]=[r,p]; lo=Math.max(lo,p); hi=Math.min(hi,r); if(lo>hi) return false; } return true; }); };
   const hidden=()=>{ const p=w.body.p, fx=sin(w.body.yaw), fz=cos(w.body.yaw), up=w.body.low?.6:1; return [[.34,.45],[0,.34],[-.3,.3]].every(([f,h])=>blocked([p[0]+fx*f,p[1]+h*up,p[2]+fz*f])); };
-  const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,1,true], bone:[1,0,false], crater:[0,0,false], mailbox:[1,1,false], pot:[0,0,false] };
+  const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,1,true], bone:[1,0,false], crater:[0,0,false], craterback:[0,0,false], rake:[0,0,false], riftfloor:[0,0,false], mailbox:[1,1,false], pot:[0,0,false], drain:[0,0,true], leaves:[0,1,false], fence:[1,0,false], lift:[0,0,false] };
   assert.deepEqual(Object.keys(legs).sort(),Object.keys(want).sort());
   for(const [name,leg] of Object.entries(legs)){
     hub.reset();
@@ -84,8 +86,23 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     assert.deepEqual([hub.state.bones,hub.state.opened,hub.state.slide],want[name],name);
     assert(longest<60*1.5,name+': she is out of sight for '+(longest/60).toFixed(1)+' s');
   }
+  /* the pot: shut until its knot is pulled; then up, off, on again and down */
+  {
+    hub.reset();
+    const [x0,z0]=[hub.origin[0],hub.origin[2]], put=(u,s,h)=>{ w.body.place(x0+u,by+h,z0-s,0); w.view.first=true; }, at=()=>[w.body.p[0]-x0,z0-w.body.p[2],w.body.p[1]-by];
+    const go=(u,s,sec)=>{ for(let i=0;i<sec*60;i++){ const lx=w.body.p[0]-x0, ls=z0-w.body.p[2], dx=u-lx, ds=s-ls, l=hypot(dx,ds), a=w.view.a, k=l<.15?0:min(1,l*1.5)/l; w.tick(1/60,{x:(-dx*cos(a)+-ds*sin(a))*k,z:(dx*sin(a)-ds*cos(a))*k,look:[0,0],swipe:[0,0],held:{},hit:{}}); w.show(null); assert(cam.position.distanceTo({x:w.body.p[0],y:w.body.p[1],z:w.body.p[2]})<14,'the camera is left behind on the pot'); } };
+    const [bx,bs]=STATIONS.bottom, [tx,ts,th]=STATIONS.top;
+    put(-8,74,0); go(bx,bs,4); assert(at()[2]<.3 && !hub.state.lift,'the pot takes her before its knot is pulled');
+    go(KNOT[0],KNOT[1],3); assert(hub.state.lift,'the knot does nothing');
+    go(-9,75,11); let t=0; go(bx,bs,1.2); while(w.body.mode==='ride' && t<20){ w.tick(1/60,{...idle,held:{jump:t%1<.5},hit:{jump:t%1<.02}}); w.show(null); t+=1/60; }
+    assert(w.body.mode!=='ride' && hypot(at()[0]-tx,at()[1]-ts)<.5 && abs(at()[2]-th)<.3,'she does not arrive at the top: '+at());
+    go(tx,ts,2); assert(w.body.mode!=='ride','it takes her straight back down');
+    go(tx+2,ts+.5,2); go(tx,ts,1.5); assert.equal(w.body.mode,'ride','it does not take her down');
+    for(let i=0;i<660 && w.body.mode==='ride';i++){ w.tick(1/60,idle); w.show(null); } assert(w.body.mode!=='ride' && abs(at()[2])<.3 && hypot(at()[0]-bx,at()[1]-bs)<.5,'she does not arrive at the bottom: '+at());
+    console.log('  the pot: shut until its knot, then '+t.toFixed(1)+' s up and back down; nothing pressed on the way counts');
+  }
   hub.reset();
-  assert.deepEqual(hub.state,{bones:0,opened:0,slide:false});
+  assert.deepEqual(hub.state,{bones:0,opened:0,slide:false,lift:false,paws:0,hearts:3,bed:0});
   w.day.region();
   assert.equal(room.solids,scene.trail.walls);
   w.day.dawn();

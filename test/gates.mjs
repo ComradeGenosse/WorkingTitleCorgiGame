@@ -27,3 +27,22 @@ const nook = (p) => Math.abs(p[0] + 42) < 1.7 && p[1] < 36.4 && p[2] < 1;
 for (const x of [-45.5, -38.5]) for (let d = 0; d < 24; d++) for (const plan of Object.values(PLANS)) { const end = attempt(g, [x, 33.9, 1.5], d * Math.PI / 12, plan); assert(!end || !nook(end), 'she drops into the nook from the edge'); }
 for (const s of [33.9, 106]) assert(g.all.some((b) => { const [, by, oz] = g.origin; return b.y1 - by > 40 && oz - b.z1 < s && oz - b.z0 > s; }), 'the edge at ' + s + ' can be stood on');
 console.log('  the edges cannot be stood on, the nook stays shut');
+
+/* pass 3 */
+import { RIFT_WAY, NORTH_STEPS, DRAIN, PAWS } from '../src/yard/hub.js';
+import { STATIONS } from '../src/yard/lift.js';
+/* nothing new gives a way up to the three high places */
+const fresh = [...[...RIFT_WAY, ...NORTH_STEPS].map(([, x, s, , h]) => [x, s, h]), [-50.2, 95, 3.9], [-54.2, 39.9, 1.15], [-41, 42.3, 0.8], at(-42.8, 56.4)];
+for (const [name, piece] of Object.entries(LOCKED)) for (const f of fresh) if (Math.hypot(f[0] - piece[1], f[1] - piece[2]) < 12) assert(!lands(f, piece), 'she gets onto the ' + piece[0] + ' from ' + f);
+console.log('  no new step leads to the three high places');
+/* no way round behind the porch: the back of it is for whoever can slide */
+const behind = [...explore(g, [at(-4, 103), at(-20, 103)], { cell: 0.7, dirs: 16, limit: 6000, plans: [PLANS.walk, PLANS.leap, PLANS.dashjump], bounds: (x, s) => s > 96 && s < 107 && x > -24 && x < 0 }).nodes.values()].filter((n) => n.p[0] < -5.8 && n.p[0] > -18.2 && n.p[1] > 105.1 && n.p[2] < 1.5);
+assert.equal(behind.length, 0, 'she gets round behind the porch: ' + behind.slice(0, 3).map((n) => n.p.map((v) => v.toFixed(1))));
+console.log('  no way round behind the porch');
+/* without the pod nobody gets to the far side of the pipe's roof: what lies in it wants the slide */
+{
+  const [px, ps] = PAWS.drain; g.room.lacks = { crouch: false, dash: false };
+  let got = false; for (const from of [at(DRAIN.x0 - 1.2, ps), at(DRAIN.x1 + 1.2, ps), at(px, ps - 1.3), at(px, ps + 1.3)]) for (let d = 0; d < 24; d++) for (const plan of [PLANS.walk, PLANS.hop, PLANS.leap, PLANS.longleap]) attempt(g, from, d * Math.PI / 12, plan, (p) => { if (Math.hypot(p[0] - px, p[1] - ps) < 0.55 && p[2] < 0.6) got = true; });
+  assert(!got, 'what lies in the pipe can be had without the slide'); delete g.room.lacks.crouch; delete g.room.lacks.dash;
+}
+console.log('  what lies in the pipe wants the slide');

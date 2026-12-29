@@ -25,6 +25,7 @@ export class Body {
 
   step(I, dt = STEP) {
     const T = this.tune, P = this.powers, t = (this.t += dt); this.since += dt; this.wall = null;
+    if (this.mode === 'ride') return; /* something carries her: what is pressed meanwhile is not kept */
     if (I.jumpHit) this.jumpAt = t; if (I.rushHit) this.rushAt = t; if (I.crouchHit) this.crouchAt = t; if (I.swapHit) this.swapAt = t;
     if (this.mode === 'gone') { if (this.since > 0.42) { const s = this.safe; this.place(...s); this.say('back'); } return; }
     // what one stands on takes one along

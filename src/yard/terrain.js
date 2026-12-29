@@ -65,6 +65,7 @@ function profile(knots, t) {
   const [a, h] = knots[i - 1], [b, g] = knots[i];
   return h + (g - h) * clamp((t - a) / max(1e-6, b - a));
 }
+export const APRON = 0.95;                      /* how high the apron banks up against the rock */
 /* the massif is the upper hull of its terraces and ways, each with rough rock flanks: nowhere in it is a pit */
 export function massif(x, s) {
   let top = 0, kind = null;
@@ -72,6 +73,10 @@ export function massif(x, s) {
   const take = (d, h, k) => {
     const v = d <= 0 ? h : h - d * (2.5 + 1.2 * noise(x * 0.55 + 3, s * 0.55)) - 0.25 * min(1, d);
     if (v > top) { top = v; kind = d <= 0 ? k : 'face'; }
+    if (d > 0 && h > 1) { /* pass 3: the apron, a gentle skirt of fallen soil that can be walked */
+      const a = APRON - d * (0.34 + 0.16 * noise(x * 0.7 + 21, s * 0.7)) + 0.16 * noise(x * 1.9, s * 1.9);
+      if (a > top) { top = a; kind = 'talus'; }
+    }
   };
   for (const [, cx, cs, rx, rs, h, k] of TERRACES) {
     const u = (x - cx) / rx, v = (s - cs) / rs, q = hypot(u, v);
@@ -122,17 +127,23 @@ export const CRATER_AT = [-39, 64];
 /* the plates of the broken ground around the impact: [x, s, lift, lean across, lean forward] */
 export const PLATES = [
   [-39, 64, -3.3, 0, 0], [-33.6, 63.2, -2.3, 0.2, 0], [-43.8, 66.4, -1.9, -0.12, 0.08], [-40.4, 58.6, -1.7, 0, -0.2],
-  [-36.4, 69.4, -1.15, 0.06, 0.18], [-46.2, 60.4, 0.9, 0.14, 0.06], [-42.4, 72.2, 1.25, 0.05, -0.1],
+  [-36.4, 69.4, -1.15, 0.06, 0.18], [-46.2, 60.4, 0.9, 0.14, 0.06], [-42.4, 72.2, 0.2, 0.02, -0.02],
   [-31.2, 69.6, 0.55, -0.2, -0.05], [-29.6, 61.6, -0.5, 0.18, 0], [-34.6, 54.8, 0.75, 0, 0.12], [-48.8, 68.6, 1.5, 0.1, 0],
   [-44.6, 53.8, 1.1, 0.08, 0.1], [-26.4, 66.4, 0.45, -0.12, 0.05], [-27.4, 71.6, -0.35, 0, -0.08], [-49.6, 56.8, 0.35, 0.05, 0],
   [-23.2, 62.4, 0.28, -0.08, 0]
 ];
-/* ways in and out of the hole that stay walkable: [points, half width, heights] */
+/* pass 3. Ways in and out of the hole: [points, half width, heights].
+   1: in from the driveway, down three fallen paving steps (drops one way, jumps the other)
+   2: the easy way, a walkable bank out of the far floor to the mailbox side: nobody can be caught down there */
 export const RAMPS = [
-  [[[-26.5, 66.2], [-30.4, 65.8], [-34, 62.6], [-39, 64]], 1.35, [[0, 0.45], [0.28, 0.1], [0.72, -2.5], [1, -3.3]]],
-  [[[-39, 64], [-40.6, 68.2], [-38.2, 71.6], [-37.6, 75.2]], 1.2, [[0, -3.3], [0.35, -2.2], [0.8, 0.1], [1, 0.2]]],
-  [[[-39, 64], [-42.8, 61.4], [-42, 56.6], [-40.4, 52.4]], 1.1, [[0, -3.3], [0.3, -2.4], [0.78, 0], [1, 0.15]]]
+  [[[-26.5, 66.2], [-30.4, 65.8], [-33.2, 63.9]], 1.5, [[0, 0.45], [0.2, 0.05], [0.34, 0.05], [0.37, -0.62], [0.55, -0.62], [0.58, -1.3], [0.74, -1.3], [0.77, -1.95], [0.9, -1.95], [0.93, -2.6], [1, -2.6]]],
+  [[[-42, 64], [-43.6, 60.8], [-42.8, 56.4], [-40.8, 52.2]], 1.15, [[0, -2.8], [0.25, -2.4], [0.8, 0], [1, 0.15]]]
 ];
+/* floors levelled for the jumps: [x, s, radius, height] */
+export const PADS = [[-33.0, 66.7, 1.5, -2.3], [-33.1, 63.8, 1.7, -2.6], [-42.2, 64.6, 2.4, -2.8], [-42.8, 69.4, 3.0, -2.8], [-33.2, 69.6, 1.3, -2.1]];
+/* the ground has opened along the middle of the hole. Its south end climbs out again: whoever falls in walks out that way */
+export const RIFT = { way: [[-37.9, 50.4], [-37.9, 55], [-37.3, 60], [-37.8, 65], [-37.3, 69.4], [-37.7, 72.6]], half: 2.85, bed: -5.5,
+  along: [[0, 0.2], [0.05, -0.15], [0.56, -5.5], [1, -5.5]] };
 export function lawn(x, s) {
   let h = 0.34 * noise(x * 0.21, s * 0.21) + 0.14 * noise(x * 0.62 + 5, s * 0.62), kind = 'turf';
   /* the flower bed: an uneven sweep of soil from the porch down toward the drive */
@@ -152,23 +163,32 @@ export function lawn(x, s) {
     if (within > 0.3) kind = b - a < 0.5 ? 'fissure' : 'broken';
     if (b - a < 0.3) h -= 0.3 * within;
   }
+  for (const [px, ps, r, level] of PADS) {
+    const k = smooth((r + 0.7 - hypot(x - px, s - ps) - noise(x * 1.3, s * 1.3) * 0.4) / 0.7);
+    if (k > 0) { h += (level - h) * k; if (k > 0.5) kind = 'broken'; }
+  }
   for (const [way, w, knots] of RAMPS) {
     const [d, t] = segment(x, s, way), k = smooth((w + 0.7 - d) / 0.7);
     if (k > 0) { h += (profile(knots, t) - h) * k; if (d < w) kind = 'ramp'; }
+  }
+  {
+    const [d, t] = segment(x, s, RIFT.way);
+    if (d < RIFT.half + noise(x * 1.1, s * 1.1) * 0.3 && t > 0.001 && t < 0.999) { const bed = profile(RIFT.along, t) + noise(x * 0.9, s * 0.9) * 0.14 * clamp(t * 4); if (bed < h) { h = bed; kind = 'rift'; } }
   }
   return [h, kind];
 }
 
 /* ---------------- all of it together ---------------- */
 export function shape(x, s) {
-  const side = smooth((-17.2 - x) / 1.6);
-  let [h, kind] = x > -19 ? drive(x, s) : lawn(x, s);
-  if (x <= -16.6 && x >= -19) { const [a, k] = drive(x, s), [b, l] = lawn(x, s); h = a + (b - a) * side; kind = side > 0.5 ? l : k; }
+  /* pass 3: drive and lawn run into each other along a ragged edge, not a ruled one */
+  const edge = -17.4 + noise(x * 0.2 + 3, s * 0.21) * 4.2 + noise(x * 0.8, s * 0.7) * 1.1, side = smooth((edge - x + 1.1) / 2.2);
+  let [h, kind] = x > -14 ? drive(x, s) : lawn(x, s);
+  if (x <= -14 && x >= -22) { const [a, k] = drive(x, s), [b, l] = lawn(x, s); h = a + (b - a) * side; kind = side > 0.5 ? l : k; if (kind === 'drive' && x < -14.5 && noise(x * 0.55, s * 0.55) > 0.17) kind = 'turf'; }
   /* where the drive runs under the massif it lies flat */
   if (s < 71 && x > -15) h *= smooth((s - 68) / 3);
-  if (x > -18.5 && x < 19 && s < 74) { const [rock, k] = massif(x, s), m = min(rock, max(0, (17.2 - x) * 5)); /* a way out stays open along the east wall: no pocket to be left in */ if (m > h + 0.02) return [m, k]; }
+  if (x > -20.5 && x < 19 && s < 76) { const [rock, k] = massif(x, s), m = min(rock, max(0, (17.2 - x) * 5), max(0, (x + 18.6 + noise(x * 0.3, s * 0.42) * 1.6) * 9)); /* a way out stays open along the east wall: no pocket to be left in */ if (m > h + 0.02) return [m, k]; }
   /* the two low ways lie dead flat, or one could stand up in one end of them and not in the middle */
-  for (const [cx, cs, rx, rs, v] of [[-27.3, 96.95, 1.9, 0.8, 0.04], [-12, 104.2, 1.0, 1.1, -0.09]]) { const k = smooth((rx + 0.6 - abs(x - cx)) / 0.6) * smooth((rs + 0.5 - abs(s - cs)) / 0.5); h += (v - h) * k; }
+  for (const [cx, cs, rx, rs, v] of [[-27.3, 96.95, 1.9, 0.8, 0.04], [-12, 104.2, 1.0, 1.1, -0.09], [-41.4, 99.9, 2.6, 0.55, 0.05]]) { const k = smooth((rx + 0.6 - abs(x - cx)) / 0.6) * smooth((rs + 0.5 - abs(s - cs)) / 0.5); h += (v - h) * k; }
   return [h, kind];
 }
 

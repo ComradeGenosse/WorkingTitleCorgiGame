@@ -3,8 +3,10 @@
    The ground itself is in terrain.js; what stands on it is here. */
 import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, AREA, STEEP } from './terrain.js';
+import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
+import { makeFoes } from '../play/foes.js';
 export const base = -23.4;
-const { sin, cos, hypot, abs, min, max, floor, ceil, PI } = Math;
+const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 
 const turf = [.19, .31, .06], leaf = [.14, .27, .05], clay = [.34, .18, .09], rock = [.36, .34, .29], wood = [.26, .10, .04],
   concrete = [.52, .485, .43], card = [.45, .29, .13], terra = [.55, .2, .09], cream = [.76, .62, .36],
@@ -31,6 +33,21 @@ export const LOCKED = {
   springShelf: ['post cap', -35.9, 43.0, 0.95, 3.8]
 };
 export const PODS = { slide: [-39.8, 96.8, 3.85], knots: [[-28.9, 45.0, 3.0], [-44.9, 91.4, 2.95]] };
+/* pass 3: the rift through the crater is crossed on what hangs over it: [name, x, s, radius, top] */
+export const RIFT_WAY = [['east slab', -36.55, 63.1, 0.72, -2.5], ['west slab', -38.85, 64.75, 0.68, -2.35]];
+/* up out of the north end of the floor, to the far rim */
+export const NORTH_STEPS = [['north step', -44.2, 70.5, 0.75, -2.05], ['north step 2', -43.1, 71.9, 0.7, -1.3], ['north step 3', -41.4, 72.2, 0.7, -0.6]];
+export const RAKE = { x0: -34.0, x1: -41.0, s: 69.6, top: [-2.15, -2.75] };
+export const DRAIN = { x0: -43.6, x1: -39.0, s: 99.9, gap: 0.36 };
+/* placeholder keepsakes at the ends of the optional ways (design/collectibles.md: Paw Prints are a proposal) */
+export const PAWS = { drain: [-41.6, 99.9, null], leaves: [-50.2, 95.0, 3.9], fence: [-54.2, 39.9, 1.15], rift: [-37.2, 71.6, null] };
+/* dog beds: where one wakes after being knocked out */
+export const BEDS = [[-3.6, 75.6], [-20.2, 71.8]];
+/* [kind, x, s, facing]. The clearing, the overlook, the climbs and the summit stay peaceful */
+export const FOES = [
+  ['vacuum', 2.6, 88.4], ['vacuum', 8.6, 80.6], ['vacuum', -20.4, 60.4],
+  ['sprinkler', -43.9, 67.4, 2.5], ['sprinkler', -32.3, 67.4, -1.9], ['sprinkler', -23.4, 89.8, 2.6]
+];
 
 export function buildHub(k, route, ox, oy, oz, veg, prop) {
   const by = oy + base, walls = route.walls, old = route.land, ground = makeTerrain();
@@ -212,7 +229,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   route.peek = (X, Z) => smooth(1 - (abs(oz - Z - gapMid) - .9) / 1.2) * smooth(1 - (abs(X - ox - mid) - 2) / 1.8);
 
   /* ---- the porch: a crawlway under a fallen board ---- */
-  for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.2, (b - a) / 2, .8, -1, 1.9, shade(wood, .65));
+  for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.5, (b - a) / 2, 1.1, -1, 1.9, shade(wood, .65)); /* back to the edge: no way round behind */
   block(-12, 104.2, .75, .8, at(-12, 104) + .355, 1.9, shade(wood, .9), true);
   k.box(-12.75, -11.25, -.2, .34, -105.6, -105.4, 'paint', dark);
   for (let x = -18; x <= -6; x += .9) k.box(x - .34, x + .34, 1.9, 2.06 + .1 * hash(floor(x), 1), -105, -103.3, 'paint', shade(wood, .8 + .35 * hash(floor(x * 2), 4)));
@@ -275,6 +292,41 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     k.flat([[x - w, y - lean * .4, -s + d], [x + w, y, -s + d * .7], [x + w * .8, y + lean * .2, -s - d], [x - w * .9, y - lean * .25, -s - d * .8]], 'paint', shade(concrete, .8));
     wall(x, s, w * .8, d * .8, y - 1.2, y - .06);
   }
+  /* ---- pass 3: across the rift ---- */
+  for (const piece of RIFT_WAY) shard(piece, shade(clay, 1.05), 1.9);
+  for (const piece of NORTH_STEPS) shard(piece, shade(clay, .92), 1.1);
+  /* a rake left lying across it: its handle is the narrow way over */
+  { const { x0, x1, s, top: [a, b] } = RAKE, n = 14, h = (t) => a + (b - a) * t;
+    k.bar([[x0 + .5, h(0) - .14, -s], [(x0 + x1) / 2, h(.5) - .14, -s], [x1 - .3, h(1) - .14, -s]], .15, 'dirt', shade(wood, 1.75), 9);
+    for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t; wall(x, s, abs(x1 - x0) / n / 2 + .03, .17, h(t) - .28, h(t), false, true).soft = true; }
+    k.box(x1 - .55, x1 - .3, h(1) - .34, h(1) - .06, -s - .75, -s + .75, 'metal', shade(rock, .8));
+    for (let u = -.6; u <= .61; u += .3) k.bar([[x1 - .45, h(1) - .2, -s + u], [x1 - .55, h(1) - .75, -s + u]], .045, 'metal', shade(rock, .65), 5);
+  }
+  /* broken pot and flagstones on the floor of the rift: it is a place, not a hole */
+  for (const [x, s, r] of [[-38.6, 66.4, .55], [-36.2, 67.8, .42], [-38.4, 60.8, .6]]) stone(x, s, r, at(x, s) + .3, terra, at(x, s) - .2);
+
+  /* ---- pass 3: a fallen drain pipe under the summit, the first place to try the slide ---- */
+  { const { x0, x1, s, gap } = DRAIN, y = at((x0 + x1) / 2, s), mid = (x0 + x1) / 2, w = (x1 - x0) / 2;
+    for (const e of [-1, 1]) { wall(mid, s + e * .4, w, .08, y - .3, y + .62, false, true); }
+    wall(mid, s, w, .34, y + gap, y + .62, false, true);
+    for (let x = x0 + .1; x <= x1; x += .55) k.bar(Array.from({ length: 9 }, (_, i) => { const a = -.2 + i * (PI + .4) / 8; return [x, y + .2 + sin(a) * .42, -s - cos(a) * .46]; }), .05, 'metal', shade(rock, 1.15), 5);
+    for (const a of [.35, 1.05, 2.1, 2.8]) k.bar([[x0, y + .2 + sin(a) * .42, -s - cos(a) * .46], [x1, y + .2 + sin(a) * .42, -s - cos(a) * .46]], .07, 'metal', shade(rock, .95), 6);
+  }
+  /* two leaves stepping up past the west flowers */
+  for (const [x, s, r, top] of [[-47.8, 92.7, .9, 3.25], [-50.2, 95.0, 1.05, 3.9]]) {
+    stone(x, s, r, top, leaf, top - .3);
+    k.bar([[x, top - .3, -s], [x + .5, at(x, s) - .2, -s - .9]], .2, 'leaf', shade(turf, 1.1), 7);
+  }
+  /* the low fence has lost its rail: what is left of it is walked and hopped along, out to the last post */
+  stone(-38.6, 43.4, .7, at(-38.6, 43.4) + .62, shade(wood, 1.5));
+  { const y = at(-41, 42.3); block(-41, 42.3, .7, .35, y - .3, y + .8, terra); }
+  for (const [a, b, top] of [[-43.2, -45.8, .95], [-47.2, -49.6, 1.05], [-51.0, -54.6, 1.15]]) {
+    const s = 39.9, y = at((a + b) / 2, s), n = max(2, ceil(abs(b - a) / .45));
+    k.bar([[a, y + top - .1, -s], [b, y + top - .1, -s]], .11, 'paint', cream, 8);
+    for (let i = 0; i < n; i++) wall(a + (b - a) * (i + .5) / n, s, abs(b - a) / n / 2 + .03, .2, y + top - .22, y + top, false, true).soft = true;
+    for (const x of [a, b]) k.bar([[x, y - .2, -s], [x, y + top - .1, -s]], .08, 'paint', cream, 6);
+  }
+
   /* gold marks only what can be broken: Koba's wall, across a nook at the street end */
   function cracks(x0, x1, y0, y1, z) {
     const zig = (pts) => k.bar(pts.map(([u, v]) => [x0 + (x1 - x0) * u, y0 + (y1 - y0) * v, z]), .045, 'paint', gold, 5);
@@ -284,8 +336,25 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   wall(-42, 35.1, 2.35, 1.73, 1.5, 45, false, true); /* a lid: nothing gets into the nook from above and is left there */
   { const y = at(-42, 36.8); block(-42, 36.65, 1.75, .18, y - .6, y + 2.2, shade(rock, .85)); cracks(-43.6, -40.4, y + .1, y + 2.1, -36.85); }
 
+  /* ---- the washing line the pot rides on, and its two landings ---- */
+  k.bar(PATH.map(([x, s, h]) => [x, h + 2.5, -s]), .05, 'paint', cream, 6);
+  for (const [x, s, h] of [STATIONS.bottom, STATIONS.top]) {
+    const u = x - .95; k.bar([[u, h - .2, -s], [u, h + 2.6, -s], [x, h + 2.5, -s]], .1, 'dirt', shade(wood, 1.3), 7);
+    wall(u, s, .11, .11, h - .2, h + 2.6, true, true);
+    k.lathe(x, -s, h, [[.62, .005], [.56, .02], [0, .022]], 'paint', shade(terra, .6), 16);
+  }
+  /* dog beds */
+  for (const [x, s] of BEDS) {
+    const y = at(x, s);
+    k.lathe(x, -s, y, [[.52, 0], [.56, .1], [.47, .16], [.38, .09]], 'paint', shade(blue, 1.1), 18);
+    k.lathe(x, -s, y, [[.38, .085], [0, .095]], 'paint', cream, 18);
+  }
+
   /* ---- what can be picked up or set off ---- */
-  const state = { bones: 0, opened: 0, slide: false }, entities = [];
+  const state = { bones: 0, opened: 0, slide: false, lift: false, paws: 0, hearts: 3, bed: 0 }, entities = [];
+  /* what she cannot do yet, here. The blast took her dash and her crouch; the seed pod gives the slide back, the dash comes back in the next region */
+  const lacks = { crouch: false, dash: false, airDash: false, spring: false, charge: false };
+  const lift = makeLift();
   function movable(build) { const kit = new Kit(); kit.at(ox, by, oz); const from = walls.length; build(kit); const mesh = prop(kit); return { mesh, solids: walls.slice(from) }; }
   function item(x, s, h, kind, draw) {
     const kit = new Kit(); kit.at(ox + x, by + h, oz - s); draw(kit);
@@ -329,15 +398,82 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     movable((kit) => kit.bar([[-44.5, 2.9, -89.6], [-45.6, 6.4, -88], [-45.2, 8.4, -86.4]], .4, 'leaf', shade(turf, 1.25), 9))
   ];
 
+  /* ---- pass 3: keepsakes, the lift's pot and its knot, and the woken machines ---- */
+  for (const [x, s, h] of Object.values(PAWS)) item(x, s, h ?? at(x, s), 'paw', (kit) => {
+    kit.lathe(0, 0, .22, [[0, -.1], [.15, -.04], [.15, .04], [0, .1]], 'paint', cream, 10);
+    for (const [u, v] of [[-.17, .42], [-.06, .5], [.06, .5], [.17, .42]]) kit.lathe(u, 0, v, [[0, -.06], [.055, 0], [0, .06]], 'paint', cream, 8);
+  });
+  item(...KNOT, 'lift', (kit) => {
+    kit.lathe(0, 0, 0, [[.34, 0], [.3, .07], [0, .09]], 'paint', shade(wood, 1.9), 7);
+    kit.bar([[-.22, .12, .1], [.2, .2, -.1]], .06, 'dirt', wood, 6);
+  });
+  function mobile(draw) { const kit = new Kit(); draw(kit); const mesh = prop(kit); mesh.show(false); return mesh; }
+  const put = (mesh, x, s, h, on = true) => { mesh.show(on); mesh.at?.value.set(ox + x, by + h, oz - s, 0); };
+  const pot = mobile((kit) => {
+    kit.lathe(0, 0, 0, [[0, .015], [.5, .02], [.6, .13], [.66, .14], [.64, .02], [.5, -.3], [0, -.34]], 'paint', terra, 18);
+    for (let j = 0; j < 3; j++) { const a = j * 2 * PI / 3 + .5; kit.bar([[.62 * cos(a), .12, .62 * sin(a)], [.12 * cos(a), 1.9, .12 * sin(a)], [0, 2.5, 0]], .025, 'paint', cream, 5); }
+  });
+  const solid = (x, s, h) => walls.some((b) => !b.off && b.y0 < by + h + .18 && b.y1 > by + h + .06 && ox + x > b.x0 - .3 && ox + x < b.x1 + .3 && oz - s > b.z0 - .3 && oz - s < b.z1 + .3);
+  const machines = makeFoes(FOES, at, solid);
+  const looks = machines.foes.map((f) => {
+    const vac = f.kind === 'vacuum';
+    const body = mobile((kit) => {
+      if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .15], [.3, .19], [0, .2]], 'metal', [.12, .12, .14], 20); kit.lathe(0, 0, .2, [[.11, 0], [.09, .035], [0, .04]], 'paint', cream, 12); }
+      else { kit.lathe(0, 0, 0, [[.16, 0], [.07, .05], [.06, .34], [.15, .36], [.15, .44], [0, .47]], 'paint', [.08, .25, .1], 12); kit.lathe(0, 0, .45, [[.07, 0], [.06, .03], [0, .035]], 'paint', red, 10); }
+    });
+    const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));
+    return { body, calm: eye([.1, .9, .35], .055), angry: eye([1, .1, .05], .08), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
+  });
+  let invulnerable = 0, rider = null;
+  const events = [];
   const downed = (g) => entities.find((e) => e.bridge === g).taken;
   let lastZone;
   function reset() {
-    lastZone = null; state.bones = state.opened = 0; state.slide = false;
+    lastZone = null; state.bones = state.opened = state.paws = state.bed = 0; state.slide = state.lift = false; state.hearts = 3; lacks.crouch = false;
+    lift.reset(); machines.reset(); invulnerable = 0; events.length = 0; if (rider?.mode === 'ride') rider.mode = 'free';
+    put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, ...L.stars, ...L.drops]) m.show(false);
     for (const e of entities) { e.taken = false; e.mesh.show(false); }
     for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
     bridges.forEach((g, n) => { g.mesh.show(false); waiting[n].mesh.show(false); for (const b of g.solids) b.off = true; });
   }
   reset();
+  /* her, in these coordinates */
+  const who = (b) => ({ x: b.p[0] - ox, s: oz - b.p[2], h: b.p[1] - by, vy: b.v[1], ground: b.ground, tall: b.tall });
+  /* time passes, in the small steps of her own body */
+  function step(dt, body) {
+    rider = body; const w = who(body); if (w.s < AREA.s0 - 1) return;
+    const what = lift.step(dt, w);
+    if (what === 'board') { body.turnTo('ride'); body.v = [0, 0, 0]; body.ground = true; body.on = null; body.low = false; body.dir = [0, -1]; body.yaw = PI; events.push({ what: 'board' }); }
+    if (lift.rider || what === 'arrive') {
+      if (body.mode !== 'ride') lift.rider = false;
+      else { const [x, s, h] = along(lift.u); body.p[0] = ox + x; body.p[1] = by + h; body.p[2] = oz - s; if (what === 'arrive') { body.turnTo('free'); body.safe = [...body.p, body.yaw]; events.push({ what: 'arrive' }); } }
+    }
+    invulnerable = max(0, invulnerable - dt);
+    if (body.mode === 'ride' || body.mode === 'gone') return;
+    if (api.quiet) return;
+    machines.step(dt, w, invulnerable > 0);
+    for (const e of machines.events) {
+      events.push(e);
+      if (e.what === 'hurt' && invulnerable <= 0) {
+        const dx = body.p[0] - (ox + e.from[0]), dz = body.p[2] - (oz - e.from[1]), l = hypot(dx, dz) || 1;
+        body.turnTo('bonk'); body.v = [dx / l * 2.6, 2, dz / l * 2.6]; body.ground = false; body.left = -9; body.low = false; invulnerable = 1.4; state.hearts--;
+        if (state.hearts <= 0) { const [x, s] = BEDS[state.bed]; body.place(ox + x, by + at(x, s), oz - s, PI); state.hearts = 3; machines.reset(); events.push({ what: 'down' }); break; }
+      } else if (e.what === 'off' || e.what === 'hop') { body.v[1] = body.push(e.what === 'off' ? .4 : .3); body.ground = false; body.rising = false; }
+    }
+    machines.events.length = 0;
+  }
+  function nip(body) { rider = body; if (api.quiet) return false; return machines.nip(who(body), atan2(sin(body.yaw), -cos(body.yaw))); }
+  function draw(below) {
+    put(pot, ...along(lift.u), below || lift.rider);
+    machines.foes.forEach((f, n) => {
+      const L = looks[n], y = f.h, on = below && f.state !== 'off', jolt = f.flash > 0 ? sin(f.flash * 90) * .05 : 0, vac = f.kind === 'vacuum';
+      put(L.body, f.x + jolt, f.s, y, below);
+      const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .21 : .52);
+      put(L.calm, ex + jolt, es, eh, on && !red && f.state !== 'dizzy'); put(L.angry, ex, es, eh + (f.state === 'wind' ? .03 * sin(f.since * 40) : 0), on && red);
+      L.stars.forEach((m, i) => { const a = f.yaw * .7 + i * 2 * PI / 3; put(m, f.x + .34 * cos(a), f.s + .34 * sin(a), y + f.K.top + .28, on && f.state === 'dizzy'); });
+      L.drops.forEach((m, i) => { const u = ((i + (f.t * 7) % 1) / L.drops.length), d = .25 + u * (f.K.reach - .25), a = f.a; put(m, f.x + sin(a) * d, f.s + cos(a) * d, y + .36 + .09 * sin(PI * u) - .06 * u, on && f.state === 'run'); });
+    });
+  }
   function update(p, ui) {
     if (!p) return;
     const X = p[0] - ox, S = oz - p[2], H = p[1] - by, below = S >= 28.46;
@@ -346,22 +482,29 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       [-12, 102.6, 2.6, 0, state.slide ? 'Under the porch: the garage comes next' : 'Under the porch: a low way, snagged shut'],
       [-42, 38, 2.6, -5, 'A cracked wall. Something heavier could break it'],
       [-41.2, 64, 3.4, 2.5, 'Out of reach for now'],
-      [-34.6, 44.4, 2.2, 2.0, 'The cap above is too high for now']
+      [-34.6, 44.4, 2.2, 2.0, 'The cap above is too high for now'],
+      [STATIONS.top[0], STATIONS.top[1], 1.6, 24, lift.open ? null : 'A pot on a washing line. Its knot is somewhere below']
     ].find(([x, s, r, low]) => hypot(x - X, s - S) < r && (!low || H > low))?.[4];
     if (zone && zone !== lastZone) ui?.toast?.(zone);
     lastZone = zone || null;
     for (const e of entities) {
-      if (!e.taken && hypot(e.x - X, e.s - S) < .8 && abs(H - e.h) < (e.kind === 'knot' ? .35 : 1.0)) {
+      if (!e.taken && hypot(e.x - X, e.s - S) < (e.kind === 'paw' ? .55 : .8) && abs(H - e.h) < (e.kind === 'knot' || e.kind === 'lift' ? .35 : e.kind === 'paw' ? .6 : 1.0)) {
         e.taken = true;
         if (e.kind === 'bone') { state.bones++; ui?.toast?.('Golden Bone    ' + state.bones + ' / 4'); }
-        else if (e.kind === 'slide') { state.slide = true; for (const g of snags) for (const b of g.solids) b.off = true; ui?.toast?.('Belly Slide: the snags let go'); }
+        else if (e.kind === 'paw') { state.paws++; ui?.toast?.('Paw print (placeholder)    ' + state.paws + ' / ' + Object.keys(PAWS).length); }
+        else if (e.kind === 'lift') { state.lift = true; lift.unlock(); ui?.toast?.('The pot comes down the line'); }
+        else if (e.kind === 'slide') { state.slide = true; lacks.crouch = true; for (const g of snags) for (const b of g.solids) b.off = true; ui?.toast?.('Belly Slide: run, then crouch. The snags let go'); }
         else { state.opened++; for (const b of e.bridge.solids) b.off = false; ui?.toast?.(e.bridge === bridges[0] ? 'The plank is down' : 'The stem is down'); }
       }
       e.mesh.show(!e.taken && (e.s < 30 || below));
     }
     for (const g of snags) g.mesh.show(below && !state.slide);
     bridges.forEach((g, n) => { g.mesh.show(below && downed(g)); waiting[n].mesh.show(below && !downed(g)); });
+    BEDS.forEach(([x, s], n) => { if (hypot(x - X, s - S) < .55 && abs(H - at(x, s)) < .3 && (state.bed !== n || state.hearts < 3)) { state.bed = n; state.hearts = 3; machines.reset(); ui?.toast?.('Dog bed: rested. The machines are back on'); } });
+    draw(below);
   }
   k.at(0, 0, 0);
-  return { state, update, reset, entities, ground, origin: [ox, by, oz] };
+  /* quiet: the machines sleep, for recordings of the ways alone and for whoever only wants to walk */
+  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, quiet: false, origin: [ox, by, oz] };
+  return api;
 }

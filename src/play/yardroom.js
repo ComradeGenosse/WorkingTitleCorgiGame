@@ -62,7 +62,7 @@ export class YardRoom {
     if (on) { const x = FLOWER[0] + MORNING_AT[0] - PRANA_AT[0], z = FLOWER[1] + MORNING_AT[1] - PRANA_AT[1], y = this.ground.height(x, z), r = 0.05; this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + 2.4, z0: z - r, z1: z + r, r, x, z, kind: 'yard', thin: true, i: this.solids.length });
       /* the boulders and the grown bushes have bodies too */ for (const [hx, hz, r, h] of SOLIDS) { const x = X(hx), z = Z(hz), y = this.ground.height(x, z); this.walls.push({ x0: x - r, x1: x + r, y0: y - 0.5, y1: y + h, z0: z - r, z1: z + r, r, x, z, kind: 'yard', i: this.walls.length + 1000 }); } }
   }
-  reset() {} step(dt) { this.t += dt; } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
+  reset() {} step(dt) { this.t += dt; this.tick?.(dt); } sideAt() { return undefined; } smash() {} stomp() {} fling() {}
   /* how high the ground lies, without anything on it */
   land(x, z) { if (this.trail) return this.trail.land(x,z); if (x>=X(-1.71) && x<=X(4.52) && z<Z(0)) return BASE+.003; return this.split?.(x, z) ?? this.ground.height(x, z); }
   steep(x, z) { return this.trail?.steep?.(x, z) ?? null; }

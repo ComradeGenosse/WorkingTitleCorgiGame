@@ -37,6 +37,8 @@ export class Day {
       room.trail.hide();
       room.trail = null;
       room.solids = room.boxes = room.originalSolids;
+      room.lacks = room.originalLacks; room.tick = null; if (body.mode === 'ride') body.mode = 'free';
+      this.hud?.remove(); this.hud = null;
     }
     if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
     this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.transform?.(false); room.doors(0); this.walk.friends.alone=false; this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
@@ -121,7 +123,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); return; } this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); this.machines(); return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
@@ -140,6 +142,20 @@ export class Day {
     if (this.phase === 'night' || this.phase === 'touch') { if(scene && !scene.track) scene.linger?.(this.clock); this.since += dt; /* the clock of the scene goes to and fro where nothing happens in it */ const u = (this.since / 7) % 2; this.clock = 30.2 + 7 * (u < 1 ? u : 2 - u); scene?.still(this.clock, dt); }
     if (this.phase === 'touch') { this.wait -= dt; if (this.wait <= 0) { this.last(); return; } }
     this.use(dt, P, I); this.say(dt, P);
+  }
+  /* what the lift and the woken machines did, made heard and felt; and the three hearts the dogs share */
+  machines() {
+    const { walk } = this, { sound, pad, body, view } = walk, hub = walk.room.trail?.hub; if (!hub) return;
+    for (const e of hub.events) {
+      const w = e.what, near = e.foe ? hypot(e.foe.x + hub.origin[0] - body.p[0], hub.origin[2] - e.foe.s - body.p[2]) : 0, loud = 1 / (1 + near * near * 0.15);
+      if (w === 'sees') sound.play('windup'); else if (w === 'lunge') sound.play('dash'); else if (w === 'hit') { sound.play('bonk'); walk.freeze = 0.05; pad?.shake?.(0.3, 0.4, 70); } else if (w === 'dizzy') { sound.play('fling'); walk.freeze = 0.07; walk.game.ui.toast('Dizzy. Jump on the button'); }
+      else if (w === 'off') { sound.play('stomp'); view?.bump(0.25); pad?.shake?.(0.5, 0.5, 120); } else if (w === 'hop') sound.play('head', loud); else if (w === 'hurt') { sound.play('ouch'); walk.freeze = 0.045; view?.bump(0.35); pad?.shake?.(0.7, 0.3, 140); }
+      else if (w === 'down') { walk.game.ui.toast('Back at the dog bed'); walk.settle(PI); } else if (w === 'board') { walk.view.behind(PI); sound.play('latch'); } else if (w === 'arrive') sound.play('latch');
+    }
+    hub.events.length = 0;
+    if (!this.hud && walk.game.ui.root?.append && typeof document !== 'undefined') { const b = (this.hud = document.createElement('p')); b.className = 'hearts'; walk.game.ui.root.append(b); }
+    const [, , oz] = hub.origin, show = !hub.quiet && oz - body.p[2] > 66, n = hub.state.hearts;
+    if (this.hud) { this.hud.classList.toggle('on', show); if (this.hud.dataset.n !== String(n)) { this.hud.dataset.n = n; this.hud.textContent = '♥'.repeat(n) + '♡'.repeat(3 - n); this.hud.setAttribute('aria-label', n + ' of 3 hearts'); } }
   }
   /* the small golden things in the air, and the dogs that stand still for her */
   live(dt) {
@@ -214,7 +230,7 @@ export class Day {
       if(q?.id==='follow' && walk.dogs[NARA].rising!=null) this.asked=null;
     }
     if (this.phase === 'night') { const d = hypot(P.p[0] - HOLE[0], P.p[2] - HOLE[1]); if (d < 1.75) this.asked = { key: 'boop', what: 'investigate' }; if (d < 1.75 && I.hit.boop && !busy && P.ground) { this.phase = 'touch'; this.wait = 0.75; walk.body.yaw = atan2(HOLE[0] - P.p[0], HOLE[1] - P.p[2]); lead.gesture('boop'); sound.play('wrongboop'); this.air.to(null, 0.5); return; } }
-    if (I.hit.nip && !busy) { lead.gesture('nip'); if(this.phase==='play') this.games.bite=.001; sound.play('nip'); }
+    if (I.hit.nip && !busy) { lead.gesture('nip'); if(this.phase==='play') this.games.bite=.001; sound.play('nip'); if(this.phase==='morning') walk.room.trail?.hub?.nip(walk.body); }
     if (I.hit.boop && !busy) { lead.gesture('boop'); const nose = [P.p[0] + sin(lead.yaw) * 0.42, P.p[2] + cos(lead.yaw) * 0.42]; let who = null, best = 0.62; for (const d of friends.dogs.slice(1)) for (const u of [0.30, 0.1, -0.1, -0.28]) { const l = hypot(nose[0] - d.x - sin(d.yaw) * u, nose[1] - d.z - cos(d.yaw) * u); if (l < best) { best = l; who = d; } } if (who && who.rising==null && this.phase === 'play' && (!who.sleeping || this.active?.who===who.i)) { if(who.sleeping){who.sleeping=null;who.rising=0;} sound.play('boop', who.i); this.answer(who); const q = this.things.find((x) => x.who === who.i); if (q && !q.used && this.phase === 'play') this.did(q); } else sound.play('sniff'); }
   }
   wait_(d) { const { friends, lead } = this.walk, h = lead.headAt(); d.vWant = 0; const at = friends.toward(d, ...h), full = wrap(atan2(h[0] - d.x, h[2] - d.z) - d.yaw); d.yawWant = d.yaw + (abs(full) > 0.7 ? full : 0); return { ...at, wag: 0.8, happy: 0.4, brow: 0.7, tailUp: 0.8, tailCurl: 1.3 }; }
@@ -262,6 +278,9 @@ export class Day {
       room.originalSolids = room.solids;
       room.trail = scene.trail;
       room.solids = room.boxes = room.walls = scene.trail.walls;
+      room.originalLacks = room.lacks;
+      const hub = scene.trail.hub;
+      if (hub) { room.lacks = hub.lacks; room.tick = (dt) => hub.step(dt, body); hub.quiet = new URLSearchParams(globalThis.location?.search || '').get('foes') === 'off'; }
     }
     this.dirty = !!scene; this.air.to('day', 1.5);
     friends.alone = true; for (const d of friends.dogs.slice(1)) { d.sleeping = d.role = d.rising = null; place(d, 900, 900, 0); d.y = -60; }
