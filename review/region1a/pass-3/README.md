@@ -2,7 +2,19 @@
 
 **Status: waiting for the owner's review.** Branch `graybox-pass-3`; `main` still holds the approved pass 2. The art pass has not been started.
 
-Stills rendered on the RTX 5090 at commit `72daba0`. Films: **not made yet**.
+Stills and films rendered on the RTX 5090. Stills at commit `72daba0`; films at `c739f24`, except the pot lift and the sprinkler fight at `525a067`.
+
+## Films
+
+Driven by a script, no sound. In the route films the enemies are switched off: they stand still and do nothing.
+
+| Film | What is in it |
+|---|---|
+| [1-hill-and-pot-lift.mp4](films/1-hill-and-pot-lift.mp4) | the descent, then the knot, the pot coming down and the ride up |
+| [2-flower-garden.mp4](films/2-flower-garden.mp4) | up to the pod and slide home, the bone, the drain pipe, the leaves, the way home |
+| [3-impact-crater.mp4](films/3-impact-crater.mp4) | the slabs, the way back up, the rake beam, the rift floor |
+| [4-mailbox-and-fence.mp4](films/4-mailbox-and-fence.mp4) | parcels and shards, the flower pot climb, the broken fence, the way home |
+| [5-encounters.mp4](films/5-encounters.mp4) | one vacuum and one sprinkler, each switched off |
 
 Play it: `git checkout graybox-pass-3`, `npm start`, then `?place=region1a`. Add `&foes=off` to walk without enemies.
 
@@ -31,6 +43,7 @@ Times and distances: [measurements.md](measurements.md).
 - Belly Slide is used at once: the slot under the root wall home, and the drain pipe.
 - The pot lift opens only from below, so it cannot skip the descent. While it moves, nothing pressed counts.
 - A free-roaming search with every move allowed (dash included) did not get onto the post cap, the high shard or the far shard, with the shortcuts up or down.
+- The pot takes whoever waits right under it while it comes down. It did not until filming showed it; `test/gates.mjs` now checks it.
 - A way round was found and closed: along the top of the edge wall and down behind the porch board, into the crawlway without the pod. `test/gates.mjs` now checks it.
 - Golden Bones: the same four as pass 2.
 
@@ -53,4 +66,5 @@ Times and distances: [measurements.md](measurements.md).
 - Nobody has played it: every route and fight was driven by a script. How it feels is unknown.
 - No real controller.
 - The new sounds were not listened to.
+- The fence's own way home (from its far end) is timed and tested but not filmed.
 - Times are a clean run by the autopilot; yours will be longer.
