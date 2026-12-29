@@ -1,11 +1,13 @@
 # Region 1A, graybox pass 2: organic terrain and traversal
 
-**Status: awaits the owner's playtest.** Graybox only; no environment art, and the opening is untouched.
+**Status: approved by the owner on 29 December 2026.** Graybox only; no environment art, and the opening is untouched.
 
 Brief's core line: "Make it feel like the front yard itself became the obstacle course, not like somebody built an obstacle course in the front yard."
 
 ![Route map](route-map.png)
 ![Elevation](elevation.png)
+
+![The standing views, on the RTX 5090](sheet.jpg)
 
 Play: `npm start`, then `?place=region1a`.
 
@@ -23,4 +25,4 @@ Where it lives: `src/yard/terrain.js` (the ground), `src/yard/hub.js` (everythin
 
 The seed pod is a stand-in: she can already slide, so the pod only lets the snags go.
 
-Built on top of Codex's Driveway build, which had not been pushed before. Codex should continue from this branch, not from its own folder.
+Built on top of Codex's Driveway build, which had not been pushed before. Everything is on `main`; continue from there.

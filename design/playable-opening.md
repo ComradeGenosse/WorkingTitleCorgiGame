@@ -91,7 +91,7 @@ How it is built: `src/scene/day.js` holds the phases (`wake`, `play`, `dust`, `s
 
 See src/scene/friends.js for the games and src/yard/spiker.js for the toy. test/day.mjs uses starting positions for individual activities and exercises the ending twice per frame rate.
 
-**Pass 4: the garage and staged play.** Awaiting owner playtesting.
+**Pass 4: the garage and staged play.** Approved, 29 December 2026.
 
 1. A butterfly settles on Prana’s nose. Walk, then look around, then crawl through the hedge.
 2. Boop Nara awake, follow her and land on two different stones.

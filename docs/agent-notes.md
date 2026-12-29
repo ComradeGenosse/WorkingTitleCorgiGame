@@ -23,6 +23,8 @@ npm start                        # serves play/ and opens the browser
 
 ## Seeing it on a real graphics card
 
+For a map, `scripts/look.js` does the steps below by itself: `docs/map-changes.md`.
+
 A software renderer was far too slow to be usable; the owner asked for his own PC (RTX 5090). What worked from a cloud session linked through the Claude desktop app, using its built-in browser:
 
 1. **Commit and push first.** The page on his PC loads the game from GitHub.

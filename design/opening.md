@@ -32,7 +32,7 @@ It already has the real star with bent light, the light draining out of the sky 
 
 **Fifth pass, 27 December 2026, his five wishes, not yet judged by him.** The scene is 52.6 seconds long now. (1) *Gaits:* every dog walks, trots and gallops her own way, `GAIT` in `src/dog/brain.js`, after four videos of his (they stay out of the repository). Prana and Koba are taken from the videos; Nara does not walk in them, only wrestles and leaps, so hers is a guess until there is a video. This holds in the whole game, not only here. (2) *The star* hangs small in the sky, then comes down with about 95 m/s and bursts the ground open. The dogs see it coming and scatter in three directions (`AWAY`), look up one after the other (`T.peek`), and creep back (`T.creep`; at `T.pop` the hole spits and they freeze) to the same three noses. (3) *Koba and Nara* fall into it as real things fall into a black hole: near parts first and faster, drawn out into a thread that is swept round (`fell`, `fx_fall`). (4) *PRANA* is cut into her tag (`NAME` in `src/dog/parts.wgsl.js`), and the last picture shows it. (5) *Eyes, noses, tag and window panes* mirror the burning hole, the star and the sparks (`lamp_look`, frame slots `lamp` and `lampB`). He liked it ("that was great!"), except that the noses shone and the eyes seemed to glow. Since then noses only have a breath of light, and the eyes mirror the hole as a round wet ball does: small, low and dim, no halo (`eye_lamp`). Keep it that quiet.
 
-**The ending, second pass, 28 December 2026, from his plan "Rupture cinematic and continuity polish", not yet judged by him.** Everything up to the ejection is as it was. The idea that holds it together is his: the stretching causes the fractures, the fractures release the gold, the gold wakes the machines, the collapse changes the world for good. Seconds are on the opening's clock; the blow is at 45.8.
+**The ending, second pass, 28 December 2026, from his plan "Rupture cinematic and continuity polish"; approved with the third pass, 29 December 2026.** Everything up to the ejection is as it was. The idea that holds it together is his: the stretching causes the fractures, the fractures release the gold, the gold wakes the machines, the collapse changes the world for good. Seconds are on the opening's clock; the blow is at 45.8.
 
 | Seconds | Picture |
 |---|---|
@@ -102,7 +102,7 @@ As built up to the fourth pass; from 16.7 s on the fifth pass has other times, s
 | 43.2 | Prana looks after both of them, then at us; closer and closer | wind |
 | 47.6 | cut to black. The end | nothing |
 
-## Ending, third pass (28 December 2026), awaiting playtest
+## Ending, third pass (28 December 2026), approved 29 December 2026
 
 - The house really comes apart: three cuts (porch, garage front, floor and roof above), far larger displacement, a pull toward the core before the tear, gold only on the broken edges and a faint trace on the picture.
 - Drill 1.8 s (hard recoil, turns to the camera), vacuum 2.0 s (rolls, rears up, strikes), mower 3.0 s (coughs, waits, bucks off the wall, green eyes). Cues after 59.1 moved; the ending is now 81.5 s and the sound was rebuilt.

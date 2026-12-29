@@ -9,9 +9,9 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | The meadow | all three dogs, a camera to walk around them. **Approved** ("its great!", commit `51abbf4`). Keep it as it is |
 | The block room | Prana and Koba can be played; how it feels is still being tuned with the owner |
 | Changing dogs | a soft black star swallows the whole dog and pops the next one out. **Stage A is built and the owner likes it** |
-| The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Passes 1–4 and the guided opening polish are built. **Pass 4.5 awaits owner playtesting on opening-draft. Use ?place=game&at=garage for the garage alone.** The whole plan is in `design/playable-opening.md` |
-| Region 1A, the yard after the opening | graybox pass 2, on main, `?place=region1a`, **awaits the owner's playtest**: `design/regions/1a/pass-2/README.md` |
-| The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them; the quieter reflections in the eyes wait for his verdict. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`; on branch `opening-rupture`) **waits for his verdict**: `design/opening.md` |
+| The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Passes 1–4 and the guided opening polish are built. **Pass 4.5 is approved** (29 December 2026). `?place=game&at=garage` is the garage alone. The whole plan is in `design/playable-opening.md` |
+| Region 1A, the yard after the opening | graybox pass 2, on main, `?place=region1a`, **approved** (29 December 2026): `design/regions/1a/pass-2/README.md` |
+| The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`) is **approved** (29 December 2026): `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 
 ## The owner's rules
@@ -23,12 +23,13 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 5. **Tight comes first:** "silksong level platforming in a 3d game". Dogs, camera and movement matter more than the surroundings.
 6. One dog at a time. Changing dogs never gives back an ability used in the air. Zoomies is "simply just a dash". No howling.
 7. **Say plainly what you did not test.**
+8. **Render on his own PC (RTX 5090) whenever possible.** It saves time. That goes for screenshots, videos and looking at the game. A software renderer is the last resort; say so if you used one.
 
 **This repository is public.** The dogs and the house may be seen. Other people, number plates, badges on the cars and anything that gives away the address stay out.
 
 ## Working on it
 
-`README.md` says how to play, build and test, and lists the traps. **`docs/agent-notes.md`: how to build, test, look at it on the owner's graphics card, measure and record.** Read it first. In short: `npm install` once, `npm start` to play, `npm run build` after a change in `src/`, `npm test` before a commit. `play/`, `src/dog/film/` are generated; never edit them by hand.
+`README.md` says how to play, build and test, and lists the traps. **`docs/agent-notes.md`: how to build, test, look at it on the owner's graphics card, measure and record.** Read it first. **`docs/map-changes.md`: a loose, shared way to test a changed map and to show it**, so that screenshots and videos look alike from one pass to the next. In short: `npm install` once, `npm start` to play, `npm run build` after a change in `src/`, `npm test` before a commit. `play/`, `src/dog/film/` are generated; never edit them by hand.
 
 - Source lines are very long. A `//` in the middle of one switches off the rest of it; use `/* … */`.
 

@@ -52,3 +52,5 @@ The game lived in the film project until 27 December 2026. In the entries before
 - 27 December 2026, **the playable opening, decided:** she can dash and crouch in it, and the blast takes both away; X nips, B boops, dash on RT and RB, crouch on LT and LB; the star only falls once every activity is done; what can be used has a sparkling swirl that goes away once it has been used.
 
 - 28 December 2026: pass 2 of the playable opening and its music (four loops, one per dog and a small band, mixed live; the trio slows down and dies before the star) are in `main`. Pass 3 is written down in `design/pass-3-brief.md` so that anybody can build it.
+
+- 29 December 2026: the owner tested what was waiting on `main` (the playable opening up to pass 4.5, the new ending, Region 1A graybox pass 2): "its all approved and good". He also asked that renders are done on his own RTX 5090 whenever possible, and for a shared but not prescriptive way to test and show map changes: `docs/map-changes.md`.
