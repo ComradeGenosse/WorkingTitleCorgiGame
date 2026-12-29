@@ -6,11 +6,11 @@ def m(d,name):
 def up(d,name):
     P=d['paths'][name]['pts']; return sum(max(0,b[2]-a[2]) for a,b in zip(P,P[1:]))
 ROWS=[('The hill',[('descent','down from the overlook to the drive'),('ascent','back up on foot'),('lift','walk to the pot lift\'s knot and pot')]),
- ('Driveway',[('hub','the loop')]),
- ('Flower garden',[('garden','up to the seed pod, slide home'),('bone','side step to the bone'),('drain','summit, through the drain pipe'),('leaves','side leaves to the paw print'),('gardenreturn','way home from the bone')]),
- ('Impact crater',[('crater','over the two slabs, out the north side'),('craterback','up the fallen paving, back to the drive'),('rake','along the rake beam'),('riftfloor','along the floor of the rift')]),
+ ('Driveway',[('hub','the loop'),('ridge','slide under the ridge, on north')]),
+ ('Flower garden',[('garden','up to the seed pod, slide home'),('bone','side step to the bone'),('drain','summit, through the drain pipe'),('leaves','side leaves to the paw print'),('gardenreturn','way home from the bone'),('lane','the lane behind the garden wall')]),
+ ('Impact crater',[('crater','over the two slabs, out the north side'),('craterback','up the fallen paving, back to the drive'),('rake','along the rake beam'),('riftfloor','along the floor of the rift'),('alcove','slide into the pocket')]),
  ('Mailbox and fence',[('mailbox','parcels, arch board, shards'),('pot','flower pot side climb'),('fence','broken fence to the paw print'),('mailboxreturn','way home from the last shard'),('fencereturn','way home from the fence')])]
-out=['| route | metres | seconds | climbed | pass 2 |','|---|---:|---:|---:|---|']
+out=['| route | metres | seconds | climbed | pass 3 |','|---|---:|---:|---:|---|']
 for head,rows in ROWS:
     out.append('| **%s** | | | | |'%head)
     for k,what in rows:

@@ -80,7 +80,7 @@ python3 scripts/map/enemies.py /tmp/map.json <folder>                  # on top 
 python3 scripts/map/measure.py /tmp/map.json <pass folder> [before.json]
 ```
 
-Their titles and labels are written by hand for Region 1A pass 3; adjust them.
+Their titles and labels are written by hand for Region 1A pass 4; adjust them. `gates.py` draws the progression gates over the route map, the same way as `enemies.py`.
 
 With it, a few lines: what changed, what was checked, **what was not**, what to try. Send the pictures themselves, without waiting to be asked where they are. This repository is public: nothing in a picture may give away the address (see `AGENTS.md`).
 

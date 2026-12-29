@@ -3,7 +3,7 @@ const R=new URL('../..',import.meta.url).href.replace(/\/$/,'');
 const E=await import(R+'/test/explore.mjs'); const {pilot}=await import(R+'/test/pilot.mjs'); const {legs}=await import(R+'/test/legs.mjs');
 const T=await import(R+'/src/yard/terrain.js'); const H=await import(R+'/src/yard/hub.js'); const L_=await import(R+'/src/yard/lift.js'); const F=await import(R+'/src/play/foes.js'); const fs=await import('node:fs');
 const g=E.region(); const {body,I,step,local,put}=g; const [ox,by,oz]=g.origin;
-const x0=-58,x1=24,s0=31,s1=108,c=0.125, nx=Math.round((x1-x0)/c)+1, ns=Math.round((s1-s0)/c)+1;
+const x0=-65,x1=24,s0=31,s1=108,c=0.125, nx=Math.round((x1-x0)/c)+1, ns=Math.round((s1-s0)/c)+1;
 const hs=[], ks=[], kinds=[];
 for(let j=0;j<ns;j++) for(let i=0;i<nx;i++){ const [h,k]=T.shape(x0+i*c,s0+j*c); hs.push(+h.toFixed(3)); let n=kinds.indexOf(k); if(n<0){n=kinds.length;kinds.push(k)} ks.push(n); }
 const solids=g.all.map((b,n)=>({n,x0:b.x0-ox,x1:b.x1-ox,s0:oz-b.z1,s1:oz-b.z0,y0:b.y0-by,y1:b.y1-by,r:b.r||0,thin:!!b.thin,soft:!!b.soft,off:!!b.off}));
