@@ -28,7 +28,7 @@ export class Diag {
   toggle(name, on) {
     const w = this.game.world; on ? this.off.delete(name) : this.off.add(name);
     const P = { dogs: 'herd', grass: 'grass', trees: 'trees' }[name]; if (P) { this.was ??= {}; if (!on) { this.was[P] = w.parts[P]; w.parts[P] = false; } else w.parts[P] = this.was[P] ?? true; if (P !== 'herd' && w[P]) w[P].casters.visible = w.parts[P]; }
-    if (name === 'yard and route' && w.yard) w.yard.group.visible = w.yard.casters.visible = on; if (name === 'automatic resolution') { this.game.settings.steady = on; if (!on) { this.game.auto = 1; this.game.resize(); } }
+    if (name === 'yard and route' && w.yard) w.yard.group.visible = w.yard.casters.visible = on; if (name === 'automatic resolution') { const S = this.game.settings; if (!on) { this.steady = S.steady; S.steady = false; this.game.auto = 1; this.game.resize(); } else if (this.steady !== undefined) S.steady = this.steady; /* back to what the player had */ }
     w.cut = true;
   }
   /* before and after every picture */
@@ -36,7 +36,7 @@ export class Diag {
     const g = this.game, w = g.world, post = w.post, off = (n) => this.off.has(n), now = performance.now(); if (this.last) this.ms.push(now - this.last); this.last = this.t0 = now; if (this.ms.length > 600) this.ms.shift();
     post.T.set(off('ambient occlusion') ? 0 : 1, off('contact shadows') ? 0 : 1, off('shade under the dogs') ? 0 : 1, off('sun beams') ? 0 : 1);
     post.L.w = off('film grain') ? 0 : 1; post.G.w = off('sharpening') ? 0 : 0.62; if (off('colour fringes (films only)')) post.L.x = 0; if (off('glow')) post.L.z = 0; else if (post.L.z === 0) post.L.z = 1;
-    if (off('background blur')) post.K.w = 0; for (let i = 0; i < 4; i++) w.herd.meshes['hair' + i].visible = !off('fur');
+    if (off('background blur')) post.K.w = 0; for (const [k, m] of Object.entries(w.herd.meshes)) if (/^hair\d/.test(k)) m.visible = !off('fur');
     g.r.info.autoReset = false; g.r.info.reset();
   }
   after() {
@@ -72,5 +72,5 @@ export class Diag {
     const g = this.game, out = this.box.querySelector('textarea'), say = (t) => { out.hidden = false; out.value = t; }; if (g.benching) return; g.benching = true; document.querySelector('.diag-result')?.remove();
     try { const result = await bench(g, { live, say }); g.lastBench = result; const short = { ...result, segments: Object.fromEntries(Object.entries(result.segments).map(([k, v]) => { const { trace, ...rest } = v; return [k, rest]; })) }; say(JSON.stringify(short, (k, v) => (typeof v === 'number' ? Math.round(v * 100) / 100 : v), 1)); const div = document.createElement('div'); div.className = 'diag-result'; div.title = 'click to close'; div.append(graph(result)); div.onclick = () => div.remove(); document.body.append(div); return result; } catch (e) { say(String(e.message || e)); } finally { g.benching = false; }
   }
-  stop() { this.look(0); this.game.r && (this.game.r.info.autoReset = true); this.game.world?.post?.T.set(1, 1, 1, 1); this.box.remove(); this.style.remove(); document.querySelector('.diag-result')?.remove(); }
+  stop() { /* closing puts every part of the picture back */ this.look(0); const w = this.game.world, post = w?.post; if (post) { for (const n of [...this.off]) this.toggle(n, true); post.T.set(1, 1, 1, 1); post.L.w = 1; post.G.w = 0.62; for (const [k, m] of Object.entries(w.herd.meshes)) if (/^hair\d/.test(k)) m.visible = true; } this.game.r && (this.game.r.info.autoReset = true); this.box.remove(); this.style.remove(); document.querySelector('.diag-result')?.remove(); }
 }
