@@ -1,6 +1,6 @@
 # Working title, the corgi game: start here
 
-For whoever continues the game: Codex, Claude, any other AI, or a person. You need nothing from earlier conversations.
+For whoever continues the game: Codex, Claude, any other AI, or a person.
 
 A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), Koba (he) and Nara (she). three.js and WebGPU, everything made by code. It moved here on 27 December 2026 from the folder `game/`, branch `game`, of the [film project](https://github.com/ComradeGenosse/LovingFamilyVideos), with its history.
 
