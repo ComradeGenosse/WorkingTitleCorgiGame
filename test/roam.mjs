@@ -1,4 +1,5 @@
 // The whole of Region 1A, tried every way by the real controller: what can be reached, and from where nobody gets back. About a quarter of an hour; not part of npm test.
+// It puts her on each place upright, so places crouched under the two low ways can be listed as having no way back: crawl out from there before believing it (three were so listed on 29 December 2026, all false).
 // node test/roam.mjs          nothing set off
 // node test/roam.mjs bridged  both shortcuts down
 import { region, explore, canReach, reached, PLANS } from './explore.mjs';
