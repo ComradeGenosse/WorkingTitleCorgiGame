@@ -32,12 +32,12 @@ const image = async (url) => { const i = new Image(); i.src = url; await i.decod
 const label = (c, line, W, H) => { const n = Math.round(H / 36); c.font = `600 ${n}px system-ui, sans-serif`; c.textBaseline = 'middle'; const w = c.measureText(line).width; c.fillStyle = 'rgba(12,20,20,.72)'; c.fillRect(0, H - n * 2, w + n * 1.4, n * 2); c.fillStyle = '#fff'; c.fillText(line, n * 0.7, H - n); };
 const stamp = (name) => `${S.place}  ${name}  ${S.sha.slice(0, 7)}`;
 
-/* every standing view, or those named. Kept in the page until shown or saved */
-export async function shoot(names = Object.keys(S.views)) {
+/* every standing view, or those named. Kept in the page until shown or saved. To try a new place first: shoot(['here'], { here: { from: [x, s], to: [x, s] } }) */
+export async function shoot(names = Object.keys(S.views), more = {}) {
   GH.game.on = false; await wait(100); const { hub, O } = parts(), world = ([x, s, h]) => [O[0] + x, O[1] + h, O[2] - s];
   /* past the ending's own camera first */ for (let i = 0; i < 200; i++) await frame(); hub.reset();
   for (const name of names) {
-    const v = S.views[name]; if (!v) throw new Error('no view called ' + name);
+    const v = more[name] || S.views[name]; if (!v) throw new Error('no view called ' + name);
     if (v.eye) { await put([0, 74], [0, 90], 5); GH.game.manual = { pos: world(v.eye), at: world(v.look), fov: v.fov || 50, stops: 16 }; GH.game.world.cut = true; for (let i = 0; i < 40; i++) await frame(); } else await put(v.from, v.to);
     const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'); x.drawImage(await image(await GH.grab()), 0, 0, S.w, S.h); label(x, stamp(name), S.w, S.h);
     GH.game.manual = null; S.shots[name] = c;
@@ -52,6 +52,11 @@ export function sheet({ across = 3, width = 640 } = {}) {
 /* lay a picture over the page, to take a screenshot of it; without one, take it away */
 export function show(canvas) { document.getElementById('look')?.remove(); if (!canvas) return; const d = Object.assign(document.createElement('div'), { id: 'look' }); d.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#111;display:grid;place-items:center'; canvas.style.cssText = 'max-width:100vw;max-height:100vh'; d.append(canvas); document.body.append(d); }
 export const picture = (name) => S.shots[name];
+/* six moments of a film beside each other, to see that it shows what it should without downloading it */
+export async function moments(name, n = 6) {
+  const v = Object.assign(document.createElement('video'), { muted: true, src: URL.createObjectURL(S.films[name].blob) }), at = (t) => new Promise((r) => { v.onseeked = r; v.currentTime = t; }); await new Promise((r, no) => { v.onloadeddata = r; v.onerror = () => no(new Error('the film cannot be read')); });
+  const w = 640, h = Math.round((w * S.h) / S.w), c = Object.assign(document.createElement('canvas'), { width: w * 3, height: h * Math.ceil(n / 3) }), x = c.getContext('2d'); for (let i = 0; i < n; i++) { await at((S.films[name].secs * (i + 0.5)) / n); x.drawImage(v, (i % 3) * w, Math.floor(i / 3) * h, w, h); } return c;
+}
 export const jpeg = (canvas, quality = 0.85) => canvas.toDataURL('image/jpeg', quality);
 
 /* pictures a second this page is given: about 1 while the browser pane is hidden */
