@@ -5,6 +5,7 @@ import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
 import { makeFoes } from '../play/foes.js';
+import { buildSpaces, POTTING, RIDGE, ALCOVE, STUMP } from './spaces.js';
 export const base = -23.4;
 const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 
@@ -40,13 +41,15 @@ export const NORTH_STEPS = [['north step', -44.2, 70.5, 0.75, -2.05], ['north st
 export const RAKE = { x0: -34.0, x1: -41.0, s: 69.6, top: [-2.15, -2.75] };
 export const DRAIN = { x0: -43.6, x1: -39.0, s: 99.9, gap: 0.36 };
 /* placeholder keepsakes at the ends of the optional ways (design/collectibles.md: Paw Prints are a proposal) */
-export const PAWS = { drain: [-41.6, 99.9, null], leaves: [-50.2, 95.0, 3.9], fence: [-54.2, 39.9, 1.15], rift: [-37.2, 71.6, null] };
+export const PAWS = { drain: [-41.6, 99.9, null], leaves: [-50.2, 95.0, 3.9], fence: [-54.2, 39.9, 1.15], rift: [-37.2, 71.6, null],
+  /* pass 4. lane: behind the garden wall. post: behind the mailbox yard's side fence. alcove: a slide in the rift. stump and garage: in sight, for a later ability */
+  lane: [-59.4, 77.6, null], post: [-20.7, 46.0, null], alcove: [-35.1, 67.1, null], stump: [STUMP[0], STUMP[1], STUMP[3]], garage: [12.4, 102.4, null] };
 /* dog beds: where one wakes after being knocked out */
 export const BEDS = [[-3.6, 75.6], [-20.2, 71.8]];
 /* [kind, x, s, facing]. The clearing, the overlook, the climbs and the summit stay peaceful */
 export const FOES = [
-  ['vacuum', 2.6, 88.4], ['vacuum', 8.6, 80.6], ['vacuum', -20.4, 60.4],
-  ['sprinkler', -43.9, 67.4, 2.5], ['sprinkler', -32.3, 67.4, -1.9], ['sprinkler', -23.4, 89.8, 2.6]
+  ['vacuum', 3.4, 84.4], ['vacuum', 8.6, 80.6], ['vacuum', -20.4, 60.4],
+  ['sprinkler', -43.9, 67.4, 2.5], ['sprinkler', -32.3, 67.4, -1.9], ['sprinkler', -23.4, 88.2, 2.6]
 ];
 
 export function buildHub(k, route, ox, oy, oz, veg, prop) {
@@ -140,7 +143,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
 
   /* ---- the edges of the slice ---- */
   for (const [x, s, w, d] of [[-63, 71, .5, 38], [19.5, 89, .5, 17], [-22, 106, 42.5, .5], [-40, 33.9, 24, .5]]) {
-    block(x, s, w, d, -5, 1.5, abs(x) > 30 ? shade(turf, 0.8) : rock); wall(x, s, w, d, -6, 45, false, true); /* and nobody stands on top of the edge */
+    block(x, s, w, d, -5, 1.5, abs(x) > 30 ? shade(turf, 0.8) : rock); wall(x, s, w + .05, d + .05, -6, 45, false, true); /* and nobody stands on top of the edge: stopped a hair before it, her feet never catch its lip */
   }
   wall(19.5, 52, .5, 20, -3, 45, false, true);
   /* behind the overlook: a face of rock, and nobody gets back up past it except by the trail */
@@ -200,7 +203,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   }
   root([[-32.4, 90.2, 2.12], [-34.6, 90.6, 2.34], [-36.8, 89.6, 2.22], [-39.3, 88.8, 2.42]], .44, shade(turf, 1.15));
   for (const [a, b, c, d] of [[-52, 93, -46.5, 97.5], [-37.5, 83.4, -33.5, 87.2], [-52.4, 82.6, -47.2, 80.6], [-36.4, 101.4, -44.6, 102.6], [-34, 94.4, -38.6, 92.2]]) lying([[a, b, .12], [(a + c) / 2 + .5, (b + d) / 2 - .4, .46], [c, d, .1]], .25);
-  for (const [x, s, h] of [[-35.4, 84.4, 7.4], [-49.6, 91.6, 9.8], [-53.6, 86.6, 6.8], [-48.4, 99.6, 11.4], [-38, 102.6, 9.2], [-32.2, 100.4, 6.6], [-33.6, 93.8, 8.2], [-55.2, 97.8, 8.6], [-22, 101.6, 6], [-20.6, 93.4, 7], [-47, 81.6, 7.8]]) {
+  for (const [x, s, h] of [[-35.4, 84.4, 7.4], [-49.6, 91.6, 9.8], [-53.6, 86.6, 6.8], [-48.4, 99.6, 11.4], [-38, 102.6, 9.2], [-32.2, 100.4, 6.6], [-33.6, 93.8, 8.2], [-55.2, 97.8, 8.6], [-22, 101.6, 6], [-21.7, 93.4, 7], [-47, 81.6, 7.8]]) {
     const y = at(x, s), bend = sin(x * 3) * .9;
     k.bar([[x, y - .4, -s], [x + bend * .2, y + h * .5, -s - .3], [x + bend, y + h, -s]], .3, 'leaf', shade(turf, 1.2), 10);
     wall(x, s, .34, .34, y - .4, y + 3, true, true);
@@ -209,23 +212,24 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     for (let j = 0; j < 5; j++) tuft(x + rand() * 2.4 - 1.2, s + rand() * 2.4 - 1.2, 1.3 + rand(), y, 4);
   }
   /* landscaping stones along the bed's ragged edge */
-  for (const [x, s, r, h] of [[-22.4, 88.8, .8, .5], [-23.6, 91.2, .62, .38], [-55.6, 92.4, 1.2, .9], [-54, 102, 1, .7], [-51.4, 78.6, .9, .55], [-30.4, 79.6, .66, .4], [-20.4, 80.6, .55, .3], [-42.6, 79.4, .8, .5]]) stone(x, s, r, at(x, s) + h, shade(rock, 1.2));
+  for (const [x, s, r, h] of [[-22.4, 88.8, .8, .5], [-23.6, 91.2, .62, .38], [-55.6, 92.4, 1.2, .9], [-54, 102, 1, .7], [-51.4, 77.4, .9, .55], [-30.4, 77.6, .66, .4], [-20.4, 80.6, .55, .3], [-48.2, 77.6, .8, .5]]) stone(x, s, r, at(x, s) + h, shade(rock, 1.2));
   for (let i = 0; i < 420; i++) {
     const x = -58 + rand() * 38, s = 74 + rand() * 31, j = cellAt(x, s);
     if (kinds[j] === 'turf' || rand() < .12) tuft(x, s, .25 + rand() * .65, at(x, s), 5, rand() < .5 ? turf : leaf);
   }
 
   /* ---- the root wall behind the bed, with the low way through ---- */
-  const WALL = { x0: -28.9, x1: -25.7, gap: [96.35, 97.55], top: 1.45 };
+  /* tall (3.3) on the near side of the slot: a jump from the second stone, or from the planter it leads onto, reaches 3.27 at the most. Beyond the slot it stays low, so that the camera can look in */
+  const WALL = { x0: -28.9, x1: -25.7, gap: [96.35, 97.55], top: 1.6, tall: 3.3 };
   const mid = (WALL.x0 + WALL.x1) / 2, gapMid = (WALL.gap[0] + WALL.gap[1]) / 2;
-  for (const [a, b] of [[89.8, WALL.gap[0]], [WALL.gap[1], 105.6]]) {
-    wall(mid, (a + b) / 2, (WALL.x1 - WALL.x0) / 2, (b - a) / 2, -1, WALL.top);
+  for (const [a, b, top] of [[89.8, WALL.gap[0], WALL.tall], [WALL.gap[1], 105.6, WALL.top]]) {
+    wall(mid, (a + b) / 2, (WALL.x1 - WALL.x0) / 2, (b - a) / 2, -1, top);
     for (let s = a + .55; s < b; s += 1.05) {
       const q = min(b - .5, max(a + .5, s));
-      k.bar([[WALL.x0 + .55, -.5, -q], [WALL.x0 + .9, WALL.top * .65, -q - .2], [mid, WALL.top - .3, -q], [WALL.x1 - .8, WALL.top * .7, -q + .25], [WALL.x1 - .5, -.5, -q]], .46, 'dirt', shade(wood, .75 + .5 * hash(floor(s * 3), 2)), 9);
+      k.bar([[WALL.x0 + .55, -.5, -q], [WALL.x0 + .9, top * .65, -q - .2], [mid, top - .3, -q], [WALL.x1 - .8, top * .7, -q + .25], [WALL.x1 - .5, -.5, -q]], .46, 'dirt', shade(wood, .75 + .5 * hash(floor(s * 3), 2)), 9);
     }
-    k.box(WALL.x0 + .7, WALL.x1 - .7, -.5, WALL.top - .5, -b, -a, 'dirt', shade(clay, .55));
-    k.box(WALL.x0 + .35, WALL.x1 - .35, WALL.top - .3, WALL.top, -b, -a, 'dirt', shade(wood, .8));
+    k.box(WALL.x0 + .7, WALL.x1 - .7, -.5, top - .5, -b, -a, 'dirt', shade(clay, .55));
+    k.box(WALL.x0 + .35, WALL.x1 - .35, top - .3, top, -b, -a, 'dirt', shade(wood, .8));
   }
   /* over the slot: roots with daylight between them, so that one sees her slide */
   wall(mid, gapMid, (WALL.x1 - WALL.x0) / 2, (WALL.gap[1] - WALL.gap[0]) / 2, at(mid, gapMid) + .355, WALL.top, false, true);
@@ -233,7 +237,8 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   for (const s of [WALL.gap[0] - .1, WALL.gap[1] + .1]) k.bar([[WALL.x0, .2, -s], [mid, WALL.top - .2, -s], [WALL.x1, .2, -s]], .3, 'dirt', wood, 9);
 
   /* in the low way the camera looks down between the roots, or one would not see her at all */
-  route.peek = (X, Z) => smooth(1 - (abs(oz - Z - gapMid) - .9) / 1.2) * smooth(1 - (abs(X - ox - mid) - 2) / 1.8);
+  const low = [[mid, gapMid, 2, .9], [(RIDGE.slot[0] + RIDGE.slot[1]) / 2, RIDGE.s, .7, 1.6], [(ALCOVE.front + ALCOVE.back) / 2, (ALCOVE.slot[0] + ALCOVE.slot[1]) / 2, 1.2, 1.4]];
+  route.peek = (X, Z) => max(...low.map(([x, s, w, d]) => smooth(1 - (abs(oz - Z - s) - d) / 1.2) * smooth(1 - (abs(X - ox - x) - w) / 1.8)));
 
   /* ---- the porch: a crawlway under a fallen board ---- */
   for (const [a, b] of [[-18.4, -12.75], [-11.25, -5.6]]) block((a + b) / 2, 104.5, (b - a) / 2, 1.1, -1, 1.9, shade(wood, .65)); /* back to the edge: no way round behind */
@@ -357,6 +362,9 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     k.lathe(x, -s, y, [[.38, .085], [0, .095]], 'paint', cream, 18);
   }
 
+  /* ---- pass 4: walls, rims, gateways and the things that close the yard up into places ---- */
+  buildSpaces({ k, at, wall, stone, veg, C: { turf, leaf, clay, rock, wood, concrete, card, terra, cream, gold, blue, pink, green, red, dark } });
+
   /* ---- what can be picked up or set off ---- */
   const state = { bones: 0, opened: 0, slide: false, lift: false, paws: 0, hearts: 3, bed: 0 }, entities = [];
   /* what she cannot do yet, here. The blast took her dash and her crouch; the seed pod gives the slide back, the dash comes back in the next region */
@@ -405,6 +413,18 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     movable((kit) => kit.bar([[-44.5, 2.9, -89.6], [-45.6, 6.4, -88], [-45.2, 8.4, -86.4]], .4, 'leaf', shade(turf, 1.25), 9))
   ];
 
+  /* pass 4: the potting gate, latched on the garden side. Its knot lies where only the slide way leads; then the garden and the porch are one walk apart */
+  const planks = (kit, fallen) => { const [a, b] = POTTING.gate, x = POTTING.x, y = at(x, (a + b) / 2);
+    for (let s = a + .14; s < b; s += .3) { if (fallen) kit.box(x + .06, x + 1.7, y + .01, y + .07, -s - .13, -s + .13, 'paint', shade(wood, 1.7)); else kit.box(x - .07, x + .07, y - .1, POTTING.top - .1 * ((s * 7) % 2), -s - .13, -s + .13, 'paint', shade(wood, 1.7)); }
+    if (!fallen) for (const h of [.45, 1.45]) kit.box(x + .07, x + .13, y + h, y + h + .14, -b, -a, 'paint', shade(wood, 1.1)); };
+  const gate = movable((kit) => { planks(kit, false); wall(POTTING.x, (POTTING.gate[0] + POTTING.gate[1]) / 2, .16, (POTTING.gate[1] - POTTING.gate[0]) / 2, -1, POTTING.top); });
+  const gateDown = movable((kit) => planks(kit, true));
+  item(POTTING.knot[0], POTTING.knot[1], at(...POTTING.knot), 'gateknot', (kit) => {
+    kit.lathe(0, 0, 0, [[.34, 0], [.3, .07], [0, .09]], 'paint', shade(wood, 1.9), 7);
+    kit.bar([[-.22, .12, .1], [.2, .2, -.1]], .06, 'dirt', wood, 6);
+  });
+  const latched = () => !entities.find((e) => e.kind === 'gateknot').taken;
+
   /* ---- pass 3: keepsakes, the lift's pot and its knot, and the woken machines ---- */
   for (const [x, s, h] of Object.values(PAWS)) item(x, s, h ?? at(x, s), 'paw', (kit) => {
     kit.lathe(0, 0, .22, [[0, -.1], [.15, -.04], [.15, .04], [0, .1]], 'paint', cream, 10);
@@ -441,6 +461,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, ...L.stars, ...L.drops]) m.show(false);
     for (const e of entities) { e.taken = false; e.mesh.show(false); }
     for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
+    gate.mesh.show(false); gateDown.mesh.show(false); for (const b of gate.solids) b.off = false;
     bridges.forEach((g, n) => { g.mesh.show(false); waiting[n].mesh.show(false); for (const b of g.solids) b.off = true; });
   }
   reset();
@@ -490,22 +511,29 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       [-42, 38, 2.6, -5, 'A cracked wall. Something heavier could break it'],
       [-41.2, 64, 3.4, 2.5, 'Out of reach for now'],
       [-34.6, 44.4, 2.2, 2.0, 'The cap above is too high for now'],
-      [STATIONS.top[0], STATIONS.top[1], 1.6, 24, lift.open ? null : 'A pot on a washing line. Its knot is somewhere below']
+      [STATIONS.top[0], STATIONS.top[1], 1.6, 24, lift.open ? null : 'A pot on a washing line. Its knot is somewhere below'],
+      [(RIDGE.slot[0] + RIDGE.slot[1]) / 2, RIDGE.s - 1.9, 1.5, 0, state.slide ? 'Under the slabs: run, then crouch' : 'A gap under the slabs, too low to walk'],
+      [ALCOVE.front - .9, (ALCOVE.slot[0] + ALCOVE.slot[1]) / 2, 1.3, 0, state.slide ? 'Something behind the fallen slab' : 'A slot under the fallen slab, too low to walk'],
+      [-40.9, 97.9, 1.1, 3.5, 'Too far to jump. Something quicker could make it'],
+      [9.7, 97.8, 1.8, 0, 'Cracked boards. Something heavier could break them'],
+      [POTTING.x + 1.0, (POTTING.gate[0] + POTTING.gate[1]) / 2, 1.4, 0, latched() ? 'A gate, latched on the other side' : null]
     ].find(([x, s, r, low]) => hypot(x - X, s - S) < r && (!low || H > low))?.[4];
     if (zone && zone !== lastZone) ui?.toast?.(zone);
     lastZone = zone || null;
     for (const e of entities) {
-      if (!e.taken && hypot(e.x - X, e.s - S) < (e.kind === 'paw' ? .55 : .8) && abs(H - e.h) < (e.kind === 'knot' || e.kind === 'lift' ? .35 : e.kind === 'paw' ? .6 : 1.0)) {
+      if (!e.taken && hypot(e.x - X, e.s - S) < (e.kind === 'paw' ? .55 : .8) && abs(H - e.h) < (e.kind === 'knot' || e.kind === 'gateknot' || e.kind === 'lift' ? .35 : e.kind === 'paw' ? .6 : 1.0)) {
         e.taken = true;
         if (e.kind === 'bone') { state.bones++; ui?.toast?.('Golden Bone    ' + state.bones + ' / 4'); }
         else if (e.kind === 'paw') { state.paws++; ui?.toast?.('Paw print (placeholder)    ' + state.paws + ' / ' + Object.keys(PAWS).length); }
         else if (e.kind === 'lift') { state.lift = true; lift.unlock(); ui?.toast?.('The pot comes down the line'); }
         else if (e.kind === 'slide') { state.slide = true; lacks.crouch = true; for (const g of snags) for (const b of g.solids) b.off = true; ui?.toast?.('Belly Slide: run, then crouch. The snags let go'); }
+        else if (e.kind === 'gateknot') { state.opened++; for (const b of gate.solids) b.off = true; ui?.toast?.('The potting gate falls open'); }
         else { state.opened++; for (const b of e.bridge.solids) b.off = false; ui?.toast?.(e.bridge === bridges[0] ? 'The plank is down' : 'The stem is down'); }
       }
       e.mesh.show(!e.taken && (e.s < 30 || below));
     }
     for (const g of snags) g.mesh.show(below && !state.slide);
+    gate.mesh.show(below && latched()); gateDown.mesh.show(below && !latched());
     bridges.forEach((g, n) => { g.mesh.show(below && downed(g)); waiting[n].mesh.show(below && !downed(g)); });
     BEDS.forEach(([x, s], n) => { if (hypot(x - X, s - S) < .55 && abs(H - at(x, s)) < .3 && (state.bed !== n || state.hearts < 3)) { state.bed = n; state.hearts = 3; machines.reset(); ui?.toast?.('Dog bed: rested. The machines are back on'); } });
     draw(below);

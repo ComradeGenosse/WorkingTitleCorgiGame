@@ -30,6 +30,28 @@ export const views = {
     'broken-fence': { eye: [-44, 52, 6], look: [-47, 40, 1], fov: 55 },
     'parcels-vacuum': { from: [-23.6, 63.5], to: [-19.5, 59] },
     'hillside-foot': { eye: [-26, 80, 6], look: [-8, 58, 6], fov: 60 },
-    'hub-machines': { eye: [-4, 76, 3.2], look: [5, 87, 0], fov: 55 }
+    'hub-machines': { eye: [-4, 76, 3.2], look: [5, 87, 0], fov: 55 },
+    /* pass 4: along the way one plays, at her height */
+    'descent-stair': { from: [-4.6, 40], to: [-10, 44] },
+    'descent-cleft': { from: [-10.5, 44.6], to: [-10.6, 52] },
+    'descent-hollow': { from: [-9.6, 49.4], to: [-8.6, 60] },
+    'descent-terrace': { from: [5.2, 50.2], to: [8, 62] },
+    'descent-steps': { from: [4, 52.8], to: [0, 58] },
+    'descent-shelf': { from: [-2.6, 59.4], to: [-14, 62] },
+    'apron-exit': { from: [1, 69.6], to: [-3, 84] },
+    'hub-porch': { from: [-8, 80], to: [-12, 104] },
+    'hub-ridge': { from: [9.6, 79.6], to: [10.2, 90] },
+    'porch': { from: [-12, 95.5], to: [-12, 106] },
+    'garage': { from: [6, 93], to: [11, 106] },
+    'garden-gate': { from: [-14.6, 84.6], to: [-26, 86] },
+    'garden-court': { from: [-22.6, 85.3], to: [-34, 92] },
+    'garden-west': { from: [-40, 82], to: [-46, 96] },
+    'garden-gully': { from: [-34.4, 96.9], to: [-27, 96.95] },
+    'potting-gate': { from: [-23.6, 99.4], to: [-20, 96] },
+    'garden-lane': { from: [-26, 77.6], to: [-50, 77.6] },
+    'crater-approach': { from: [-17.6, 66], to: [-38, 64] },
+    'crater-mouth': { from: [-24.4, 65.9], to: [-38, 64] },
+    'mailbox-gap': { from: [-20.6, 60.4], to: [-22, 50] },
+    'parcels': { from: [-23.2, 54.6], to: [-27.6, 45] }
   }
 };

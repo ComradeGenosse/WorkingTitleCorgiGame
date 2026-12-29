@@ -58,3 +58,68 @@ console.log('  what lies in the pipe wants the slide');
   assert.deepEqual(run(high, 15), [], 'the pot takes her straight back down');
   console.log('  the pot takes whoever waits for it, once');
 }
+
+/* pass 4: the yard closed into places. These are tried with exactly what she has in Region 1A: no dash, no air dash, no spring, no charge */
+import { POTTING, RIDGE, ALCOVE, STUMP, SPINE, ARBOR } from '../src/yard/spaces.js';
+const was = g.room.lacks, has = (crouch) => { g.room.lacks = { crouch, dash: false, airDash: false, spring: false, charge: false }; };
+const walk = [PLANS.walk, PLANS.hop, PLANS.leap, PLANS.longleap];
+const stood = (starts, bounds, { plans = walk, dirs = 12, cell = 0.8, limit = 9000 } = {}) => [...explore(g, starts, { cell, dirs, plans, limit, bounds }).nodes.values()].map((n) => n.p);
+const list = (ps) => ps.slice(0, 3).map((p) => p.map((v) => v.toFixed(1)).join('/')).join(' ');
+
+/* the potting corner: before the pod, nothing gets in from the drive or the garden */
+has(false);
+const corner = (p) => p[0] > POTTING.x - 5.2 && p[0] < POTTING.x - 0.4 && p[1] > POTTING.wall + 0.4 && p[1] < 105.6 && p[2] < 1.6;
+let got = stood([at(-18, 93), at(-18, 101)], (x, s) => x > -27 && x < -10 && s > 86 && s < 107).filter(corner);
+assert.equal(got.length, 0, 'into the potting corner from the drive: ' + list(got));
+got = stood([at(-31.5, 96.95), at(-24, 87), at(-30.5, 92), [-31.8, 89.9, 2.05], [-31, 93.5, 1.85], [-30, 99, 1.85], at(-30.5, 101)], (x, s) => x > -36 && x < -17 && s > 82 && s < 107, { dirs: 16, limit: 14000 }).filter(corner);
+assert.equal(got.length, 0, 'into the potting corner from the garden without the slide: ' + list(got));
+console.log('  the potting corner is shut until she can slide');
+/* the gate is a wall until the knot inside the corner is taken, and then a way through both ways */
+const mid = (POTTING.gate[0] + POTTING.gate[1]) / 2, [ox_, by_, oz_] = g.origin;
+const leaf = g.all.filter((b) => Math.abs((b.x0 + b.x1) / 2 - ox_ - POTTING.x) < 0.1 && Math.abs(oz_ - (b.z0 + b.z1) / 2 - mid) < 0.1);
+assert.equal(leaf.length, 1, 'the potting gate has one body');
+const across = () => attempt(g, at(POTTING.x + 1.6, mid), -Math.PI / 2, PLANS.walk, null, 90)[0] < POTTING.x - 0.8;
+assert(!across(), 'she walks through the shut potting gate'); leaf[0].off = true; assert(across(), 'the open gate stops her'); leaf[0].off = false;
+console.log('  the potting gate holds until its knot');
+
+/* the two slides on the drive side: neither lets her through upright, both do once she can */
+for (const [name, from, heading, past] of [['ridge slot', at(10.1, 85.6), 0, (p) => p[1] > RIDGE.s + 1.2 && Math.abs(p[0] - 10.1) < 1.2], ['pocket in the rift', [-37.3, 67.1, ALCOVE.floor], Math.PI / 2, (p) => p[0] > ALCOVE.front + 0.45 && p[1] > ALCOVE.s0 && p[1] < ALCOVE.s1]]) {
+  const goes = () => { for (const plan of Object.values(PLANS)) for (const off of [-0.08, 0, 0.08]) { let in_ = false; const end = attempt(g, from, heading + off, plan, (p) => { if (past(p)) in_ = true; }, 120); if (in_ || (end && past(end))) return true; } return false; };
+  has(false); assert(!goes(), 'the ' + name + ' can be passed upright'); has(true); assert(goes(), 'the ' + name + ' cannot be slid through');
+}
+console.log('  the ridge slot and the rift pocket want the slide');
+
+/* seen and not reached: the stump past the summit, the court behind the crates, the tops of the spine and the ridge */
+has(true);
+const [sx, ss, sr, sh] = STUMP;
+for (const from of [[-39.8, 96.8, 3.85], [-40.9, 97.4, 3.85], [-43.7, 94.3, 3.4]]) assert(!lands(from, ['stump', sx, ss, sr, sh]), 'she gets onto the stump from ' + from);
+g.room.lacks = { crouch: true, airDash: false, spring: false, charge: false };
+assert(lands([-40.9, 97.4, 3.85], ['stump', sx, ss, sr + 0.4, sh]) || lands([-39.8, 96.8, 3.85], ['stump', sx, ss, sr + 0.4, sh]), 'the stump cannot be reached even with a dash');
+has(true);
+got = stood([at(0, 96), at(8, 94), at(14, 95), at(18, 97)], (x, s) => x > -4 && x < 19.6 && s > 89 && s < 106.5, { dirs: 16, limit: 14000 }).filter((p) => p[0] > 2.8 && p[1] > 99.9 && p[2] < 3);
+assert.equal(got.length, 0, 'she gets in behind the crates: ' + list(got));
+got = stood([at(6, 84), at(-5, 84), at(3, 92), at(-4, 92)], (x, s) => x > -8 && x < 19.6 && s > 74 && s < 96, { dirs: 16, limit: 14000 });
+const nearSpine = (p) => SPINE.pts.slice(1).some(([u, v], i) => { const [x, s] = SPINE.pts[i], t = Math.max(0, Math.min(1, ((p[0] - x) * (u - x) + (p[1] - s) * (v - s)) / ((u - x) ** 2 + (v - s) ** 2))); return Math.hypot(p[0] - x - (u - x) * t, p[1] - s - (v - s) * t) < 0.6; });
+const onSpine = got.filter((p) => p[2] > 1.2 && nearSpine(p));
+assert.equal(onSpine.length, 0, 'she stands on the spine: ' + list(onSpine));
+const onRidge = got.filter((p) => p[2] > 1.2 && p[0] > 2.4 && Math.abs(p[1] - RIDGE.s) < 1.2);
+assert.equal(onRidge.length, 0, 'she stands on the ridge: ' + list(onRidge));
+console.log('  the stump, the garage court and the drive walls stay out of reach');
+
+/* the flower bed is come into by the arbor: from the drive below the arbor and from the lane behind, nothing gets over the planters */
+has(false);
+got = stood([at(-18, 80), at(-30, 77.6), at(-50, 77.4), at(-61, 77.6)], (x, s) => x > -64 && x < -14 && s > 70 && s < 92 && !(x > ARBOR.x - 1.5 && s > ARBOR.s0 - 0.6), { dirs: 16, cell: 0.9, limit: 16000 })
+  .filter((p) => p[1] > 81.4 && p[0] < -23 && p[2] < 2.4);
+assert.equal(got.length, 0, 'she gets into the flower bed over its south side: ' + list(got));
+console.log('  the flower bed is entered through the arbor');
+g.room.lacks = was;
+
+/* nor onto the low walls round the sides, which would walk her over everything built against them */
+g.room.lacks = { crouch: true, dash: false, airDash: false, spring: false, charge: false };
+for (const [x, s] of [[18.0, 76], [18.0, 84], [18.0, 97], [18.0, 103], [-61.8, 46], [-61.8, 66], [-61.8, 90], [-30, 104.6], [8, 104.6]]) {
+  const from = at(x, s), up = [];
+  for (const plan of walk) for (let d = 0; d < 24; d++) attempt(g, from, d * Math.PI / 12, plan, (p) => { if ((p[0] > 18.6 || p[0] < -62.4 || p[1] > 105.2) && p[2] > 1.3 && p[2] < 1.7) up.push(p); });
+  assert.equal(up.length, 0, 'she stands on the side wall from ' + from + ': ' + list(up));
+}
+console.log('  the side walls cannot be stood on');
+g.room.lacks = was;

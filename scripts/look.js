@@ -7,9 +7,10 @@ const module_ = async (url) => import(URL.createObjectURL(new Blob([await text(u
 const S = { shots: {}, films: {}, errors: [] };
 addEventListener('error', (e) => S.errors.push(String(e.message))); addEventListener('unhandledrejection', (e) => S.errors.push(String(e.reason)));
 
-/* sha: a pushed commit, in full. place: as in ?place= */
-export async function open(sha, place = 'region1a', { w = 1280, h = 720, q = 'ultra' } = {}) {
-  const B = REPO + sha + '/play/'; Object.assign(S, { sha, place, w, h });
+/* sha: a pushed commit, in full. place: as in ?place=
+   base: instead of GitHub, a folder served from this computer that holds play/ and test/ (nothing has to be pushed; sha is then only written on the pictures) */
+export async function open(sha, place = 'region1a', { w = 1280, h = 720, q = 'ultra', base = null } = {}) {
+  const root = base ? new URL(base, location.href).href : REPO + sha + '/', B = root + 'play/'; Object.assign(S, { sha, place, w, h });
   history.replaceState(null, '', `?place=${place}&q=${q}&w=${w}&h=${h}`);
   const doc = new DOMParser().parseFromString(await text(B + 'index.html'), 'text/html');
   document.head.querySelectorAll('style').forEach((x) => x.remove()); doc.head.querySelectorAll('style').forEach((x) => document.head.append(x));
@@ -17,7 +18,7 @@ export async function open(sha, place = 'region1a', { w = 1280, h = 720, q = 'ul
   window.GAME_BASE = B; await module_(B + 'game.js');
   for (let i = 0; i < 300 && !window.ready && !window.failed; i++) await wait(200);
   if (!window.ready) throw new Error('the game did not start: ' + (window.failed || 'no answer in a minute'));
-  const T = REPO + sha + '/test/'; S.views = (await module_(T + 'views.mjs')).views[place] || {}; S.legs = (await module_(T + 'legs.mjs')).legs; S.pilot = (await module_(T + 'pilot.mjs')).pilot;
+  const T = root + 'test/'; S.views = (await module_(T + 'views.mjs')).views[place] || {}; S.legs = (await module_(T + 'legs.mjs')).legs; S.pilot = (await module_(T + 'pilot.mjs')).pilot;
   const a = GH.r.adapterInfo || {}; return { card: `${a.vendor} ${a.architecture}`, size: `${GH.world.W} x ${GH.world.H}`, views: Object.keys(S.views), routes: Object.keys(S.legs) };
 }
 const parts = () => { const walk = GH.game.play, hub = GH.game.scene.trail.hub; return { walk, hub, O: hub.origin }; };
@@ -63,6 +64,7 @@ export const jpeg = (canvas, quality = 0.85) => canvas.toDataURL('image/jpeg', q
 export const fps = (ms = 1500) => new Promise((ok) => { let n = 0; const t0 = performance.now(), f = (now) => { n++; if (now - t0 < ms) requestAnimationFrame(f); else ok(Math.round((n * 1000) / (now - t0))); }; requestAnimationFrame(f); });
 /* film one route of test/legs.mjs, driven by test/pilot.mjs, in real time. Starts and returns at once; ask state() how far it is.
    learned: she starts with Belly Slide. machines: the woken machines stay on (off otherwise, so that a route film shows the route).
+   then: more routes, filmed after the first as one film (she is put at each one's start while the camera is stopped). bitrate: bits a second. type: a MediaRecorder type to try first. rate: pictures a second kept in the film.
    hold: seconds to go on filming after the last point (the pot lift's ride). fight: { foe: n, from: [x, s] } instead of a route: she goes for that machine. */
 export async function film(name, opts = {}) {
   if (S.busy) throw new Error('still filming ' + S.busy); if (!opts.fight && !S.legs[name]) throw new Error('no route called ' + name);
@@ -85,23 +87,30 @@ function fighter(f, hub) {
 }
 async function run(name, opts) {
   const { walk, hub, O } = parts(), foe = opts.fight && hub.machines.foes[opts.fight.foe], leg = foe ? { from: opts.fight.from, points: [[foe.x, foe.s]] } : S.legs[name], G = GH.game; G.on = false; await wait(100); if (!S.past) { for (let i = 0; i < 200; i++) await frame(); S.past = true; } hub.quiet = !(foe || opts.machines); hub.reset(); if (opts.learned && hub.lacks) hub.lacks.crouch = true; await put(leg.from, leg.points[0], 60);
-  const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'), P = foe ? fighter(foe, hub) : S.pilot(leg.points), chunks = [], F = { late: 0, frames: 0 }, view = document.getElementById('view');
-  const rec = new MediaRecorder(c.captureStream(60), { mimeType: ['video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9'].find((m) => MediaRecorder.isTypeSupported(m)), videoBitsPerSecond: 5e6 }); rec.ondataavailable = (e) => chunks.push(e.data); const ended = new Promise((r) => { rec.onstop = r; });
-  const read = walk.pad.read; let I = idle(); walk.pad.read = () => I; rec.start(1000); let last = performance.now(), after = 0; const t0 = last;
+  const c = Object.assign(document.createElement('canvas'), { width: S.w, height: S.h }), x = c.getContext('2d'), chunks = [], F = { late: 0, frames: 0 }, view = document.getElementById('view');
+  const parts_ = [[name, leg], ...(opts.then || []).map((n) => [n, S.legs[n]])]; let filmed = 0;
+  const rec = new MediaRecorder(c.captureStream(opts.rate || 60), { mimeType: [opts.type, 'video/mp4;codecs=avc1.640028', 'video/webm;codecs=vp9'].filter(Boolean).find((m) => MediaRecorder.isTypeSupported(m)), videoBitsPerSecond: opts.bitrate || 5e6 }); rec.ondataavailable = (e) => chunks.push(e.data); const ended = new Promise((r) => { rec.onstop = r; });
+  const read = walk.pad.read; let I = idle(); walk.pad.read = () => I; rec.start(1000); let last = performance.now(); const started = last;
   try {
-    await new Promise((ok, no) => {
+    for (let part = 0; part < parts_.length; part++) {
+      const [called, leg] = parts_[part], P = foe ? fighter(foe, hub) : S.pilot(leg.points), end = 1 + (part === parts_.length - 1 ? opts.hold || 0 : 0); let after = 0;
+      if (part) { rec.pause(); if (opts.learned && hub.lacks) hub.lacks.crouch = true; walk.pad.read = read; await put(leg.from, leg.points[0], 60); walk.pad.read = () => I; rec.resume(); last = performance.now(); }
+      const t0 = last;
+      await new Promise((ok, no) => {
       const turn = (now) => { try {
         /* the pilot counts in 60ths of a second, whatever the screen shows */ if (now - last < 15) return requestAnimationFrame(turn); const dt = 1 / 60; if (now - last > 34) F.late++; last = now - last > 34 ? now : last + 1000 / 60; F.frames++;
         const b = walk.body, lx = b.p[0] - O[0], ls = O[2] - b.p[2], o = P.step(lx, ls, b.p[1] - O[1], b.ground, b.speed), a = walk.view.a, sn = Math.sin(a), cs = Math.cos(a), wx = o.x, wz = -o.s;
         /* the camera is turned gently toward where the way goes next, as a player would */ let swing = 0; const n = foe ? [foe.x, foe.s] : leg.points[Math.min(P.index + 1, leg.points.length - 1)], dx = n[0] - lx, ds = n[1] - ls; if (Math.hypot(dx, ds) > 1.2 && !P.done) { const d = Math.atan2(dx, -ds) - a; swing = (d - 2 * Math.PI * Math.round(d / (2 * Math.PI))) * (1 - Math.exp(-1.2 * dt)); }
         I = { x: -wx * cs + wz * sn, z: wx * sn + wz * cs, look: [0, 0], swipe: [-swing, 0], held: { jump: o.jump, crouch: o.crouch }, hit: { jump: o.jumpHit, rush: o.rushHit, crouch: o.crouchHit, nip: o.nip } };
-        G.tick(dt); x.drawImage(view, 0, 0, S.w, S.h); label(x, stamp(name) + '  autopilot', S.w, S.h);
-        S.at = `${name}: point ${P.index} of ${leg.points.length}, ${((now - t0) / 1000).toFixed(0)} s`;
-        if (P.done) after += dt; if (after > 1 + (opts.hold || 0)) return ok(); if (now - t0 > 90000) return no(new Error('stuck before point ' + P.index)); requestAnimationFrame(turn);
+        G.tick(dt); x.drawImage(view, 0, 0, S.w, S.h); label(x, stamp(called) + '  autopilot', S.w, S.h);
+        S.at = `${called}: point ${P.index} of ${leg.points.length}, ${((now - t0) / 1000).toFixed(0)} s`;
+        if (P.done) after += dt; if (after > end) return ok(); if (now - t0 > 90000) return no(new Error('stuck before point ' + P.index)); requestAnimationFrame(turn);
       } catch (e) { no(e); } }; requestAnimationFrame(turn);
-    });
+      });
+      filmed += (last - t0) / 1000;
+    }
   } finally { walk.pad.read = read; rec.stop(); await ended; }
-  S.films[name] = { blob: new Blob(chunks, { type: rec.mimeType }), secs: +((last - t0) / 1000).toFixed(1), fps: Math.round((F.frames * 1000) / (last - t0)), late: F.late };
+  S.films[name] = { blob: new Blob(chunks, { type: rec.mimeType }), secs: +filmed.toFixed(1), fps: Math.round(F.frames / filmed), late: F.late, wall: +((last - started) / 1000).toFixed(1) };
 }
 export const state = () => ({ busy: S.busy || null, at: S.at, shots: Object.keys(S.shots), films: Object.fromEntries(Object.entries(S.films).map(([k, f]) => [k, { secs: f.secs, fps: f.fps, late: f.late, MB: +(f.blob.size / 1e6).toFixed(1) }])), errors: S.errors });
 /* ends in a download on the computer the browser runs on, and perhaps in a Save window there: ask its owner first */

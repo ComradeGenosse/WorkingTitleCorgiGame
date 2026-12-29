@@ -3,7 +3,8 @@ import json, math, os, sys
 from PIL import Image, ImageDraw, ImageFont
 D=json.load(open(sys.argv[1])); OUT=os.path.join(sys.argv[2],'')
 F='/usr/share/fonts/truetype/dejavu/DejaVuSans'
-font=lambda n,b=False: ImageFont.truetype(F+('-Bold' if b else '')+'.ttf',n)
+FACES=(F+'.ttf',F+'-Bold.ttf') if os.path.exists(F+'.ttf') else ('C:/Windows/Fonts/segoeui.ttf','C:/Windows/Fonts/segoeuib.ttf')
+font=lambda n,b=False: ImageFont.truetype(FACES[1 if b else 0],n)
 INK=(22,57,57); CREAM=(248,245,234); MUTED=(82,108,101); RUST=(172,76,40); RED=(217,84,50); BLUE=(40,128,214); TEAL=(12,120,104)
 # the same scale and origin as draw.py
 S=20; LEFT,TOP=40,170; x0,s0=D['x0'],D['s0']; S1=s0+(D['ns']-1)*D['c']
@@ -39,7 +40,7 @@ for x,s in D['beds']:
     px,py=pt(x,s); t(px,py,'bed',15,INK,'mm',True)
 px,py=pt(2.6,35.8); f_=font(20,True); msg='NO ENEMIES ON THE HILL: she wakes up here'
 l,a,r,b=d.textbbox((px,py),msg,font=f_,anchor='mm'); d.rounded_rectangle((l-10,a-8,r+10,b+8),8,fill=CREAM,outline=TEAL,width=4); d.text((px,py),msg,font=f_,fill=TEAL,anchor='mm')
-t(LEFT,52,'REGION 1A  /  GRAYBOX PASS 3',24,RUST,'lm',True); t(LEFT,112,'Placeholder encounters: where they are, how far they reach',44,INK,'lm',True)
+t(LEFT,52,'REGION 1A  /  GRAYBOX PASS 4',24,RUST,'lm',True); t(LEFT,112,'Placeholder encounters: where they are, how far they reach',44,INK,'lm',True)
 px=LEFT+MW+45; y=TOP+20
 def head(s):
     global y; t(px,y,s,28,INK,'lm',True); y+=48
@@ -59,7 +60,7 @@ lines(['Sweeps to and fro every %.1f s.'%Sp['period'],'Duck under the jet, or ju
 head('Both')
 lines(['%d nips: dizzy. Then jump on the'%V['hp'],'button to switch it off.','Jumping on a live vacuum only hops.','A hit costs one of 3 shared hearts.','No hearts: wake at the last dog bed.'])
 head('Where each one teaches')
-lines(['V1, V2  open drive: room to circle','V3  between parcels and crater','S1, S2  across the crater floor ways','S3  beside the root wall, by the garden'])
+lines(['V1, V2  the court before the garage','V3  between parcels and crater','S1, S2  across the crater floor ways','S3  outside the garden, by the root wall'])
 head('Peaceful')
 lines(['The overlook and the whole descent,','the mailbox arch, the broken fence,','the drain pipe and the leaves.'])
 im.save(OUT+'enemy-diagram.png'); print(im.size)

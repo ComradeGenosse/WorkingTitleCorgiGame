@@ -12,6 +12,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | The game | place `game`, first in the menu: the opening as one plays it, `src/scene/day.js` and `src/play/walk.js`. Passes 1–4 and the guided opening polish are built. **Pass 4.5 is approved** (29 December 2026). `?place=game&at=garage` is the garage alone. The whole plan is in `design/playable-opening.md` |
 | Region 1A, the yard after the opening | graybox pass 2, `?place=region1a`, **approved** (29 December 2026): `design/regions/1a/pass-2/README.md` |
 | Region 1A, graybox pass 3 | gameplay refinement, on main, `?place=region1a`, **approved** (29 December 2026): `review/region1a/pass-3/README.md`. It replaces pass 2 as the current yard. The art pass is not started. Review files go in `review/`, laid out as `docs/map-changes.md` says |
+| Region 1A, graybox pass 4 | spaces, sightlines and gates: `review/region1a/pass-4/README.md`. A draft, **not approved**. Pass 3 stays the current yard until the owner says otherwise |
 | The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`) is **approved** (29 December 2026): `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 
