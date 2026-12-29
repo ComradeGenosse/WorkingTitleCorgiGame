@@ -106,3 +106,15 @@ async function run(name, opts) {
 export const state = () => ({ busy: S.busy || null, at: S.at, shots: Object.keys(S.shots), films: Object.fromEntries(Object.entries(S.films).map(([k, f]) => [k, { secs: f.secs, fps: f.fps, late: f.late, MB: +(f.blob.size / 1e6).toFixed(1) }])), errors: S.errors });
 /* ends in a download on the computer the browser runs on, and perhaps in a Save window there: ask its owner first */
 export async function save(what) { const f = S.films[what], c = what === 'sheet' ? sheet() : S.shots[what]; const blob = f ? f.blob : await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.9)), a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: `${S.place}-${what}-${S.sha.slice(0, 7)}.${f ? (/mp4/.test(blob.type) ? 'mp4' : 'webm') : 'jpg'}` }); document.body.append(a); a.click(); a.remove(); return a.download; }
+
+/* every film in one archive (tar), so that it is one download and at most one Save window. ends on the owner's computer: ask first */
+export async function saveFilms(file = `corgi-films-${S.sha.slice(0, 7)}.tar`) {
+  const parts = [], enc = new TextEncoder(), oct = (n, w) => n.toString(8).padStart(w - 1, '0') + '\0';
+  for (const [name, f] of Object.entries(S.films)) {
+    const h = new Uint8Array(512), at = (s, i) => h.set(enc.encode(s), i), size = f.blob.size;
+    at(`${name.replace(/\W+/g, '-')}.${f.blob.type.includes('mp4') ? 'mp4' : 'webm'}`, 0); at(oct(420, 8), 100); at(oct(0, 8), 108); at(oct(0, 8), 116); at(oct(size, 12), 124); at(oct(0, 12), 136); at('        ', 148); at('0', 156); at('ustar\x0000', 257);
+    at(h.reduce((a, b) => a + b, 0).toString(8).padStart(6, '0') + '\0 ', 148); parts.push(h, f.blob, new Uint8Array((512 - (size % 512)) % 512));
+  }
+  const blob = new Blob([...parts, new Uint8Array(1024)], { type: 'application/x-tar' }), a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: file });
+  document.body.append(a); a.click(); a.remove(); return { file, MB: +(blob.size / 1e6).toFixed(1), films: Object.keys(S.films).length };
+}
