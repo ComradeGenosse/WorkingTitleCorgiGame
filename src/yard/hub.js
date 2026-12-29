@@ -192,13 +192,13 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   }
 
   /* ---- the root wall behind the bed, with the low way through ---- */
-  const WALL = { x0: -28.9, x1: -25.7, gap: [96.35, 97.55], top: 2.75 };
+  const WALL = { x0: -28.9, x1: -25.7, gap: [96.35, 97.55], top: 1.45 };
   const mid = (WALL.x0 + WALL.x1) / 2, gapMid = (WALL.gap[0] + WALL.gap[1]) / 2;
   for (const [a, b] of [[89.8, WALL.gap[0]], [WALL.gap[1], 105.6]]) {
     wall(mid, (a + b) / 2, (WALL.x1 - WALL.x0) / 2, (b - a) / 2, -1, WALL.top);
     for (let s = a + .55; s < b; s += 1.05) {
       const q = min(b - .5, max(a + .5, s));
-      k.bar([[WALL.x0 + .55, -.5, -q], [WALL.x0 + .9, 1.4, -q - .2], [mid, WALL.top - .3, -q], [WALL.x1 - .8, 1.5, -q + .25], [WALL.x1 - .5, -.5, -q]], .52, 'dirt', shade(wood, .75 + .5 * hash(floor(s * 3), 2)), 9);
+      k.bar([[WALL.x0 + .55, -.5, -q], [WALL.x0 + .9, WALL.top * .65, -q - .2], [mid, WALL.top - .3, -q], [WALL.x1 - .8, WALL.top * .7, -q + .25], [WALL.x1 - .5, -.5, -q]], .46, 'dirt', shade(wood, .75 + .5 * hash(floor(s * 3), 2)), 9);
     }
     k.box(WALL.x0 + .7, WALL.x1 - .7, -.5, WALL.top - .5, -b, -a, 'dirt', shade(clay, .55));
     k.box(WALL.x0 + .35, WALL.x1 - .35, WALL.top - .3, WALL.top, -b, -a, 'dirt', shade(wood, .8));
