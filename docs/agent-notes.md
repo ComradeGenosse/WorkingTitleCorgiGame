@@ -73,6 +73,10 @@ Compare old and new commits with the same method, same setting (`q=ultra`), pane
 
 Seconds 40–72, `dcd8855` against `36236bd`: worst first play 2314 ms → 157 ms; replay average 6.8 ms → 7.9 ms, worst 36 → 34 ms.
 
+**Since the engine pass** (`review/engine/pass-1/`): `?diag=1` or F2 opens the developer's overlay; `GH.bench(…)` and `scripts/perf.js` run the same route every time.
+
+**A new drawing pass, effect or hidden thing must be prepared during loading**, or the game stops while it is built (it once did for 12 s). `src/engine/warm.js` records what a place draws; what is not drawn then goes into its list of extras. The overlay's "made during play" list should stay empty (its own views are the exception).
+
 ## Recording a video on his PC
 
 Ask first: it ends in a download on his computer.
