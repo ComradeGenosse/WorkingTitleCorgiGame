@@ -4,8 +4,9 @@
 
 /* what one frame draws and computes, without drawing or computing it */
 function record(world, cam) {
-  const { r, post, herd, air } = world, passes = new Map(), kernels = new Set(), own = { render: r.render, compute: r.compute, clear: r.clear };
-  const pass = (scene, camera, rt) => { if (!scene) return; const key = `${scene.uuid}|${rt ? rt.texture.uuid : ''}`; if (!passes.has(key)) passes.set(key, { scene, camera, rt }); };
+  const { r, post, herd, air } = world, passes = new Map(), targets = [], kernels = new Set(), own = { render: r.render, compute: r.compute, clear: r.clear };
+  /* a picture is told apart by the target itself: the shadow pictures have no colour texture to name them by */
+  const pass = (scene, camera, rt) => { if (!scene) return; if (!targets.includes(rt)) targets.push(rt); const key = `${scene.uuid}|${targets.indexOf(rt)}`; if (!passes.has(key)) passes.set(key, { scene, camera, rt }); };
   const kernel = (n) => { for (const k of [n].flat()) if (k) kernels.add(k); };
   try {
     r.render = (scene, camera) => pass(scene, camera, r.getRenderTarget()); r.compute = kernel; r.clear = () => {};
