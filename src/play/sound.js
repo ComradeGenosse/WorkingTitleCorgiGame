@@ -7,6 +7,7 @@ export class Sound {
     this.prepare();
     this.load();
     this.wake = () => {
+      if (this.held) return;
       if (!this.ctx) this.prepare();
       if (this.ctx?.state === 'suspended') this.ctx.resume().catch(() => {});
     };
@@ -29,6 +30,8 @@ export class Sound {
     const b = (this.noise = c.createBuffer(1, c.sampleRate, c.sampleRate)), d = b.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
+  /* behind a menu (game/menus.js). again: false leaves a scene that was already waiting silent */
+  hold(on, again = true) { this.held = on; const c = this.ctx; if (!c) return; if (on) { if (c.state === 'running') c.suspend().catch(() => {}); } else if (again && c.state === 'suspended') c.resume().catch(() => {}); }
   stop() { for (const k of ['pointerdown', 'keydown']) removeEventListener(k, this.wake); this.ctx?.close?.().catch(() => {}); this.ctx = null; }
   /* the recorded sounds, in src/sounds: the rubber bone's cry when nipped, and its death at the big flop */
   async load() {

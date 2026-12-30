@@ -122,7 +122,10 @@ app.whenReady().then(async () => {
     event.preventDefault();
     if (url === 'corgi-shell://retry/' && !ready) void start();
   });
-  game.webContents.on('will-navigate', event => event.preventDefault());
+  game.webContents.on('will-navigate', (event, url) => {
+    event.preventDefault();
+    if (url === 'corgi://quit/') app.quit();
+  });
   game.webContents.on('page-title-updated', event => event.preventDefault());
   game.webContents.on('render-process-gone', () => fail('The game renderer closed unexpectedly.'));
   for (const event of ['resize', 'enter-full-screen', 'leave-full-screen']) window.on(event, resize);

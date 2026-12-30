@@ -18,7 +18,7 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 - **Windows:** double-click `Play the Game.cmd` in the main folder. The owner plays it this way.
 - **Anywhere, with Node.js 20 or newer:** `npm start` in this folder. Nothing has to be installed for that; the finished game is in `play/`.
 - It needs an up-to-date Chrome or Edge with WebGPU and a strong graphics card. Opening `play/index.html` with a double-click does not work, because browsers do not let such a page load its data.
-- It starts with the game. Menu (M), Place, leads to the block room, the meadow and the yard. `?place=meadow` in the address does the same.
+- It starts on a launch screen: New Game, Resume / Load Game (not built yet), Settings, Exit Game. Esc, or Start on a controller, pauses. Settings, Place, leads to the block room, the meadow and the yard. `?place=meadow` in the address does the same.
 
 ### The block room
 
@@ -34,8 +34,9 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 | change the dog, also in the air | Y | E |
 | the original great version with one dog | cross up | G |
 | camera behind her | press the right stick | Q |
-| **tuning** | Menu; the cross chooses and changes | T; arrows |
+| **tuning** | Start, then Tuning; the cross chooses and changes | T; arrows |
 | start the course again | View | Backspace |
+| pause | Start | Esc |
 
 **Tuning** changes speed, jump, dash and the rest while you play, and switches single powers off to see what the course is like without them. Changed numbers are red and stay until `Back to the first numbers`. `Copy all numbers` puts them on the clipboard, to send to whoever builds the next version. They belong into `src/play/tune.js`.
 
@@ -58,7 +59,7 @@ Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the
 | C | call the dogs: they come and smile |
 | O | film camera, moves by itself |
 | P | photo: the moment stands still and is exposed like a real photograph, then `Save picture` |
-| M, B, R, F, H | menu, benchmark, frame rate, full screen, hide everything |
+| Esc, B, R, F, H | pause, benchmark, frame rate, full screen, hide everything |
 
 ## Combat Lab
 
