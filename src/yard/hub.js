@@ -5,9 +5,10 @@ import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
 import { makeFoes } from '../play/foes.js';
+import { IMPACT, knockBack, machineRider, machineYaw } from '../play/combat.js';
 import { buildSpaces, POTTING, RIDGE, ALCOVE, STUMP, HOLLOW, CHIMNEY, PIER, DEN, THRESHOLD, HEDGE_GAP, SOUTH_SLOT } from './spaces.js';
 export const base = -23.4;
-const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
+const { sin, cos, hypot, abs, min, max, floor, ceil, PI } = Math;
 
 const turf = [.19, .31, .06], leaf = [.14, .27, .05], clay = [.34, .18, .09], rock = [.36, .34, .29], wood = [.26, .10, .04],
   concrete = [.52, .485, .43], card = [.45, .29, .13], terra = [.55, .2, .09], cream = [.76, .62, .36],
@@ -505,7 +506,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   }
   reset();
   /* her, in these coordinates */
-  const who = (b) => ({ x: b.p[0] - ox, s: oz - b.p[2], h: b.p[1] - by, vy: b.v[1], ground: b.ground, tall: b.tall });
+  const origin = [ox, by, oz], who = (body) => machineRider(body, origin);
   /* time passes, in the small steps of her own body */
   function step(dt, body) {
     rider = body; const w = who(body); if (w.s < AREA.s0 - 1) return;
@@ -522,14 +523,13 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     for (const e of machines.events) {
       events.push(e);
       if (e.what === 'hurt' && invulnerable <= 0) {
-        const dx = body.p[0] - (ox + e.from[0]), dz = body.p[2] - (oz - e.from[1]), l = hypot(dx, dz) || 1;
-        body.turnTo('bonk'); body.v = [dx / l * 2.6, 2, dz / l * 2.6]; body.ground = false; body.left = -9; body.low = false; invulnerable = 1.4; state.hearts--;
+        knockBack(body, ox + e.from[0], oz - e.from[1]); invulnerable = IMPACT.immunity; state.hearts -= IMPACT.damage;
         if (state.hearts <= 0) { const [x, s] = BEDS[state.bed]; body.place(ox + x, by + at(x, s), oz - s, PI); state.hearts = 3; machines.reset(); events.push({ what: 'down' }); break; }
       } else if (e.what === 'off' || e.what === 'hop') { body.v[1] = body.push(e.what === 'off' ? .4 : .3); body.ground = false; body.rising = false; }
     }
     machines.events.length = 0;
   }
-  function nip(body) { rider = body; if (api.quiet) return false; return machines.nip(who(body), atan2(sin(body.yaw), -cos(body.yaw))); }
+  function nip(body) { rider = body; if (api.quiet) return false; return machines.nip(who(body), machineYaw(body.yaw)); }
   function draw(below) {
     put(pot, ...along(lift.u), below || lift.rider);
     machines.foes.forEach((f, n) => {
@@ -591,6 +591,6 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* quiet: the machines sleep, for recordings of the ways alone and for whoever only wants to walk */
   /* how the yard stands, for the golden path: what has been let down or learned, and where she has been */
   const flags = () => ({ slide: state.slide, gate: !latched(), cave: taken('cavenot'), grate: taken('gratenot'), plank: downed(bridges[0]), stem: downed(bridges[1]), lift: state.lift, ...state.seen });
-  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, quiet: false, origin: [ox, by, oz] };
+  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, quiet: false, origin };
   return api;
 }

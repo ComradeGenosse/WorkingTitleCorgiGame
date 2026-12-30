@@ -47,7 +47,7 @@ function course() {
 }
 
 export class Room {
-  constructor() { Object.assign(this, course()); this.start = [0, 0, 1.6, PI]; this.deep = -3.2; this.t = 0; this.events = []; this.boxes.forEach((b, i) => { b.i = i; b.base = [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]; b.moved = b.path ? [0, 0, 0] : null; }); this.solids = this.boxes; this.movers = this.boxes.filter((b) => b.path); this.reset(); }
+  constructor(layout = course()) { Object.assign(this, layout); this.start ??= [0, 0, 1.6, PI]; this.deep = -3.2; this.t = 0; this.events = []; this.boxes.forEach((b, i) => { b.i = i; b.base = [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]; b.moved = b.path ? [0, 0, 0] : null; }); this.solids = this.boxes; this.movers = this.boxes.filter((b) => b.path); this.reset(); }
   reset() { for (const b of this.boxes) { b.off = false; b.cracked = b.kind === 'crack'; } for (const g of this.bones) g.got = false; for (const r of this.robots) { r.p = [...r.home]; r.away = 0; r.dip = 0; r.fly = null; } this.step(0); }
   step(dt) {
     this.t += dt; for (const b of this.movers) { const [x, y, z] = b.path(this.t), o = b.base, n = [o[0] + x, o[2] + y, o[4] + z]; b.moved[0] = n[0] - b.x0; b.moved[1] = n[1] - b.y0; b.moved[2] = n[2] - b.z0; b.x0 = n[0]; b.x1 = o[1] + x; b.y0 = n[1]; b.y1 = o[3] + y; b.z0 = n[2]; b.z1 = o[5] + z; if (b.kind === 'press') { const down = b.y0 < o[2] - 0.5 * 1.5; if (b.moved[1] === 0 && b.was < 0 && down) this.events.push({ what: 'slam', at: [(b.x0 + b.x1) / 2, b.y0, (b.z0 + b.z1) / 2], box: b }); b.was = b.moved[1]; } }

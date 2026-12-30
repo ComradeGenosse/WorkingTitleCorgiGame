@@ -60,6 +60,14 @@ Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the
 | P | photo: the moment stands still and is exposed like a real photograph, then `Save picture` |
 | M, B, R, F, H | menu, benchmark, frame rate, full screen, hide everything |
 
+## Combat Lab
+
+Open **Combat Lab** in the Place menu, or append `?place=combatlab` to the play URL. The station selector jumps between dummies, isolated vacuum and sprinkler bays, a mixed fight, steps and obstacles, and an empty boss arena. Spawn additional machines or dummies, then use **Reset encounter** or Backspace to restore the station's original lineup, player health and cooldowns. Your selected dog and tuning carry across resets.
+
+Choose Prana or Koba independently of the progression preset. Presets follow the documented unlock order for the movement powers implemented in the shared controller. **Movement and powers** opens the existing tuning panel with separate lab storage. Nip uses the shared machine hit check for both dogs. Nara, her abilities, the later character-specific attacks and bosses are still design work.
+
+**Combat parameters** adjusts nip and machine timings, damage, knockback and health for lab testing. Enemy health settings apply on spawn or reset. At zero health the lab pauses until you heal or reset. Use the speed selector to pause or slow a fight. **Advance frame** runs a 1/60-second play frame while paused. An attack pressed while paused is applied on the next frame. AI states show state age and health. Collision display adds cyan hurt ranges, red enemy contact or jet bounds, and a brief nip reach guide. The event log records damage and applied knockback.
+
 ## How fast it is
 
 **The block room.** Measured on 26 December 2026 on the owner's computer (RTX 5090), Ultra at 2560 × 1440, 360 pictures of running, jumping and dashing: 5.6 ms on the graphics card on average, 11.1 in the slowest 1 %; the processor needs 1.3 ms. Live in a browser window of 1911 × 1638 on a screen that shows 120 pictures a second: an even 120 while running and jumping about, no picture later than 8.6 ms in 435.

@@ -1,6 +1,7 @@
 // Placeholder enemies for Region 1A: woken household things (design/combat.md). Plain numbers, no screen, so it can be tested.
 // A robot vacuum chases and lunges; a sprinkler sweeps a jet. A few nips make either dizzy; then one jumps on its button and it is off until one rests.
 // Coordinates as in src/yard/hub.js: x across, s forward, h above the driveway.
+import { NIP, JET, CONTACT } from './combat.js';
 const { hypot, sin, cos, atan2, abs, min, max, PI } = Math, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
 export const KINDS = {
@@ -8,11 +9,18 @@ export const KINDS = {
   sprinkler: { r: 0.2, top: 0.46, reach: 3.0, jet: [0.30, 0.42], sweep: 1.25, period: 3.8, hp: 3, dizzy: 5 }
 };
 
-export function makeFoes(list, ground, blocked = () => false) {
-  const foes = list.map(([kind, x, s, a = 0], n) => ({ kind, n, home: [x, s], base: a, K: KINDS[kind] }));
+export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
+  const foes = [];
   const events = [];
+  function resetFoe(f) {
+    Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: f.kind === 'vacuum' ? 'patrol' : f.kind === 'dummy' ? 'idle' : 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+  }
+  function spawn(kind, x, s, a = 0) {
+    const f = { kind, n: foes.length, home: [x, s], base: a, K: kinds[kind] };
+    resetFoe(f); foes.push(f); return f;
+  }
   function reset() {
-    for (const f of foes) Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: f.kind === 'vacuum' ? 'patrol' : 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+    foes.forEach(resetFoe);
     events.length = 0;
   }
   const turn = (f, state) => { f.state = state; f.since = 0; };
@@ -30,7 +38,7 @@ export function makeFoes(list, ground, blocked = () => false) {
   /* who: { x, s, h, vy, ground, tall }. peace: she cannot be hurt just now */
   function step(dt, who, peace = false) {
     for (const f of foes) {
-      f.since += dt; f.flash = max(0, f.flash - dt); if (f.state === 'off') continue;
+      f.since += dt; f.flash = max(0, f.flash - dt); if (f.state === 'off' || f.kind === 'dummy') continue;
       const K = f.K, dx = who.x - f.x, ds = who.s - f.s, d = hypot(dx, ds), dh = who.h - f.h;
       if (f.state === 'dizzy') {
         f.yaw += dt * 9;
@@ -42,7 +50,7 @@ export function makeFoes(list, ground, blocked = () => false) {
       if (f.kind === 'sprinkler') {
         f.t += dt; const a = where(f);
         const u = sin(a), v = cos(a), along = dx * u + ds * v, off = abs(dx * v - ds * u);
-        if (!peace && along > 0.3 && along < K.reach && off < 0.2 && dh < K.jet[1] && dh + who.tall > K.jet[0]) events.push({ what: 'hurt', foe: f, from: [who.x - u, who.s - v] });
+        if (!peace && along > JET.start && along < K.reach && off < JET.halfWidth && dh < K.jet[1] && dh + who.tall > K.jet[0]) events.push({ what: 'hurt', foe: f, from: [who.x - u, who.s - v] });
         continue;
       }
       const near = d < K.see && abs(dh) < 0.5 && hypot(who.x - f.home[0], who.s - f.home[1]) < K.leash;
@@ -64,26 +72,30 @@ export function makeFoes(list, ground, blocked = () => false) {
       } else if (f.state === 'rest' && f.since > K.tired) turn(f, near ? 'chase' : 'patrol');
       /* touching it: from above she only hops off, from the side it knocks her over */
       const gap = hypot(who.x - f.x, who.s - f.s), up = who.h - f.h;
-      if (gap < K.r + 0.13 && up > -0.3 && up < K.top + 0.04) {
+      if (gap < K.r + CONTACT.padding && up > -CONTACT.below && up < K.top + CONTACT.above) {
         if (!who.ground && who.vy < 0 && up > K.top * 0.5) events.push({ what: 'hop', foe: f });
         else if (!peace && f.state !== 'rest') { events.push({ what: 'hurt', foe: f, from: [f.x, f.s] }); turn(f, 'rest'); }
       }
     }
   }
   /* a snap of the teeth. yaw: the way she looks, in these coordinates (0: toward +s) */
-  function nip(who, yaw) {
+  function nip(who, yaw, attack = NIP) {
     let done = false;
     for (const f of foes) {
       if (f.state === 'off' || f.state === 'dizzy') continue;
       const dx = f.x - who.x, ds = f.s - who.s, d = hypot(dx, ds);
-      if (d > f.K.r + 0.62 || abs(who.h - f.h) > 0.45 || (d > f.K.r + 0.1 && abs(wrap(atan2(dx, ds) - yaw)) > 1.4)) continue;
-      f.hp--; f.flash = 0.18; done = true;
-      if (f.kind === 'vacuum') roll(f, (dx / (d || 1)) * 0.3, (ds / (d || 1)) * 0.3);
-      if (f.hp <= 0) { turn(f, 'dizzy'); events.push({ what: 'dizzy', foe: f }); }
-      else { if (f.kind === 'vacuum') turn(f, 'rest'); events.push({ what: 'hit', foe: f }); }
+      if (d > f.K.r + attack.reach || abs(who.h - f.h) > attack.height || (d > f.K.r + attack.close && abs(wrap(atan2(dx, ds) - yaw)) > attack.angle)) continue;
+      const before = f.hp, x = f.x, s = f.s;
+      f.hp = max(0, f.hp - attack.damage); f.flash = 0.18; done = true;
+      if (f.kind === 'vacuum') roll(f, (dx / (d || 1)) * attack.knockback, (ds / (d || 1)) * attack.knockback);
+      const hit = { what: 'hit', foe: f, damage: before - f.hp, knockback: hypot(f.x - x, f.s - s) };
+      if (f.hp <= 0 && f.kind !== 'dummy') { turn(f, 'dizzy'); hit.what = 'dizzy'; }
+      else if (f.kind === 'vacuum') turn(f, 'rest');
+      events.push(hit);
+      if (f.kind === 'dummy' && f.hp === 0) f.hp = f.K.hp;
     }
     return done;
   }
-  reset();
-  return { foes, events, step, nip, reset };
+  for (const entry of list) spawn(...entry);
+  return { foes, events, step, nip, reset, spawn };
 }

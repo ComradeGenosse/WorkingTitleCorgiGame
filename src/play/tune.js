@@ -17,12 +17,12 @@ export const ITEMS = Object.assign({}, ...Object.values(GROUPS));
 const START = Object.fromEntries(Object.entries(ITEMS).map(([k, i]) => [k, i.v])), KEY = 'corgi-block-room';
 /* the numbers as the game reads them: tune.run, tune.high … and tune.powers.dash */
 export class Tune {
-  constructor() { this.reset(false); }
+  constructor(key = KEY) { this.key = key; this.reset(false); }
   reset(keep = true) { Object.assign(this, START); this.powers = Object.fromEntries(Object.keys(POWERS).map((k) => [k, true])); if (keep) this.save(); }
-  load() { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); for (const k in ITEMS) if (Number.isFinite(o[k])) this[k] = Math.min(ITEMS[k].b, Math.max(ITEMS[k].a, o[k])); Object.assign(this.powers, o.powers || {}); } catch { /* no memory here */ } return this; }
+  load() { try { const o = JSON.parse(localStorage.getItem(this.key) || '{}'); for (const k in ITEMS) if (Number.isFinite(o[k])) this[k] = Math.min(ITEMS[k].b, Math.max(ITEMS[k].a, o[k])); Object.assign(this.powers, o.powers || {}); } catch { /* no memory here */ } return this; }
   set(k, v) { const i = ITEMS[k]; this[k] = +Math.min(i.b, Math.max(i.a, Math.round(v / i.s) * i.s)).toFixed(4); this.save(); }
   power(k, on) { this.powers[k] = on; this.save(); }
-  save() { try { localStorage.setItem(KEY, JSON.stringify({ ...Object.fromEntries(Object.keys(ITEMS).map((k) => [k, this[k]])), powers: this.powers })); } catch { /* no memory here */ } }
+  save() { try { localStorage.setItem(this.key, JSON.stringify({ ...Object.fromEntries(Object.keys(ITEMS).map((k) => [k, this[k]])), powers: this.powers })); } catch { /* no memory here */ } }
   changed(k) { return Math.abs(this[k] - START[k]) > 1e-6; }
   text() { return Object.entries(GROUPS).map(([g, I]) => `${g}\n${Object.entries(I).map(([k, i]) => `  ${i.name}: ${+this[k].toFixed(3)}${i.unit ? ' ' + i.unit : ''}${this.changed(k) ? `  (was ${START[k]})` : ''}`).join('\n')}`).join('\n'); }
 }
