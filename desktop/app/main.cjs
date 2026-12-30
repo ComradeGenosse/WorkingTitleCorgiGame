@@ -1,7 +1,7 @@
-const { app, BrowserWindow, WebContentsView, protocol, net, Menu } = require('electron');
+const { app, BrowserWindow, WebContentsView, protocol, net, Menu, ipcMain } = require('electron');
 const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
-const { readdirSync } = require('node:fs');
+const { readdirSync, readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 
 const TITLE = 'Working Title Corgi Game';
 const CHROME_HEIGHT = 38;
@@ -17,6 +17,18 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'corgi', privileges: {
 app.setName(TITLE);
 app.setPath('userData', join(app.getPath('exe'), '..', 'desktop-profile'));
 app.setAppUserModelId('WorkingTitle.CorgiGame');
+
+/* whether the player last chose full screen */
+const choice = () => join(app.getPath('userData'), 'window.json');
+function remembered() {
+  try { return JSON.parse(readFileSync(choice(), 'utf8')).fullScreen === true; } catch { return false; }
+}
+function remember(fullScreen) {
+  try {
+    mkdirSync(app.getPath('userData'), { recursive: true });
+    writeFileSync(choice(), JSON.stringify({ fullScreen }));
+  } catch (error) { console.error(error); }
+}
 
 app.whenReady().then(async () => {
   Menu.setApplicationMenu(null);
@@ -36,7 +48,9 @@ app.whenReady().then(async () => {
     titleBarOverlay: { color: '#171510', symbolColor: '#f4e5cb', height: CHROME_HEIGHT },
     webPreferences: sandbox
   });
-  const game = new WebContentsView({ webPreferences: { ...sandbox, backgroundThrottling: false } });
+  const game = new WebContentsView({ webPreferences: {
+    ...sandbox, backgroundThrottling: false, preload: join(__dirname, 'preload.cjs')
+  } });
   game.setBackgroundColor('#171510');
   game.setVisible(false);
   window.contentView.addChildView(game);
@@ -105,11 +119,26 @@ app.whenReady().then(async () => {
     await check();
   }
 
+  /* only the player's own choice is remembered, not the way out after a failure */
+  function choose(fullScreen) {
+    window.setFullScreen(fullScreen);
+    remember(fullScreen);
+  }
+
+  function report() {
+    if (!game.webContents.isDestroyed()) game.webContents.send('fullscreen-changed', window.isFullScreen());
+  }
+
+  ipcMain.handle('fullscreen-get', event => event.sender === game.webContents && window.isFullScreen());
+  ipcMain.on('fullscreen-set', (event, value) => {
+    if (event.sender === game.webContents) choose(value === true);
+  });
+
   function shortcut(event, input) {
     if (input.type === 'keyDown' && !input.isAutoRepeat &&
         (input.key === 'F11' || (input.alt && input.key === 'Enter'))) {
       event.preventDefault();
-      if (ready) window.setFullScreen(!window.isFullScreen());
+      choose(!window.isFullScreen());
     }
   }
 
@@ -126,6 +155,7 @@ app.whenReady().then(async () => {
   game.webContents.on('page-title-updated', event => event.preventDefault());
   game.webContents.on('render-process-gone', () => fail('The game renderer closed unexpectedly.'));
   for (const event of ['resize', 'enter-full-screen', 'leave-full-screen']) window.on(event, resize);
+  for (const event of ['enter-full-screen', 'leave-full-screen']) window.on(event, report);
   window.on('closed', () => {
     ++run;
     clearTimeout(timer);
@@ -135,6 +165,8 @@ app.whenReady().then(async () => {
   await window.loadFile(join(__dirname, 'startup.html'));
   resize();
   window.show();
+  if (remembered()) window.setFullScreen(true);
+  resize();
   void start();
 }).catch(error => {
   console.error(error);

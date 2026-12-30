@@ -21,6 +21,7 @@ export class UI {
     <label class="slide"><span>Background blur</span><input type="range" min="0" max="10" step="1" data-set="blur"><output></output></label>
     <label class="tick"><input type="checkbox" data-set="steady"><span>Lower the resolution when the frame rate drops</span></label>
     <label class="tick"><input type="checkbox" data-set="rate"><span>Show the frame rate</span></label>
+    <label class="tick desktop-only"><input type="checkbox" data-full><span>Full screen (F11 or Alt+Enter)</span></label>
     <h3 id="l">Light</h3><div class="row pick" role="group" aria-labelledby="l">${Object.entries(LIGHTS).map(([k, v]) => `<button data-do="light" data-light="${k}">${v}</button>`).join('')}</div>
     <h3 class="meadow-only">Measure</h3><button class="wide meadow-only" data-do="bench">Run the benchmark (24 seconds)</button><div class="result" hidden></div>
     <h3 class="meadow-only">${T ? 'Fingers' : 'Keys'}</h3><dl class="meadow-only">${(T ? [['Drag', 'look around'], ['Pinch', 'closer, further away'], ['Two fingers', 'shift the picture'], ['Tap a dog', 'follow her or him']] : [['Drag', 'look around'], ['Wheel', 'closer, further away'], ['Right drag', 'shift the picture'], ['W A S D', 'walk; Q E down and up; Shift faster'], ['1 2 3 4', 'Prana, Koba, Nara, all three'], ['C', 'call the dogs'], ['O', 'film camera'], ['P', 'photo'], ['H', 'hide everything'], ['F', 'full screen'], ['B', 'benchmark'], ['K', 'in the yard: before and after the star'], ['Enter', 'in the yard: play the opening. There: Space waits, left and right change the shot, Escape ends it']]).map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>
@@ -31,6 +32,9 @@ export class UI {
   <div class="seen" hidden><img alt="The photo"><p>${T ? 'Hold the picture to save it.' : 'Right-click the picture to save it.'}</p><button data-do="unsee">Back</button></div>
 </div>`;
     this.$ = (s) => root.querySelector(s); this.all = (s) => [...root.querySelectorAll(s)]; this.idle = 0;
+    /* the desktop app only (desktop/app/preload.cjs): in a browser there is no such switch */
+    const win = globalThis.corgiDesktop, full = this.$('[data-full]');
+    if (!win) full.closest('label').remove(); else { const say = (v) => { full.checked = v; }; win.onFullScreen(say); win.isFullScreen().then(say); full.addEventListener('change', () => { win.setFullScreen(full.checked); full.blur(); }); }
   }
   bind(game) {
     this.game = game; if (this.bound) return; this.bound = true; this.root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (!b) return; const g = this.game, k = b.dataset.do; ({ follow: () => g.follow(+b.dataset.who), call: () => g.call(), film: () => g.film(), photo: () => g.photo(), save: () => g.save(), menu: () => this.menu(), level: () => g.level(b.dataset.level), light: () => g.light(b.dataset.light), guide: () => g.guideway(b.dataset.guide), place: () => g.go(b.dataset.place), bench: () => g.bench(), opening: () => g.opening(), unsee: () => { this.$('.seen').hidden = true; } })[k]?.(); if (k !== 'menu') b.blur(); });
