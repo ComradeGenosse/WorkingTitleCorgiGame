@@ -39,6 +39,8 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 
 **Tuning** changes speed, jump, dash and the rest while you play, and switches single powers off to see what the course is like without them. Changed numbers are red and stay until `Back to the first numbers`. `Copy all numbers` puts them on the clipboard, to send to whoever builds the next version. They belong into `src/play/tune.js`.
 
+**The yard (`?place=region1a`).** A thread of gold motes leads to what comes next in the intended order. **V**, or *Golden path* in the menu, sets it: on, when lost (after 25 s without getting closer), off. `?guide=off` in the address does the same.
+
 **Changing dogs.** Press E or Y for the boop. The new dog can use a move at once. Press again before the pop to change who appears. In Tuning, Changing dogs adjusts duration (0.5–2 s), slow motion, squishiness and burst brightness. P stops the action for a photo, including during a switch.
 
 **Steam Controller.** Easiest: in Steam, Games, Add a Non-Steam Game, pick the browser, start it from there; then it is an ordinary controller. The tuning panel can also talk to the 2026 model directly (`Connect it directly`), without Steam, in Chrome or Edge and only from the folder, not on the page inside Claude. That part was written after SDL's description of its messages and tested with made-up ones. **Neither way was tried with a real controller here.**

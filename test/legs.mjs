@@ -33,6 +33,30 @@ export const legs = {
   ascent: { from: [0,74,null], points: [[5.6,65],[4.8,64],[1.8,63.2],[-0.6,60.6],[-3.6,59.4],[-1.6,58.6],[0.2,57.4],[2.4,55.4],[4.2,52.6],[5.4,50.4],[2.4,50.8],[0,52.4],[-3,53.4],[-6.6,51.2],[-8.4,50.8],[-9.6,49.6],[-11,47],[-10.4,44.8],[-9.2,43],[-7.4,41.2],[-5.2,40.2],[-1.6,39.5],[-1,37],[-0.72,33.7]] },
   /* the ways home, from the far end of each branch */
   gardenreturn: { from: [-49,86,2.4], points: [[-46,83],[-41.5,86],[-36.6,87.8],[-33,87.4],[-29,85.6],[-24,85],[-18,84.8],[-12,82]] },
-  mailboxreturn: { from: [-43.2,63.9,3.72], points: [[-44,61],[-43,57.5],[-40.8,52.2],[-38,49],[-35,50],[-31.6,55.2],[-28,55.2],[-22,54.8],[-21.3,57.6],[-19,62],[-19,70],[-14,73]] },
-  fencereturn: { from: [-54.2,39.9,1.15], points: [[-50,42],[-42,42.4],[-39.4,47],[-35,50],[-31.6,55.2],[-28,55.2],[-22,54.8],[-21.3,57.6],[-19,62],[-19,70],[-14,73]] }
+  mailboxreturn: { from: [-43.2,63.9,3.72], points: [[-44,61],[-43,57.5],[-40.8,52.2],[-38,49],[-35,50],[-31.6,55.2],[-28,55.2],[-22,54.8],[-21.3,57.6],[-19,62],[-19.4,70],[-21,74.4],[-18,76],[-14,75]] },
+  fencereturn: { from: [-54.2,39.9,1.15], points: [[-50,42],[-42,42.4],[-39.4,47],[-35,50],[-31.6,55.2],[-28,55.2],[-22,54.8],[-21.3,57.6],[-19,62],[-19.4,70],[-21,74.4],[-18,76],[-14,75]] },
+  /* pass 5: the places inside places. Those with a slide in them are walked with Belly Slide, as whoever has the pod would */
+  /* into the cave at the foot of the hill, its keepsake and its knot, and out by the slabs that fall, toward the crater's mouth */
+  hollow: { from: [-8.5,73,null], points: [[-8.5,71],[-8.5,67.6,null,'s',2.6],[-10.2,68],[-10.5,66.1],[-10.4,67.4],[-12.6,67.4],[-17,67.6],[-21.5,66.6]] },
+  /* under the flower bed's south planter, from the lane by the crater */
+  southslot: { from: [-41,77.4,null], points: [[-44.6,77.4],[-44.6,81.4,null,'s',3],[-43,83.6]] },
+  /* into the pocket, pull the knot, and up out of it where the grate was */
+  chimney: { from: [-37.4,62.5,null], points: [[-37.3,67.1],[-35.2,67.1,null,'s',1.7],[-35.6,66],[-35.6,68.5],[-34.9,68.45,-4.65,'j',0.9],[-34.9,67.2,-3.8,'j',1.2],[-34.9,65.95,-2.95,'j',1.2],[-33.4,66,null,'j',1.5],[-28.2,66]] },
+  /* on from the summit by the high leaves to the bud */
+  leafwalk: { from: [-50.2,95,3.9], points: [[-53.4,93.2,3.55,'j',2.9],[-55.6,90.4,3.15,'j',2.7],[-56.5,87.15,2.95,'j',2.6],[-57.4,83.9,2.75,'j',2.6]] },
+  /* the nest of roots under them, and back out */
+  rootden: { from: [-51,85,null], points: [[-53.4,88],[-54.8,88],[-57.6,89.6],[-55,88.2],[-53,88],[-51,85]] },
+  /* slide into the brick pier under the mailbox, out again, and up onto its roof by the newspapers */
+  pier: { from: [-21.3,49,null], points: [[-21.3,46],[-21.3,43,null,'s',2.0],[-22.45,42.6],[-22.45,41.3],[-22.45,42.7],[-21.3,43.1],[-21.3,46,null,'s',3.5],[-22,44.3],[-23.8,44.6],[-23.8,43,0.74,'j',1.3],[-22.6,42.6,1.6,'j',1.3]] },
+  /* through the hedge beside the gnome */
+  hedgegap: { from: [-47,42,null], points: [[-49.7,42],[-49.7,46.8,null,'s',3.6],[-49.7,49]] },
+  /* over the drive: step, pavers, downspout, the lid of the bin */
+  downspout: { from: [-18,89.6,null], points: [[-15.2,89.6,0.75,'j',1.2],[-12.6,89.6,1.5,'j',1.9],[-10.6,89.6,1.5],[-5.4,88.5,2.3],[-2,88.3,2.3]] },
+  /* the gap in the spine, which only shows from the court side */
+  spinegap: { from: [-4,85,null], points: [[-2.6,84.2],[-1,83.4],[0.45,82.3],[2.6,82.2]] },
+  /* under the board and along the room under the porch, to the garage's flap */
+  porchden: { from: [-12,100,null], points: [[-12,101],[-12,104.6,null,'s',3],[-9.6,104.5],[-7.6,104.5]] }
 };
+/* the first play-through, start to finish along the golden path (src/yard/guide.js): the overlook, the drive, the garden climb, the seed pod, the first slide, the potting gate,
+   back to the low place seen on the way in, its knot, and under the porch to the garage's flap. Nothing is given her; she takes it on the way. For test/guide.mjs and the recording */
+legs.firstplay = { from: legs.descent.from, points: [...legs.descent.points, [-4.5,73.6], [-8.3,72.8], [-7.6,77], [-8,80.6], [-9.8,82.6], [-14,84], ...legs.garden.points.slice(0, -3), [-21.5,97.1], [-18.5,97.1], [-16,93], [-16.4,89], [-14,86], [-9,80], [-6,74], [-8.5,71], [-8.5,67.6,null,'s',2.6], [-10.2,68], [-10.5,66.1], [-9,67.3], [-8.5,68.2], [-8.5,71,null,'s',3.2], [-9,72], [-8,80], [-9,90], [-12,101], [-12,104.6,null,'s',3], [-9.6,104.5], [-7.6,104.5]] };

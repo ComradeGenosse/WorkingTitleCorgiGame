@@ -13,6 +13,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | Region 1A, the yard after the opening | graybox pass 2, `?place=region1a`, **approved** (29 December 2026): `design/regions/1a/pass-2/README.md` |
 | Region 1A, graybox pass 3 | gameplay refinement, on main, `?place=region1a`, **approved** (29 December 2026): `review/region1a/pass-3/README.md`. It replaces pass 2 as the current yard. The art pass is not started. Review files go in `review/`, laid out as `docs/map-changes.md` says |
 | Region 1A, graybox pass 4 | spaces, sightlines and gates: `review/region1a/pass-4/README.md`. On main since 29 December 2026 at the owner's request, so it is the current yard. He has not said that it is approved; the approved pass 3 yard with the same two bug fixes is commit `2d561ab` |
+| Region 1A, graybox pass 5 | places inside places and a golden path: `review/region1a/pass-5/README.md`. A draft on the branch `region1a-pass5`, **not approved**. The golden path's points are written by hand in `src/yard/guide.js`: move them when the map moves |
 | The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`) is **approved** (29 December 2026): `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 

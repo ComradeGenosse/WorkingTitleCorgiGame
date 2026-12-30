@@ -123,3 +123,56 @@ for (const [x, s] of [[18.0, 76], [18.0, 84], [18.0, 97], [18.0, 103], [-61.8, 4
 }
 console.log('  the side walls cannot be stood on');
 g.room.lacks = was;
+
+/* ---- pass 5 ---- */
+import { HOLLOW, CHIMNEY, PINNACLE, DEN } from '../src/yard/spaces.js';
+const before = g.room.lacks;
+/* the four new low ways: none lets her through upright, each does once she has the slide */
+for (const [name, from, heading, past] of [
+  ['slot of the cave', at(-8.5, 70.8), Math.PI, (p) => p[1] < 68.6 && Math.abs(p[0] + 8.5) < 1.4 && p[2] < 1],
+  ['slot under the south planter', at(-44.62, 78.2), 0, (p) => p[1] > 80.6 && Math.abs(p[0] + 44.62) < 1.2 && p[2] < 1],
+  ['slot of the brick pier', at(-21.3, 45.6), Math.PI, (p) => p[1] < 43.2 && Math.abs(p[0] + 21.3) < 1.2 && p[2] < 1],
+  ['gap in the hedge', at(-49.7, 42.6), 0, (p) => p[1] > 45.6 && Math.abs(p[0] + 49.7) < 1.2 && p[2] < 1]
+]) {
+  const goes = () => { for (const plan of Object.values(PLANS)) for (const off of [-0.08, 0, 0.08]) { let in_ = false; const end = attempt(g, from, heading + off, plan, (p) => { if (past(p)) in_ = true; }, 120); if (in_ || (end && past(end))) return true; } return false; };
+  has(false); assert(!goes(), 'the ' + name + ' can be passed upright'); has(true); assert(goes(), 'the ' + name + ' cannot be slid through');
+}
+console.log('  the four new low ways want the slide');
+
+/* the cave and the rockfall: without the slide nobody gets in, and nobody gets from the landing into the corner except by its north end */
+has(false);
+const inCave = (p) => p[0] > HOLLOW.x0 + 0.35 && p[0] < HOLLOW.x1 - 0.35 && p[1] > HOLLOW.s0 + 0.2 && p[1] < HOLLOW.s1 - 0.35 && p[2] < 1;
+got = stood([at(-8, 73), at(-4, 67), at(-14, 67), at(-21, 67)], (x, s) => x > -24 && x < 1 && s > 63 && s < 72.4, { dirs: 16, cell: 0.7 });
+assert.equal(got.filter(inCave).length, 0, 'into the cave without the slide: ' + list(got.filter(inCave)));
+got = stood([at(-8, 73), at(-4, 67), at(-10, 72)], (x, s) => x > -24 && x < 1 && s > 63 && s < 72.4, { dirs: 16, cell: 0.7 });
+assert.equal(got.filter((p) => p[0] < -15 && p[1] < 70).length, 0, 'over or past the rockfall: ' + list(got.filter((p) => p[0] < -15 && p[1] < 70)));
+/* once its knot has let the slabs down, the cave is walked into from the crater's side */
+const door = g.all.filter((b) => Math.abs((b.x0 + b.x1) / 2 - ox_ - HOLLOW.x0 - 0.15) < 0.1 && Math.abs(oz_ - (b.z0 + b.z1) / 2 - (HOLLOW.door[0] + HOLLOW.door[1]) / 2) < 0.1);
+assert.equal(door.length, 1, 'the cave door has one body');
+door[0].off = true; got = stood([at(-14, 67)], (x, s) => x > -17 && x < -5 && s > 63 && s < 71, { dirs: 16, cell: 0.7 }); assert(got.some(inCave), 'the fallen slabs still stop her'); door[0].off = false;
+console.log('  the cave is shut until she can slide, and its slabs hold until its knot');
+
+/* the way up out of the pocket: shut from below and from above until its knot. From inside, without the slot: nothing climbs out */
+has(false);
+const inPocket = (p) => p[0] > -36 && p[0] < -34.3 && p[1] > CHIMNEY.grate[2] + 0.1 && p[1] < CHIMNEY.grate[3] - 0.1;
+got = stood([[-35.3, 67.1, -5.5]], (x, s) => x > -36.2 && x < -34 && s > 65 && s < 69.4, { dirs: 16, cell: 0.5, plans: Object.values(PLANS) });
+assert.equal(got.filter((p) => p[2] > -3.6).length, 0, 'out of the pocket through the shut grate: ' + list(got.filter((p) => p[2] > -3.6)));
+has(false);
+got = stood([at(-33, 66), at(-33, 68)], (x, s) => x > -37 && x < -30 && s > 62 && s < 72, { dirs: 16, cell: 0.6 });
+assert.equal(got.filter((p) => inPocket(p) && p[2] < -4.4).length, 0, 'into the pocket from above: ' + list(got.filter((p) => inPocket(p) && p[2] < -4.4)));
+console.log('  the grate over the pocket holds until its knot');
+
+/* the column with the lantern is for a later ability */
+g.room.lacks = { crouch: true, dash: false, airDash: false, spring: false, charge: false };
+got = stood([at(9, 50), at(12, 47), at(10, 56), at(18, 55)], (x, s) => x > 2 && x < 19.6 && s > 38 && s < 64, { dirs: 16, plans: Object.values(PLANS) });
+assert.equal(got.filter((p) => Math.hypot(p[0] - PINNACLE[0], p[1] - PINNACLE[1]) < PINNACLE[2] + 0.3 && p[2] > PINNACLE[3] - 0.2).length, 0, 'she gets onto the lantern column');
+console.log('  the lantern column is out of reach');
+
+/* off the bud at the end of the leaf walk, before the slide: down into the bed or over the wall into the lane, never into the potting corner and never stuck up on a wall */
+has(false);
+got = stood([[-57.4, 83.9, 2.75]], (x, s) => x > -63 && x < -14 && s > 70 && s < 106, { dirs: 16, cell: 0.9, limit: 30000 });
+assert.equal(got.filter(corner).length, 0, 'from the bud into the potting corner: ' + list(got.filter(corner)));
+const trapped = [...explore(g, [at(-57, 77.6)], { cell: 1.3, dirs: 8, limit: 40000, plans: [PLANS.walk], bounds: (x, s) => s > 70 && s < 92 && x > -63 && x < -10 }).nodes.values()].some((n) => n.p[0] > -16);
+assert(trapped, 'from the lane under the bud there is no way back to the drive');
+console.log('  the drop from the bud leads back to the drive and opens nothing early');
+g.room.lacks = before;

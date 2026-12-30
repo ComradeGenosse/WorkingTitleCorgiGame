@@ -52,6 +52,17 @@ export const views = {
     'crater-approach': { from: [-17.6, 66], to: [-38, 64] },
     'crater-mouth': { from: [-24.4, 65.9], to: [-38, 64] },
     'mailbox-gap': { from: [-20.6, 60.4], to: [-22, 50] },
-    'parcels': { from: [-23.2, 54.6], to: [-27.6, 45] }
+    'parcels': { from: [-23.2, 54.6], to: [-27.6, 45] },
+    /* pass 5: the places inside places, each from outside and from in */
+    'cave-front': { from: [-8.5, 72.6], to: [-8.6, 66] },
+    'cave-inside': { from: [-8.5, 68.3], to: [-10.6, 66] },
+    'south-slot': { from: [-44.6, 76.6], to: [-44.6, 82] },
+    'mailbox-pier': { from: [-21.3, 48.6], to: [-21.3, 41] },
+    'hedge-gap': { from: [-49.7, 41.6], to: [-49.7, 49] },
+    'porch-room': { from: [-10.4, 104.5], to: [-6, 104.5] },
+    'root-den': { from: [-52, 85.6], to: [-57, 89] },
+    'bud': { from: [-57.4, 83.9, 2.75], to: [-44, 88] },
+    'pinnacle': { from: [9, 50.5], to: [15.3, 51.4] },
+    'downspout': { from: [-18.2, 88.6], to: [-6, 89] }
   }
 };

@@ -1,3 +1,4 @@
+import { Guide } from '../yard/guide.js';
 import { doors } from '../yard/garage.js';
 import { visitor } from '../yard/butterfly.js';
 import { Games } from './friends.js';
@@ -34,7 +35,7 @@ export class Day {
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
     const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (room.trail) {
-      room.trail.hide();
+      room.trail.hide(); this.golden = null;
       room.trail = null;
       room.solids = room.boxes = room.originalSolids;
       room.lacks = room.originalLacks; room.tick = null; if (body.mode === 'ride') body.mode = 'free';
@@ -123,7 +124,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); this.machines(); return; } this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); this.machines(); if (this.golden) { this.golden.step(dt, walk.body.p); if (this.yard.sparks) { this.yard.sparks.shine = 1; this.yard.sparks.step(dt, [0, 0, 0], 0); } } return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
@@ -280,7 +281,7 @@ export class Day {
       room.solids = room.boxes = room.walls = scene.trail.walls;
       room.originalLacks = room.lacks;
       const hub = scene.trail.hub;
-      if (hub) { room.lacks = hub.lacks; room.tick = (dt) => hub.step(dt, body); hub.quiet = new URLSearchParams(globalThis.location?.search || '').get('foes') === 'off'; }
+      if (hub) { room.lacks = hub.lacks; room.tick = (dt) => hub.step(dt, body); hub.quiet = new URLSearchParams(globalThis.location?.search || '').get('foes') === 'off'; this.golden = new Guide(hub, yard.sparks, () => walk.game.settings?.guide || 'on'); }
     }
     this.dirty = !!scene; this.air.to('day', 1.5);
     friends.alone = true; for (const d of friends.dogs.slice(1)) { d.sleeping = d.role = d.rising = null; place(d, 900, 900, 0); d.y = -60; }
