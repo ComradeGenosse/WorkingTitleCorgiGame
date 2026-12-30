@@ -29,6 +29,19 @@ export class View {
     }
     if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); const L = S || this.lastS; if (S) this.lastS = S; e += ((L?.e ?? 0.10) - e) * k; far += ((L?.far ?? T.camFar * 1.9) - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }
+    const framing = this.room.trail?.framing?.(body.p);
+    const weight = framing?.weight || 0;
+    if (framing && weight > 0) {
+      const yaw = a + wrap(framing.yaw - a) * weight;
+      const last = this.framingYaw ?? a;
+      a = this.cut ? yaw : last + wrap(yaw - last) * (1 - exp(-16 * dt));
+      this.framingYaw = a;
+      e += (framing.pitch - e) * weight;
+      far += (framing.distance - far) * weight;
+      this.at.x += (x - this.at.x) * weight;
+      this.at.y += (y + framing.height - this.at.y) * weight;
+      this.at.z += (z - this.at.z) * weight;
+    } else this.framingYaw = undefined;
     // At tight inside turns swing the boom into available space before
     // climbing. Leave the input basis and manual orbit unchanged.
     if (this.room.trail) {

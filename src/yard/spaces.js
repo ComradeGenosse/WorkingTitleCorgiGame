@@ -304,11 +304,36 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   }
 
   /* ================= the porch: the way on, seen from the whole drive ================= */
+  /* The potting bed turns the corner beside the porch. Its low broken end marks the return to the garden. */
+  {
+    const rows = [
+      { x0: -19.9, x1: -18.1, s0: 98.55, s1: 102.65, top: .74 },
+      { x0: -18.1, x1: -16.25, s0: 99.4, s1: 103.42, top: .92 }
+    ];
+    for (const { x0, x1, s0, s1, top } of rows) {
+      const paving = shade(concrete, .91);
+      wall((x0 + x1) / 2, (s0 + s1) / 2, (x1 - x0) / 2, (s1 - s0) / 2, -.6, top);
+      k.box(x0, x1, -.6, top - .14, -s1, -s0, 'brick', shade(terra, .73));
+      k.box(x0 + .03, x1 - .03, top - .14, top - .04, -s1 + .05, -s0 - .05, 'dirt', clay);
+      for (const s of [s0, s1]) beam(x0, s + .12, x1, s + .12, .12, top - .14, top, 'paint', paving);
+      for (const x of [x0 + .12, x1 - .12]) beam(x, s0, x, s1, .12, top - .14, top, 'paint', paving);
+    }
+    for (const [x, s, y, r] of [[-18.8, 100.65, .70, .64], [-17.35, 101.7, .88, .55]]) {
+      k.lathe(x, -s, y, [[r * .64, 0], [r * .85, r], [r, r * 1.05], [r, r * 1.2], [r * .81, r * 1.2], [r * .69, r * .34]], 'paint', terra, 14);
+      wall(x, s, r * .91, r * .91, y, y + r * 1.2, true);
+      if (veg) for (const e of [-1, 1]) k.bar([[x, y + .25, -s], [x + e * .25, y + .85, -s + .12], [x + e * .48, y + 1.17, -s + .19]], .075, 'leaf', shade(leaf, 1.4), 5);
+    }
+  }
   { for (const x of [-17.9, -6.1]) { k.bar([[x, 1.9, -103.55], [x, 4.7, -103.55]], .2, 'paint', cream, 8); wall(x, 103.55, .2, .2, 1.9, 4.7, true, true); }
     k.box(-18.6, -5.4, 4.65, 4.95, -105.9, -102.9, 'paint', shade(wood, 1.1)); for (let x = -18.4; x < -5.6; x += 1.15) k.box(x, x + 1.05, 4.95, 5.05 + .08 * rand(), -105.9, -103.0, 'paint', shade([.09, .09, .11], .8 + .5 * rand()));
     k.bar([[-12, 4.66, -103.15], [-12, 3.85, -103.15]], .03, 'metal', shade(rock, .6), 5); k.lathe(-12, -103.15, 3.2, [[0, 0], [.3, .12], [.34, .5], [.14, .66], [0, .68]], 'paint', [1, .83, .42], 10); k.lathe(-12, -103.15, 3.84, [[.42, 0], [.1, .2], [0, .22]], 'metal', dark, 10);
     for (let x = -18.2; x <= -5.9; x += .72) if (x < -12.9 || x > -11.1) k.box(x - .06, x + .06, 2.0, 2.8, -103.6, -103.45, 'paint', shade(cream, .9));
     for (const [a, b] of [[-18.3, -13.0], [-11.0, -5.8]]) k.box(a, b, 2.74, 2.86, -103.65, -103.4, 'paint', cream);
+    /* The tread leads into the broken steps and frames the crawlway beside them. */
+    { const y = at(-8.6, 101.77); wall(-8.6, 101.77, 1.28, .65, y - .4, y + .22);
+      k.box(-9.88, -7.32, y - .4, y + .18, -102.42, -101.12, 'brick', shade(terra, .72));
+      k.box(-9.88, -7.32, y + .18, y + .22, -102.42, -101.12, 'paint', shade(concrete, 1.12));
+    }
     /* the steps are broken: the lowest still stands, the rest hangs */
     { const y = at(-8.5, 102.9); wall(-8.5, 102.9, .95, .45, y - .6, y + .4); k.box(-9.45, -7.55, y - .3, y + .4, -103.35, -102.45, 'paint', shade(wood, 1.4)); k.flat([[-9.4, .75, -102.7], [-7.7, 1.15, -102.75], [-7.6, 1.35, -103.4], [-9.45, .95, -103.4]], 'paint', shade(wood, 1.2)); k.flat([[-9.45, .95, -103.4], [-7.6, 1.35, -103.4], [-7.7, 1.15, -102.75], [-9.4, .75, -102.7]], 'paint', shade(wood, .7)); }
     husks(-12.5, 103.28, -11.5, 103.28, .5, 3); prints([[-12, 101.6], [-12.05, 102.2], [-11.95, 102.8]]);
@@ -384,6 +409,12 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     const slabs = (p, q, y0, y1, c) => beam(p, s1 - .15, q, s1 - .15, .16, y0, y1, 'paint', c);
     slabs(x0 - .1, -10.55, -.4, 2.0, stoneC); slabs(-10.55, -9.85, -.4, .62, shade(stoneC, .9)); slabs(-10.55, -9.85, .98, 1.85, shade(stoneC, 1.08)); slabs(-9.85, a, -.4, 1.72, shade(stoneC, .95));
     slabs(a, b, gap, 1.55, shade(stoneC, 1.12)); slabs(b, -7.0, -.4, 1.95, shade(stoneC, .9)); slabs(-7.0, x1 + .1, -.4, 1.6, stoneC);
+    /* Continuous breaks across the face make the separate chunks read as the same sheet of paving. */
+    for (const [p, q, h, lean] of [[x0, -10.58, .94, .18], [-9.82, a, 1.23, -.16], [b, -7.05, .81, .28], [-6.95, x1, 1.09, -.24]]) {
+      const front = -s1 - .018, m = (p + q) / 2;
+      k.flat([[p, h, front], [m, h + lean, front - .02], [q, h - lean * .35, front], [m, h + lean - .12, front - .04]], 'paint', shade(stoneC, .56));
+    }
+    k.bar([[x1 - .12, .10, -s1 + .04], [x1 - .04, .58, -s1 + .10], [x1 + .08, 1.46, -s1 + .46], [x1 -.16, 2.66, -s0 + .18]], .09, 'dirt', shade(wood, 1.25), 7);
     mouth(a + .05, s1 + .04, b - .05, s1 + .04, gap, 5); prints([[-8.45, 70.6], [-8.55, 70.1], [-8.5, 69.65], [-8.5, 68.7], [-8.7, 68.0]]);
     /* east: fallen stone. West: the same, but for the stretch that can be let fall (hub.js) */
     wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .18, -.5, 1.9, 'paint', shade(clay, .85));

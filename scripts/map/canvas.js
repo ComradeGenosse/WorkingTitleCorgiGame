@@ -3,10 +3,10 @@
    2. serve this file and map.json from one folder, open a page there and run:
         const M = await import('./canvas.js'); const data = await (await fetch('map.json')).json();
         const maps = M.draw(data);        -> { 'route-map', 'gate-map', 'connectivity', 'elevation', 'enemy-diagram' }, each a canvas
-   Labels are placed by hand: go over them when a place moves. Titles are written for graybox pass 5. */
+   Labels are placed by hand: go over them when a place moves. */
 
 const INK = '#163939', CREAM = '#f8f5ea', MUTED = '#526c65', RUST = '#ac4c28', GOLD = '#ffca4f', MINT = '#59e4c6', RED = '#d95432', PINK = '#ff78ac', BLUE = '#46a0f0', WHITE = '#ffffff', VIOLET = '#7e4ac4', GREEN = '#78d278', TEAL = '#0c7868', CYAN = '#0a8ca5', ORANGE = '#d85c14', DGOLD = '#be9214', PATH = '#f2a900';
-const PASS = 'REGION 1A  /  GRAYBOX PASS 5';
+const PASS = 'REGION 1A  /  GRAYBOX PASS 5 REFINEMENT';
 const S = 20, LEFT = 40, TOP = 170;
 
 function pen(w, h) {
@@ -123,6 +123,7 @@ function routeMap(D) {
   for (const [n, x, s] of BEATS) { const [px, py] = pt(x, s); P.oval(px, py - 34, 19, 19, PATH, INK, 3); P.text(px, py - 34, String(n), 22, INK, 'mm', true); }
   tag(-.7, 33.8, 'OVERLOOK  29 m', 20, 0, 30); tag(-53, 103.5, 'FLOWER GARDEN', 24); tag(-49.8, 74.6, 'IMPACT CRATER', 24); tag(-31.2, 39.6, 'MAILBOX  and  ARCH', 24); tag(3, 108, 'DRIVEWAY HUB', 24, 0, 24);
   tag(-9, 67.4, 'cave (new)', 16, 62, -4); tag(-15, 72, 'rockfall (new)', 16, 0, -26); tag(-9.2, 104.5, 'porch room (new)', 16, -150, -8); tag(-44.6, 79.7, 'south slot (new)', 16, 0, -28); tag(-55, 90, 'leaf walk, root den (new)', 16, 24, 40); tag(-21.4, 42, 'mailbox pier (new)', 16, 90, 0); tag(-49.7, 46.8, 'hedge gap (new)', 16, 0, -28); tag(-35, 67, 'chimney (new)', 15, -70, 0); tag(15.3, 51.4, 'pinnacle', 16, -10, 30); tag(-7.5, 89, 'downspout walk (new)', 16, 0, -28); tag(6.2, 43.6, 'nest', 15, 0, 26);
+  tag(-17.4, 101, 'porch planter', 16, -80, -25);
   tag(-20.2, 85, 'arbor', 16); tag(-23, 101.5, 'potting corner', 15); tag(10.1, 87.7, 'ridge slot', 15, 0, -30); tag(-32.6, 72.6, 'rake beam', 15); tag(-37.8, 58.5, 'the rift', 16); tag(-13.6, 61.5, 'POT LIFT', 18); tag(-48.4, 39.9, 'broken fence', 15, 0, -32);
   P.text(LEFT, 52, PASS, 24, RUST, 'lm', true); P.text(LEFT, 112, 'Routes, the golden path, secrets and shortcuts', 44, INK, 'lm', true); P.text(LEFT + MW, 52, 'HOUSE ↑    STREET ↓', 22, MUTED, 'rm', true);
   const px = LEFT + MW + 45; let y = TOP + 20; const head = (s) => { P.text(px, y, s, 28, INK, 'lm', true); y += 48; }, secs = (...n) => n.reduce((a, k) => a + (D.paths[k]?.secs || 0), 0).toFixed(0);
@@ -162,10 +163,10 @@ function connectivity() {
     over: [1050, 230, 'Overlook (29 m)', 'start'], desc: [1050, 390, 'Descent', 'six terraces'], drive: [1050, 700, 'Driveway hub', 'drive, spine, potting corner'],
     garden: [380, 540, 'Flower garden', 'arbor, beds, summit'], under: [180, 360, 'Root den, leaf walk', 'under and over the flowers'], crater: [420, 990, 'Impact crater', 'rim, slabs, rake beam'], rift: [180, 1230, 'Rift floor and pocket', '5.5 m below'],
     mail: [1050, 1060, 'Mailbox yard', 'parcels, arch, shards'], fence: [700, 1240, 'Broken fence', 'and the hedge corner'], pier: [1400, 1240, 'Mailbox pier', 'inside the post'],
-    cave: [690, 800, 'Cave', 'at the foot of the hill'], porch: [1430, 920, 'Porch room → garage', 'the way on'], east: [1640, 700, 'East court', 'vacuums, ridge'], court: [1910, 560, 'Garage court', 'behind the crates (later)'], down: [1700, 400, 'Downspout walk', 'above the drive']
+    cave: [690, 800, 'Cave', 'at the foot of the hill'], porch: [1430, 920, 'Porch room → garage', 'planter court and low board'], east: [1640, 700, 'East court', 'vacuums, ridge'], court: [1910, 560, 'Garage court', 'behind the crates (later)'], down: [1700, 400, 'Downspout walk', 'above the drive']
   };
   const E = [['over', 'desc', '', INK], ['desc', 'drive', 'down, and back up on foot', INK], ['drive', 'over', 'pot lift (knot): up only', TEAL, 1, 330], ['drive', 'garden', 'walk', INK], ['garden', 'drive', 'slide: root wall, then potting gate', VIOLET, 1, -100], ['garden', 'under', 'walk / leaf walk', INK], ['crater', 'garden', 'slide: south wall', VIOLET, 0, 0, .42],
-    ['garden', 'crater', 'flower stem (knot): one way first', TEAL, 1, 90, .4], ['drive', 'crater', 'walk round by the rim', INK, 0, -70], ['drive', 'cave', 'slide', VIOLET], ['cave', 'crater', 'rockfall slabs (knot)', TEAL], ['crater', 'rift', 'drop / beam', INK], ['rift', 'crater', 'slide pocket, then chimney (knot)', VIOLET, 1, 70],
+    ['garden', 'crater', 'flower stem (knot): one way first', TEAL, 1, 90, .4], ['drive', 'crater', 'walk round by the rim', INK, 0, -70], ['drive', 'cave', 'slide', VIOLET], ['cave', 'crater', 'rockfall slabs (knot)', TEAL], ['crater', 'rift', 'floor passes beneath the rake', INK], ['rift', 'crater', 'slide pocket, then chimney (knot)', VIOLET, 1, 70],
     ['drive', 'mail', 'fence gap', INK], ['mail', 'crater', 'shards (arch knot)', TEAL], ['mail', 'fence', 'walk; slide: hedge gap', VIOLET], ['mail', 'pier', 'slide', VIOLET], ['drive', 'porch', 'slide', VIOLET], ['drive', 'east', 'walk; slide: ridge slot', INK], ['east', 'court', 'charge (later)', DGOLD], ['drive', 'down', 'climb', INK], ['down', 'east', 'drop', INK, 1]];
   for (const [a, b, label, col, oneWay, bend = 0, at] of E) {
     const A = N[a], B = N[b], mx = (A[0] + B[0]) / 2, my = (A[1] + B[1]) / 2, l = Math.hypot(B[0] - A[0], B[1] - A[1]), cx = mx - (B[1] - A[1]) / l * bend * 2, cy = my + (B[0] - A[0]) / l * bend * 2, q = (t) => [0, 1].map((k) => (1 - t) ** 2 * A[k] + 2 * t * (1 - t) * [cx, cy][k] + t * t * B[k]);

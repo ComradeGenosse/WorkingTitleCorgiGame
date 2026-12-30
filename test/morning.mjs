@@ -66,14 +66,18 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
   const hidden=()=>{ const p=w.body.p, fx=sin(w.body.yaw), fz=cos(w.body.yaw), up=w.body.low?.6:1; return [[.34,.45],[0,.34],[-.3,.3]].every(([f,h])=>blocked([p[0]+fx*f,p[1]+h*up,p[2]+fz*f])); };
   const want={ descent:[0,0,false], ascent:[0,0,false], hub:[0,0,false], garden:[0,2,true], /* the stem's knot and the potting gate's */ ridge:[0,0,false], alcove:[0,0,false], lane:[0,0,false], bone:[1,0,false], crater:[0,0,false], craterback:[0,0,false], rake:[0,0,false], riftfloor:[0,0,false], mailbox:[1,1,false], pot:[0,0,false], drain:[0,0,true], leaves:[0,1,false], fence:[1,0,false], lift:[0,0,false], gardenreturn:[1,0,false], mailboxreturn:[0,0,false], fencereturn:[0,0,false], hollow:[0,1,false], southslot:[0,0,false], chimney:[0,1,false], leafwalk:[0,0,false], rootden:[0,0,false], pier:[0,0,false], hedgegap:[0,0,false], downspout:[0,0,false], spinegap:[0,0,false], porchden:[0,0,true], firstplay:[0,3,true] };
   assert.deepEqual(Object.keys(legs).sort(),Object.keys(want).sort());
-  for(const [name,leg] of Object.entries(legs)){
+  const alternateViews = ['garden', 'drain', 'gardenreturn'].flatMap(name => [
+    [name, legs[name], -.95, -.18],
+    [name, legs[name], 1.15, .24]
+  ]);
+  for(const [name,leg,yawOffset=0,pitchOffset=0] of [...Object.entries(legs), ...alternateViews]){
     hub.reset();
     if(['ridge','alcove','hollow','southslot','chimney','pier','hedgegap','porchden'].includes(name)) hub.lacks.crouch=true; /* slide ways: she has the ability, the pod is elsewhere */ if(name==='porchden'){ w.body.place(x+PODS.slide[0],by+PODS.slide[2],z-PODS.slide[1],0); for(let i=0;i<10;i++)tick(null); } /* this way is snagged until the pod itself is taken */ const [u,s,h]=leg.from, at=[x+u, h==null?scene.trail.land(x+u,z-s):by+h, z-s], a0=atan2(leg.points[0][0]-u,-(leg.points[0][1]-s));
-    w.body.place(...at,a0); w.view.a=a0; w.view.e=.24; w.view.first=true; for(let i=0;i<40;i++)tick(null);
+    w.body.place(...at,a0); w.view.a=a0+yawOffset; w.view.e=.24+pitchOffset; w.view.first=true; for(let i=0;i<40;i++)tick(null);
     const P=pilot(leg.points); let n=0, stall=0, last=-1, out=0, run=0, longest=0;
     while(!P.done){
       const b=w.body, lx=b.p[0]-x, ls=z-b.p[2], o=P.step(lx,ls,b.p[1]-by,b.ground,b.speed), a=w.view.a, S=sin(a), C=cos(a), wx=o.x, wz=-o.s, k=Math.min(P.index+1,leg.points.length-1);
-      let turn=0; const dx=leg.points[k][0]-lx, ds=leg.points[k][1]-ls; if(hypot(dx,ds)>1.2&&P.index<leg.points.length){ const q=atan2(dx,-ds)-a; turn=(q-2*Math.PI*Math.round(q/(2*Math.PI)))*.02; }
+      let turn=0; const dx=leg.points[k][0]-lx, ds=leg.points[k][1]-ls; if(hypot(dx,ds)>1.2&&P.index<leg.points.length){ const q=atan2(dx,-ds)+yawOffset-a; turn=(q-2*Math.PI*Math.round(q/(2*Math.PI)))*.02; }
       w.tick(1/60,{x:-wx*C+wz*S,z:wx*S+wz*C,look:[0,0],swipe:[-turn,0],held:{jump:o.jump,crouch:o.crouch},hit:{jump:o.jumpHit,rush:o.rushHit,crouch:o.crouchHit}}); w.show(null);
       assert([...w.body.p,cam.position.x,cam.position.y,cam.position.z,cam.fov,cam.quaternion.w].every(Number.isFinite),'a broken number');
       const far=cam.position.distanceTo({x:w.body.p[0],y:w.body.p[1],z:w.body.p[2]}); assert(far<14,name+': the camera is left '+far.toFixed(1)+' m behind, at '+[lx,ls,n,cam.position.x-x,z-cam.position.z,cam.position.y-by,w.body.p[1]-by,w.day.phase]);
@@ -82,9 +86,11 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
       n++; assert(stall<360&&n<60*(name==='firstplay'?200:90),name+' blocked before '+leg.points[P.index]+' at '+[lx,ls,w.body.p[1]-by]);
     }
     for(let i=0;i<60;i++)w.tick(1/60,idle);
-    console.log('  '+name.padEnd(8),(n/60).toFixed(1)+' s, out of sight '+(100*out/n).toFixed(1)+'% (longest '+(longest/60).toFixed(2)+' s)');
+    const label = yawOffset ? name + ' yaw ' + yawOffset : name;
+    console.log('  '+label.padEnd(8),(n/60).toFixed(1)+' s, out of sight '+(100*out/n).toFixed(1)+'% (longest '+(longest/60).toFixed(2)+' s)');
     assert.deepEqual([hub.state.bones,hub.state.opened,hub.state.slide],want[name],name);
     assert(longest<60*1.5,name+': she is out of sight for '+(longest/60).toFixed(1)+' s');
+    if (name === 'drain' || name === 'gardenreturn') assert(out/n < .09, label + ': she is hidden for '+ (100*out/n).toFixed(1) + '%');
   }
   /* the pot: shut until its knot is pulled; then up, off, on again and down */
   {
