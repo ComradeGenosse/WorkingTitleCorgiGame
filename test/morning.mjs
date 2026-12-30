@@ -90,7 +90,7 @@ console.log('the morning after: she wakes where the ending leaves her, alone, wa
     console.log('  '+label.padEnd(8),(n/60).toFixed(1)+' s, out of sight '+(100*out/n).toFixed(1)+'% (longest '+(longest/60).toFixed(2)+' s)');
     assert.deepEqual([hub.state.bones,hub.state.opened,hub.state.slide],want[name],name);
     assert(longest<60*1.5,name+': she is out of sight for '+(longest/60).toFixed(1)+' s');
-    if (name === 'drain' || name === 'gardenreturn') assert(out/n < .09, label + ': she is hidden for '+ (100*out/n).toFixed(1) + '%');
+    if (name === 'drain' || name === 'gardenreturn') assert(out/n < .065, label + ': she is hidden for '+ (100*out/n).toFixed(1) + '%');
   }
   /* the pot: shut until its knot is pulled; then up, off, on again and down */
   {
