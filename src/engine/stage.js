@@ -9,14 +9,14 @@ export async function makeRenderer(canvas) {
   const L = adapter.limits, most = (k, v) => Math.min(L[k], v), r = new THREE.WebGPURenderer({ canvas, antialias: false, powerPreference: 'high-performance', requiredLimits: { maxStorageBuffersPerShaderStage: most('maxStorageBuffersPerShaderStage', 10), maxStorageBufferBindingSize: most('maxStorageBufferBindingSize', 1073741824), maxBufferSize: most('maxBufferSize', 1073741824), maxColorAttachmentBytesPerSample: most('maxColorAttachmentBytesPerSample', 64) } });
   await r.init(); { const b = r.backend, own = b.hasCompatibility.bind(b); b.hasCompatibility = (n) => n === THREE.Compatibility.TEXTURE_COMPARE || own(n); } /* three.js turns the shadow lookup off on every Android phone; our shaders are written for it */ r.autoClear = false; r.toneMapping = THREE.NoToneMapping; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.sortObjects = true; r.info.autoReset = true; r.adapterInfo = adapter.info || {}; r.counts = watch(r.backend.device); return r;
 }
-const depthTexture = (w, h, compare) => { const t = new THREE.DepthTexture(w, h, THREE.FloatType); t.format = THREE.DepthFormat; if (compare) t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = compare ? THREE.LinearFilter : THREE.NearestFilter; return t; };
+const depthTexture = (w, h, compare, type = THREE.FloatType) => { const t = new THREE.DepthTexture(w, h, type); t.format = THREE.DepthFormat; if (compare) t.compareFunction = THREE.LessEqualCompare; t.minFilter = t.magFilter = compare ? THREE.LinearFilter : THREE.NearestFilter; return t; };
 const target = (w, h, o = {}) => { const { depth, ...rest } = o, t = new THREE.RenderTarget(w, h, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, depthBuffer: !!depth, generateMipmaps: false, ...rest }); if (depth) t.depthTexture = depth; return t; };
 export { target, depthTexture };
 
 export class Stage {
   constructor(renderer, q) {
     this.r = renderer; this.q = q; const c = (this.castRes = q.shadowRes); this.which = uniform(0);
-    this.csm = target(c * 2, c * 2, { count: 0, depth: depthTexture(c * 2, c * 2, true) }); const k = (this.coatRes = q.coatRes);
+    this.csm = target(c * 2, c * 2, { count: 0, depth: depthTexture(c * 2, c * 2, true, renderer.hasFeature('float32-filterable') ? THREE.FloatType : THREE.UnsignedIntType) }); const k = (this.coatRes = q.coatRes);
     this.coatBody = target(k * 3, k * 2, { count: 0, depth: depthTexture(k * 3, k * 2) }); this.coatNear = target(k * 3, k * 2, { count: 0, depth: depthTexture(k * 3, k * 2) }); this.coatLayers = target(k * 3, k * 2);
     this.sun = new V3(); this.wide = q.cascades; this.pv = new THREE.Matrix4(); this.frame = 0; this.jitter = new THREE.Vector2(); this.fresh = true;
     this.wipe = new THREE.Scene(); this.wipe.add(mesh(blank(3), shaded({ vertex: 'fn wipe_vs(v: u32, i: u32, f: FP) -> mat4x4<f32> { let p = vec2<f32>(f32((v << 1u) & 2u), f32(v & 2u)) * 2.0 - 1.0; return mat4x4<f32>(vec4<f32>(p, 1.0, 1.0), vec4<f32>(0.0), vec4<f32>(0.0), vec4<f32>(0.0)); }', depthFunc: THREE.AlwaysDepth, side: THREE.DoubleSide }))); // empties one square
