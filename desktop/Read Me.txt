@@ -5,5 +5,7 @@ Extract the entire ZIP to a writable folder and run Working Title Corgi Game.exe
 The executable uses the resources next to it and creates a desktop-profile folder
 for this build's local settings. It is an unsigned portable preview.
 
-Press F11 or Alt+Enter to toggle fullscreen. The normal Windows caption
-buttons remain available in windowed mode.
+Press F11 or Alt+Enter to toggle fullscreen, or tick Full screen in the game's
+menu. It covers the whole screen (borderless, not exclusive fullscreen) and is
+remembered for the next start. Escape still opens the game's menu. The normal
+Windows caption buttons remain available in windowed mode.
