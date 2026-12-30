@@ -5,7 +5,7 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "test": "node test/engine.mjs && node test/moves.mjs && node test/pad.mjs && node test/boop.mjs && node test/yard.mjs && node test/walk.mjs && node test/day.mjs && node test/morning.mjs && node test/rupture.mjs && node test/gates.mjs && node test/fight.mjs",
+    "test": "node test/engine.mjs && node test/moves.mjs && node test/pad.mjs && node test/boop.mjs && node test/yard.mjs && node test/walk.mjs && node test/day.mjs && node test/morning.mjs && node test/rupture.mjs && node test/gates.mjs && node test/guide.mjs && node test/fight.mjs",
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs --open"
   },

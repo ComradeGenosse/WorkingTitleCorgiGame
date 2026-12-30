@@ -188,8 +188,8 @@ export function shape(x, s) {
   /* where the drive runs under the massif it lies flat */
   if (s < 71 && x > -15) h *= smooth((s - 68) / 3);
   if (x > -20.5 && x < 19 && s < 76) { const [rock, k] = massif(x, s), m = min(rock, max(0, (17.2 - x) * 5), max(0, (x + 18.6 + noise(x * 0.3, s * 0.42) * 1.6) * 9)); /* a way out stays open along the east wall: no pocket to be left in */ if (m > h + 0.02) return [m, k]; }
-  /* the two low ways lie dead flat, or one could stand up in one end of them and not in the middle */
-  for (const [cx, cs, rx, rs, v] of [[-27.3, 96.95, 1.9, 0.8, 0.04], [-12, 104.2, 1.0, 1.1, -0.09], [-41.4, 99.9, 2.6, 0.55, 0.05], /* pass 4: under the slabs on the drive, and the pocket in the rift */ [10.1, 87.7, 0.75, 1.3, -0.1], [-35.3, 67.1, 0.75, 1.1, -5.5]]) { const k = smooth((rx + 0.6 - abs(x - cx)) / 0.6) * smooth((rs + 0.5 - abs(s - cs)) / 0.5); h += (v - h) * k; }
+  /* the two low ways lie dead flat, or one could stand up in one end of them and not in the middle. Pass 5 adds the cave's floor and slot, the room under the porch and the slot in the flower bed's planter */
+  for (const [cx, cs, rx, rs, v] of [[-27.3, 96.95, 1.9, 0.8, 0.04], [-12, 104.2, 1.0, 1.1, -0.09], [-41.4, 99.9, 2.6, 0.55, 0.05], /* pass 4: under the slabs on the drive, and the pocket in the rift */ [10.1, 87.7, 0.75, 1.3, -0.1], [-35.3, 67.1, 0.75, 1.1, -5.5], [-8.8, 67.5, 2.6, 2.1, 0.0], [-9.2, 104.5, 2.1, 0.9, -0.09], [-44.6, 79.7, 0.8, 0.7, 0.04]]) { const k = smooth((rx + 0.6 - abs(x - cx)) / 0.6) * smooth((rs + 0.5 - abs(s - cs)) / 0.5); h += (v - h) * k; }
   return [h, kind];
 }
 

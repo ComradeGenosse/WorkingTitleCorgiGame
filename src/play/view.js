@@ -27,7 +27,7 @@ export class View {
       this.at.y +=  .08*lower + .17*downhill + 3.60 * reveal + .59*bloom;
       fov += 8 + 2*lower + 6*downhill + 31 * reveal + 3*bloom;
     }
-    if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); e += (0.10 - e) * k; far += (T.camFar * 1.9 - far) * k; fov += (34 - fov) * k; }
+    if (this.side > 0.001) { const k = this.side * this.side * (3 - 2 * this.side); const to = S ? S.look : this.lastSide ?? 0; this.lastSide = to; const d = wrap(PI + to - a); a += d * k; if (S) this.a = near(this.a, this.a + wrap(PI + to - this.a), 3, dt); const L = S || this.lastS; if (S) this.lastS = S; e += ((L?.e ?? 0.10) - e) * k; far += ((L?.far ?? T.camFar * 1.9) - far) * k; fov += (34 - fov) * k; }
     { /* the great effect: closer, lower, and a third of the way around, so that one ends up before the face of the new dog */ this.near_ = near(this.near_ || 0, grand ? 1 : 0, grand ? 1.6 : 1.2, grand || dt); const k = this.near_; if (grand) this.a = wrap(this.a + 0.50 * k * grand); if (k > 0.001 && this.side < 0.5) { far += (2.05 - far) * k; e += (0.13 - e) * k; fov += (38 - fov) * k; } }
     // At tight inside turns swing the boom into available space before
     // climbing. Leave the input basis and manual orbit unchanged.
