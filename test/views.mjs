@@ -56,7 +56,6 @@ export const views = {
     /* pass 5: the places inside places, each from outside and from in */
     'cave-front': { from: [-8.5, 72.6], to: [-8.6, 66] },
     'cave-inside': { from: [-8.5, 68.3], to: [-10.6, 66] },
-    'south-slot': { from: [-44.6, 76.6], to: [-44.6, 82] },
     'mailbox-pier': { from: [-21.3, 48.6], to: [-21.3, 41] },
     'hedge-gap': { from: [-49.7, 41.6], to: [-49.7, 49] },
     'porch-room': { from: [-10.4, 104.5], to: [-6, 104.5] },

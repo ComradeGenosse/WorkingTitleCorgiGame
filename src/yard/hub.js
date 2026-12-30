@@ -5,7 +5,7 @@ import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
 import { makeFoes } from '../play/foes.js';
-import { buildSpaces, POTTING, RIDGE, ALCOVE, STUMP, HOLLOW, CHIMNEY, PIER, DEN, THRESHOLD, HEDGE_GAP, SOUTH_SLOT } from './spaces.js';
+import { buildSpaces, POTTING, RIDGE, ALCOVE, STUMP, HOLLOW, PIER, DEN, THRESHOLD, HEDGE_GAP } from './spaces.js';
 export const base = -23.4;
 const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 
@@ -443,24 +443,6 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   });
   const latched = () => !entities.find((e) => e.kind === 'gateknot').taken;
 
-  /* pass 5: two more that open from the far side. In the cave the knot lets the west slabs down, and the foot of the hill is one walk from the crater's mouth; in the rift pocket it drops the grate over the way up */
-  const knotted = (kind, [x, s], h) => item(x, s, h ?? at(x, s), kind, (kit) => {
-    kit.lathe(0, 0, 0, [[.34, 0], [.3, .07], [0, .09]], 'paint', shade(wood, 1.9), 7);
-    kit.bar([[-.22, .12, .1], [.2, .2, -.1]], .06, 'dirt', wood, 6);
-  });
-  const slabDoor = (kit, fallen) => { const { x0, door: [a, b] } = HOLLOW;
-    for (let j = 0; j < 3; j++) { const s = a + (b - a) * (j + .5) / 3, hw = (b - a) / 6 - .02;
-      if (fallen) kit.box(x0 - 1.55 + .12 * j, x0 - .1, at(x0 - .8, s) + .015 * j, at(x0 - .8, s) + .09 + .015 * j, -s - hw, -s + hw, 'paint', shade(concrete, .62 + .08 * j));
-      else kit.box(x0 + .03, x0 + .27, -.5, 1.55 + .2 * ((j * 2) % 3), -s - hw, -s + hw, 'paint', shade(concrete, .66 + .08 * j)); } };
-  const door = movable((kit) => { slabDoor(kit, false); wall(HOLLOW.x0 + .15, (HOLLOW.door[0] + HOLLOW.door[1]) / 2, .15, (HOLLOW.door[1] - HOLLOW.door[0]) / 2, -.6, HOLLOW.top); });
-  const doorDown = movable((kit) => slabDoor(kit, true));
-  knotted('cavenot', HOLLOW.knot);
-  const bars = (kit, fallen) => { const [p, q, a, b] = CHIMNEY.grate, top = ALCOVE.top;
-    for (let x = p + .12; x < q; x += .24) { if (fallen) kit.bar([[x + .72, at(q + .8, a) + .06, -a - .2], [x + .9, at(q + .8, b) + .06, -b + .2]], .04, 'metal', shade(rock, .7), 5); else kit.bar([[x, top - .06, -a], [x, top - .06, -b]], .04, 'metal', shade(rock, .85), 5); }
-    if (!fallen) for (let s = a + .5; s < b; s += .9) kit.box(p, q, top - .12, top - .02, -s - .05, -s + .05, 'metal', shade(rock, .65)); };
-  const grate = movable((kit) => { bars(kit, false); const [p, q, a, b] = CHIMNEY.grate; wall((p + q) / 2, (a + b) / 2, (q - p) / 2, (b - a) / 2, ALCOVE.top - .2, ALCOVE.top); });
-  const grateDown = movable((kit) => bars(kit, true));
-  knotted('gratenot', CHIMNEY.knot, ALCOVE.floor);
   const taken = (kind) => entities.find((e) => e.kind === kind).taken;
 
   /* ---- pass 3: keepsakes, the lift's pot and its knot, and the woken machines ---- */
@@ -500,7 +482,6 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     for (const e of entities) { e.taken = false; e.mesh.show(false); }
     for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
     gate.mesh.show(false); gateDown.mesh.show(false); for (const b of gate.solids) b.off = false;
-    for (const [up, down] of [[door, doorDown], [grate, grateDown]]) { up.mesh.show(false); down.mesh.show(false); for (const b of up.solids) b.off = false; }
     bridges.forEach((g, n) => { g.mesh.show(false); waiting[n].mesh.show(false); for (const b of g.solids) b.off = true; });
   }
   reset();
@@ -548,14 +529,12 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       [-27.2, 96.95, 3, 0, state.slide ? 'The way through is open: run, then crouch' : 'A low way, snagged shut'],
       [-12, 102.6, 2.6, 0, state.slide ? 'Under the porch: run, then crouch' : 'Under the porch: a low way, snagged shut'],
       [(HOLLOW.slot[0] + HOLLOW.slot[1]) / 2, HOLLOW.s1 + 1.3, 1.5, 0, state.slide ? null : 'Something glints in there. Too low to walk'],
-      [(SOUTH_SLOT.x[0] + SOUTH_SLOT.x[1]) / 2, SOUTH_SLOT.s - 1.4, 1.2, 0, state.slide ? null : 'A low way into the flower bed'],
       [-42, 38, 2.6, -5, 'A cracked wall. Something heavier could break it'],
       [-41.2, 64, 3.4, 2.5, 'Out of reach for now'],
       [-34.6, 44.4, 2.2, 2.0, 'The cap above is too high for now'],
       [STATIONS.top[0], STATIONS.top[1], 1.6, 24, lift.open ? null : 'A pot on a washing line. Its knot is somewhere below'],
       [(RIDGE.slot[0] + RIDGE.slot[1]) / 2, RIDGE.s - 1.9, 1.5, 0, state.slide ? 'Under the slabs: run, then crouch' : 'A gap under the slabs, too low to walk'],
       [ALCOVE.front - .9, (ALCOVE.slot[0] + ALCOVE.slot[1]) / 2, 1.3, 0, state.slide ? 'Something behind the fallen slab' : 'A slot under the fallen slab, too low to walk'],
-      [HOLLOW.x0 - .9, (HOLLOW.door[0] + HOLLOW.door[1]) / 2, 1.3, 0, taken('cavenot') ? null : 'Loose slabs, held from the other side'],
       [-8.6, 104.6, 1.3, 0, 'The way into the garage'],
       [-40.9, 97.9, 1.1, 3.5, 'Too far to jump. Something quicker could make it'],
       [9.7, 97.8, 1.8, 0, 'Cracked boards. Something heavier could break them'],
@@ -571,15 +550,12 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
         else if (e.kind === 'lift') { state.lift = true; lift.unlock(); ui?.toast?.('The pot comes down the line'); }
         else if (e.kind === 'slide') { state.slide = true; lacks.crouch = true; for (const g of snags) for (const b of g.solids) b.off = true; ui?.toast?.('Belly Slide: run, then crouch. The snags let go'); }
         else if (e.kind === 'gateknot') { state.opened++; for (const b of gate.solids) b.off = true; ui?.toast?.('The potting gate falls open'); }
-        else if (e.kind === 'cavenot') { state.opened++; for (const b of door.solids) b.off = true; ui?.toast?.('The slabs fall: a way through to the crater'); }
-        else if (e.kind === 'gratenot') { state.opened++; for (const b of grate.solids) b.off = true; ui?.toast?.('The grate drops away: a way up'); }
         else { state.opened++; for (const b of e.bridge.solids) b.off = false; ui?.toast?.(e.bridge === bridges[0] ? 'The plank is down' : 'The stem is down'); }
       }
       e.mesh.show(!e.taken && (e.s < 30 || below));
     }
     for (const g of snags) g.mesh.show(below && !state.slide);
     gate.mesh.show(below && latched()); gateDown.mesh.show(below && !latched());
-    for (const [up, down, kind] of [[door, doorDown, 'cavenot'], [grate, grateDown, 'gratenot']]) { up.mesh.show(below && !taken(kind)); down.mesh.show(below && taken(kind)); }
     /* what she has been to, for the golden path (yard/guide.js) */
     const seen = state.seen; if (below && S > 71 && H < 1.5) seen.drive = true; if (X < -21.5 && S > 80.5 && S < 106 && X > -62) seen.garden = true;
     if (X > HOLLOW.x0 && X < HOLLOW.x1 && S > HOLLOW.s0 && S < HOLLOW.s1 - .35 && H < 1) seen.cave = true; if (hypot(X - THRESHOLD[0], S - THRESHOLD[1]) < 1.2 && H < 1) seen.threshold = true;
@@ -590,7 +566,9 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   k.at(0, 0, 0);
   /* quiet: the machines sleep, for recordings of the ways alone and for whoever only wants to walk */
   /* how the yard stands, for the golden path: what has been let down or learned, and where she has been */
-  const flags = () => ({ slide: state.slide, gate: !latched(), cave: taken('cavenot'), grate: taken('gratenot'), plank: downed(bridges[0]), stem: downed(bridges[1]), lift: state.lift, ...state.seen });
-  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, quiet: false, origin: [ox, by, oz] };
+  const flags = () => ({ slide: state.slide, gate: !latched(), plank: downed(bridges[0]), stem: downed(bridges[1]), lift: state.lift, ...state.seen });
+  /* what a knot or the pod opens, as the walls of each: the tests and scripts/map/travel.mjs open and shut them without playing there */
+  const ways = { snags: snags.flatMap((g) => g.solids), gate: gate.solids, plank: bridges[0].solids, stem: bridges[1].solids };
+  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, ways, quiet: false, origin: [ox, by, oz] };
   return api;
 }
