@@ -201,6 +201,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     if (name === 'broad leaf') {
       stone(x, s, r, top, leaf, top - .34);
       k.bar([[x - 1.6, top + .015, -s + .3], [x + 1.6, top + .015, -s - .3]], .045, 'leaf', shade(turf, 1.5), 5);
+      for (const e of [-1, 1]) k.bar([[x - .82, top + .015, -s + .17], [x - .4, top + .015, -s + e * .65], [x + .1, top + .015, -s + e * 1.1]], .024, 'leaf', shade(turf, 1.35), 5);
       k.bar([[x, top - .3, -s], [x - .9, .1, -s - 1.6]], .26, 'leaf', shade(turf, 1.1), 8); wall(x - .9, s + 1.6, .26, .26, -.3, 1.6, true, true);
     } else stone(x, s, r, top, name.startsWith('lawn') ? shade(rock, 1.15) : rock);
   }
@@ -234,14 +235,31 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     k.box(WALL.x0 + .7, WALL.x1 - .7, -.5, top - .5, -b, -a, 'dirt', shade(clay, .55));
     k.box(WALL.x0 + .35, WALL.x1 - .35, top - .3, top, -b, -a, 'dirt', shade(wood, .8));
   }
-  /* over the slot: roots with daylight between them, so that one sees her slide */
+  /* Branches tie the banks together at the mouths. The roof has a narrow opening along the middle. */
   wall(mid, gapMid, (WALL.x1 - WALL.x0) / 2, (WALL.gap[1] - WALL.gap[0]) / 2, at(mid, gapMid) + .355, WALL.top, false, true);
-  for (let x = WALL.x0 + .35; x <= WALL.x1 - .1; x += 1.2) k.bar([[x, .5, -WALL.gap[0] + .2], [x + .1, .53, -gapMid], [x, .5, -WALL.gap[1] - .2]], .13, 'dirt', shade(wood, 1.15), 7);
+  for (const [x, lean] of [[WALL.x0 + .25, .18], [WALL.x1 - .22, -.15]]) {
+    k.bar([[x, .43, -WALL.gap[0] + .18], [x + lean, .50, -gapMid], [x, .43, -WALL.gap[1] - .18]], .09, 'dirt', shade(wood, 1.15), 7);
+  }
   for (const s of [WALL.gap[0] - .1, WALL.gap[1] + .1]) k.bar([[WALL.x0, .2, -s], [mid, WALL.top - .2, -s], [WALL.x1, .2, -s]], .3, 'dirt', wood, 9);
 
   /* in the low way the camera looks down between the roots, or one would not see her at all */
   const low = [[mid, gapMid, 2, .9], [(RIDGE.slot[0] + RIDGE.slot[1]) / 2, RIDGE.s, .7, 1.6], [(ALCOVE.front + ALCOVE.back) / 2, (ALCOVE.slot[0] + ALCOVE.slot[1]) / 2, 1.2, 1.4]];
   route.peek = (X, Z) => max(...low.map(([x, s, w, d]) => smooth(1 - (abs(oz - Z - s) - d) / 1.2) * smooth(1 - (abs(X - ox - x) - w) / 1.8)));
+  /* Keep the stick's heading while the camera finds the open side of the pipe or looks past the return ledges. */
+  const localFrame = (x, s, h, [x0, x1, s0, s1, ceiling, blend]) =>
+    smooth(min((x - x0) / blend, (x1 - x) / blend, (s - s0) / blend, (s1 - s) / blend, (ceiling - h) / .75));
+  const drainView = [DRAIN.x0 - 1.5, DRAIN.x1 + 2.8, DRAIN.s - 2.7, DRAIN.s + 1.6, 4.35, 1.4];
+  const returnView = [-42.0, -26.0, 83.6, 88.8, 1.35, 1.0];
+  route.framing = ([X, Y, Z]) => {
+    const x = X - ox, s = oz - Z, h = Y - by;
+    const drain = localFrame(x, s, h, drainView);
+    if (drain > 0) return { weight: drain, yaw: .12, pitch: .86, distance: 2.15, height: .35 };
+    const home = localFrame(x, s, h, returnView);
+    if (home > 0) {
+      const aroundLawnStone = smooth((x + 35.5) / 3.3);
+      return { weight: home * .94, yaw: -2.8 * (1 - aroundLawnStone), pitch: .95, distance: 2.35, height: .62 };
+    }
+  };
 
   /* pass 5: the room under the porch is watched from the front, through its lattice: the camera swings round, and she goes along it from side to side */
   route.sideAt = (p) => { const X = p[0] - ox, S = oz - p[2], H = p[1] - by; return X > DEN.x0 + .1 && X < DEN.x1 && S > DEN.s0 + .2 && S < DEN.s1 && H > -.5 && H < 1 ? { look: 0, line: [2, oz - THRESHOLD[1]], far: 3.1, e: .2 } : undefined; };
@@ -275,6 +293,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   k.bar([[-36.2, 2.4, -41.6], [-36.0, 3.3, -42.8]], .14, 'paint', wood);
   stone(-28, 44, 1.6, 3.0, shade(wood, 1.25), 2.62);
   k.bar([[-26.4, 2.7, -44], [-26.2, 1.3, -41.6]], .16, 'paint', wood);
+  k.bar([[-28.85, 2.64, -44.5], [-28.05, 2.53, -43.6], [-26.58, 2.48, -41.67]], .085, 'paint', shade(wood, 1.22), 6);
   /* east side: parcels someone never took in */
   function parcel(x, s, w, d, top, from = at(x, s) - .2) {
     block(x, s, w, d, from, top, shade(card, .85 + .3 * hash(floor(x * 3), floor(s * 3))));
@@ -326,9 +345,23 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* ---- pass 3: across the rift ---- */
   for (const piece of RIFT_WAY) shard(piece, shade(clay, 1.05), 1.9);
   for (const piece of NORTH_STEPS) shard(piece, shade(clay, .92), 1.1);
+  /* Exposed layers tie the rift floor to the rake's banks. Keep the middle open so the handle can be read from below. */
+  for (const side of [[-39.45, -40.25, -40.04], [-34.95, -34.65, -35.2]]) {
+    const [a, b, c] = side;
+    for (let seam = 0; seam < 3; seam++) {
+      const level = -3.82 + seam * .38;
+      k.bar([[a, level - .08, -65.6], [b, level, -67.15], [c, level + .15, -69.35], [b, level + .04, -71.1]], .038 + seam * .013, 'dirt', shade(clay, .78 + seam * .24), 5);
+    }
+    const top = at(b, 69.3);
+    k.bar([[b, top - .1, -69.3], [c, -2.25, -69.15], [a, -3.38, -68.82], [b, -4.45, -68.4]], .105, 'dirt', shade(wood, 1.25), 7);
+  }
   /* a rake left lying across it: its handle is the narrow way over */
   { const { x0, x1, s, top: [a, b] } = RAKE, n = 14, h = (t) => a + (b - a) * t;
     k.bar([[x0 + .5, h(0) - .14, -s], [(x0 + x1) / 2, h(.5) - .14, -s], [x1 - .3, h(1) - .14, -s]], .15, 'dirt', shade(wood, 1.75), 9);
+    for (const t of [.43, .5, .57]) {
+      const x = x0 + (x1 - x0) * t, y = h(t) - .14;
+      k.bar([[x - .04, y, -s], [x + .04, y, -s]], .165, 'paint', shade(cream, .85), 9);
+    }
     for (let i = 0; i < n; i++) { const t = (i + .5) / n, x = x0 + (x1 - x0) * t; wall(x, s, abs(x1 - x0) / n / 2 + .03, .17, h(t) - .28, h(t), false, true).soft = true; }
     k.box(x1 - .55, x1 - .3, h(1) - .34, h(1) - .06, -s - .75, -s + .75, 'metal', shade(rock, .8));
     for (let u = -.6; u <= .61; u += .3) k.bar([[x1 - .45, h(1) - .2, -s + u], [x1 - .55, h(1) - .75, -s + u]], .045, 'metal', shade(rock, .65), 5);
@@ -336,12 +369,19 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* broken pot and flagstones on the floor of the rift: it is a place, not a hole */
   for (const [x, s, r] of [[-38.6, 66.4, .55], [-36.2, 67.8, .42], [-38.4, 60.8, .6]]) stone(x, s, r, at(x, s) + .3, terra, at(x, s) - .2);
 
-  /* ---- pass 3: a fallen drain pipe under the summit, the first place to try the slide ---- */
+  /* A split drain pipe still has its low collars. Torn ribs leave a view through the porch side. */
   { const { x0, x1, s, gap } = DRAIN, y = at((x0 + x1) / 2, s), mid = (x0 + x1) / 2, w = (x1 - x0) / 2;
     for (const e of [-1, 1]) { wall(mid, s + e * .4, w, .08, y - .3, y + .62, false, true); }
     wall(mid, s, w, .34, y + gap, y + .62, false, true);
-    for (let x = x0 + .1; x <= x1; x += .55) k.bar(Array.from({ length: 9 }, (_, i) => { const a = -.2 + i * (PI + .4) / 8; return [x, y + .2 + sin(a) * .42, -s - cos(a) * .46]; }), .05, 'metal', shade(rock, 1.15), 5);
-    for (const a of [.35, 1.05, 2.1, 2.8]) k.bar([[x0, y + .2 + sin(a) * .42, -s - cos(a) * .46], [x1, y + .2 + sin(a) * .42, -s - cos(a) * .46]], .07, 'metal', shade(rock, .95), 6);
+    const rib = (x, a) => [x, y + .2 + sin(a) * .42, -s - cos(a) * .46];
+    for (const x of [x0 + .08, x1 - .08]) {
+      k.bar(Array.from({ length: 13 }, (_, i) => rib(x, -.24 + i * (PI + .48) / 12)), .055, 'metal', shade(rock, 1.15), 6);
+    }
+    for (let x = x0 + .52; x < x1 - .25; x += .51) {
+      const torn = 1.45 + .22 * sin(x * 8);
+      k.bar(Array.from({ length: 7 }, (_, i) => rib(x, -.20 + i * torn / 6)), .046, 'metal', shade(rock, 1.12), 5);
+    }
+    for (const a of [.22, .85, PI + .14]) k.bar([rib(x0, a), rib(x1, a)], .045, 'metal', shade(rock, .94), 6);
   }
   /* two leaves stepping up past the west flowers */
   for (const [x, s, r, top] of [[-47.8, 92.7, .9, 3.25], [-50.2, 95.0, 1.05, 3.9]]) {
@@ -356,6 +396,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     k.bar([[a, y + top - .1, -s], [b, y + top - .1, -s]], .11, 'paint', cream, 8);
     for (let i = 0; i < n; i++) wall(a + (b - a) * (i + .5) / n, s, abs(b - a) / n / 2 + .03, .2, y + top - .22, y + top, false, true).soft = true;
     for (const x of [a, b]) k.bar([[x, y - .2, -s], [x, y + top - .1, -s]], .08, 'paint', cream, 6);
+    k.bar([[a + .15, y + top - .21, -s], [a - .27, y + .23, -s - .31], [a - .48, y - .1, -s - .5]], .055, 'paint', shade(cream, .84), 6);
   }
 
   /* gold marks only what can be broken: Koba's wall, across a nook at the street end */
