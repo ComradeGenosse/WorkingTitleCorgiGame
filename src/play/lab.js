@@ -2,17 +2,23 @@ import { Play } from './play.js';
 import { Dog } from '../dog/brain.js';
 import { LabVisuals } from './lab-visuals.js';
 import { MAX_FOES, PRESETS, STATIONS } from './lab-room.js';
+import { BASE_FEEL, FEEL_PRESETS } from './lab-combat.js';
 
 const IDLE = { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} };
 
 export class CombatLab extends Play {
   constructor(game, world, room) {
     super(game, world, room);
-    this.visuals = new LabVisuals(world.glass);
+    this.visuals = new LabVisuals(world.glass, world.scene);
+    Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
     this.rate = 1;
     this.nip = this.boop = true;
     this.far = 2.8;
-    this.fixedCombat = (dt, hit) => {
+    this.fixedActions = ['nip', 'boop', 'special', 'evade'];
+    this.fixedCombat = (dt, hit, way) => {
+      if (room.isTrial) {
+        return room.trial.step(dt, this.body, hit, way, this.body.who === 0, this.engaged);
+      }
       if (room.combat(dt, this.body, this.nip && hit.nip)) {
         this.lead.gesture('nip');
         this.sound.play('nip');
@@ -22,6 +28,7 @@ export class CombatLab extends Play {
         this.sound.play('sniff');
       }
     };
+    room.onTrialEffect = (event) => this.feedback(event);
     room.onHurt = () => {
       this.freeze = 0.045;
       this.view.bump(0.35);
@@ -58,10 +65,11 @@ export class CombatLab extends Play {
     this.hits = {};
     this.pending = {};
     this.downed = false;
+    this.engaged = false;
     this.steps = 0;
     this.body.dashAt = [-9, -9];
     this.body.events.length = 0;
-    this.runners.forEach((runner) => { runner.doing = null; });
+    this.runners.forEach((runner) => { runner.doing = runner.combatPose = null; });
     super.again();
     this.view.want = null;
     this.view.e = 0.24;
@@ -78,11 +86,18 @@ export class CombatLab extends Play {
       this.pad.menu = this.panel.open;
     }
     const actions = { ...hit, menu: !!hit.menu && this.rate !== 0, home: false, up: this.panel.open && hit.up };
+    if (this.room.isTrial) {
+      if (!this.nip) actions.nip = actions.special = false;
+      if (!this.boop) actions.boop = false;
+    }
     if (this.rate === 0) {
-      for (const key of ['jump', 'crouch', 'rush', 'swap', 'nip', 'boop']) if (hit[key]) this.pending[key] = true;
+      for (const key of ['jump', 'crouch', 'rush', 'swap', ...this.fixedActions]) if (actions[key]) this.pending[key] = true;
     }
     if (!this.downed && (this.rate || this.steps > 0)) {
-      this.far = super.tick(this.rate ? dt * this.rate : 1 / 60, { ...input, held, hit: { ...actions, ...this.pending } });
+      const playing = { ...input, held, hit: { ...actions, ...this.pending } };
+      this.engaged ||= Math.hypot(input.x, input.z) > 0.15 ||
+        ['jump', 'rush', ...this.fixedActions].some((key) => playing.hit[key]);
+      this.far = super.tick(this.rate ? dt * this.rate : 1 / 60, playing);
       this.pending = {};
       if (!this.rate) this.steps--;
       if (this.room.health <= 0 && !this.downed) {
@@ -98,6 +113,19 @@ export class CombatLab extends Play {
     this.world.blocks.update(dt, this.dogs.map((dog, i) => ({ x: dog.x, y: this.shows(i) ? dog.y : -99, z: dog.z })), this.below(pose));
   }
 
+  gaze(cam) {
+    this.lead.combatPose = this.room.isTrial && this.body.who === 0 ? this.room.trial.action : null;
+    return super.gaze(cam);
+  }
+
+  feedback({ kind, at, stop, camera }) {
+    this.freeze = Math.max(this.freeze, stop);
+    if (camera) this.view.bump(camera);
+    if (stop > 0.04) this.pad.shake(camera * 0.8, camera, 65);
+    if (at && ['slam', 'settle', 'scuff'].includes(kind)) this.world.blocks.puff(at, kind === 'slam' ? 10 : 4, 0.55);
+    this.sound.play(`trial-${kind}`);
+  }
+
   refresh() {
     this.visuals.update(this.room, this.body, this.controls.boxes.checked);
     this.controls.update();
@@ -106,6 +134,7 @@ export class CombatLab extends Play {
   stop() {
     this.controls.remove();
     this.visuals.remove();
+    this.room.onTrialEffect = null;
     super.stop();
   }
 }
@@ -128,19 +157,57 @@ const fields = [
   ['Maximum player health', 'room', 'maxHealth', 1, 50, 1],
 ];
 
+const trialFields = [
+  ['Attack timings (×)', 'tempo', 0.65, 1.5, 0.01],
+  ['Input buffer (s)', 'buffer', 0.05, 0.30, 0.005],
+  ['Defense cancel timing (×)', 'cancel', 0.50, 1, 0.01],
+  ['Parry startup (s)', 'parryStart', 0.02, 0.15, 0.001],
+  ['Parry window (s)', 'parryWindow', 0.035, 0.20, 0.001],
+  ['Missed parry recovery (s)', 'parryEnd', 0.15, 0.55, 0.01],
+  ['Parried stagger (s)', 'stagger', 0.45, 1.5, 0.01],
+  ['Counter window (s)', 'counter', 0.25, 1.2, 0.01],
+  ['Dodge duration (s)', 'dodgeTime', 0.15, 0.4, 0.01],
+  ['Dodge speed (m/s)', 'dodgeSpeed', 3, 9, 0.1],
+  ['Dodge immunity (s)', 'dodgeIFrames', 0.05, 0.20, 0.01],
+  ['Target search distance (m)', 'assistRange', 0, 2, 0.01],
+  ['Target search half-angle (°)', 'assistCone', 0, 75, 1],
+  ['Max facing correction (°)', 'assistTurn', 0, 40, 1],
+  ['Attack reach (×)', 'reach', 0.65, 1.3, 0.01],
+  ['Attack damage (×)', 'damage', 0.5, 2, 0.05],
+  ['Enemy knockback (×)', 'push', 0, 2, 0.01],
+  ['Hitstop (×)', 'stop', 0, 1.75, 0.01],
+  ['Camera feedback (×)', 'camera', 0, 1.75, 0.01],
+  ['Pursuit window (s)', 'pursuit', 0.20, 0.55, 0.01],
+  ['Launch speed (m/s)', 'launchSpeed', 4.5, 8.5, 0.1],
+  ['Forced descent after (s)', 'airLimit', 0.7, 1.3, 0.01],
+  ['Dive speed (m/s)', 'diveSpeed', 5, 11, 0.1],
+];
+const trainerFields = [
+  ['Trainer health on reset', 'hp', 1, 100, 1],
+  ['Trainer windup (s)', 'wind', 0.18, 1.5, 0.01],
+  ['Trainer active strike (s)', 'active', 0.04, 0.50, 0.01],
+  ['Trainer recovery (s)', 'recovery', 0.22, 1.5, 0.01],
+  ['Trainer approach speed (m/s)', 'speed', 0.5, 3, 0.05],
+  ['Trainer lunge speed (m/s)', 'lunge', 0.5, 7, 0.05],
+  ['Trainer attack reach (m)', 'reach', 0.35, 1.3, 0.01],
+  ['Trainer interval (s)', 'interval', 0.15, 2, 0.01],
+  ['Trainer flinch (s)', 'flinch', 0.05, 0.35, 0.01],
+  ['Trainer armor from first flinch (s)', 'armor', 0.30, 1.3, 0.01],
+];
+
 class LabControls {
   constructor(root, lab) {
     const { room } = lab;
     const panel = this.panel = document.createElement('details');
     panel.className = 'lab';
-    panel.open = true;
     const options = (values) => values.map((value) => `<option>${value}</option>`).join('');
     panel.innerHTML = `<summary>Combat Lab</summary>
       <div class="lab-controls">
         <label>Station<select data-key="station">${options(Object.keys(STATIONS))}</select></label>
         <label>Dog<select data-key="dog">${options(['Prana', 'Koba'])}</select></label>
         <label>Progression preset<select data-key="preset"><option value="">Custom</option>${options(Object.keys(PRESETS))}</select></label>
-        <label>Spawn<select data-key="spawn">${options(Object.keys(room.kinds))}</select></label>
+        <label data-key="feelRow">Combat preset<select data-key="feel">${options(Object.keys(FEEL_PRESETS))}<option value="" disabled>Custom</option></select></label>
+        <label>Spawn<select data-key="spawn"></select></label>
         <button data-key="add">Spawn enemy</button>
         <button data-key="reset">Reset encounter</button>
         <label>Speed<select data-key="time">${[0, 0.1, 0.25, 0.5, 1, 2].map((rate) => `<option value="${rate}" ${rate === 1 ? 'selected' : ''}>${rate === 0 ? 'Paused' : rate + '×'}</option>`).join('')}</select></label>
@@ -151,15 +218,23 @@ class LabControls {
         <label><input data-key="freeze" type="checkbox"> Freeze AI</label>
         <label><input data-key="boxes" type="checkbox"> Collision display</label>
         <label><input data-key="ai" type="checkbox" checked> AI states</label>
-        <label><input data-key="nip" type="checkbox" checked> Nip</label>
-        <label><input data-key="boop" type="checkbox" checked> Boop</label>
+        <label><input data-key="nip" type="checkbox" checked> <span data-key="nipText">Nip</span></label>
+        <label><input data-key="boop" type="checkbox" checked> <span data-key="boopText">Boop</span></label>
+        <label data-key="autoRow"><input data-key="auto" type="checkbox" checked> Trainer attacks</label>
       </div>
-      <details><summary>Combat parameters</summary><div class="lab-controls" data-key="params"></div></details>
+      <details data-key="trialParams"><summary>Prana trial parameters</summary><div class="lab-controls" data-key="trialFields"></div></details>
+      <details><summary data-key="paramsTitle">Combat parameters</summary><div class="lab-controls" data-key="params"></div></details>
       <pre data-key="metrics"></pre>
       <pre data-key="states"></pre>
       <details open><summary>Recent events</summary><pre data-key="log"></pre></details>
-      <p>Click the arena to capture the mouse. Esc releases it. Left click to nip, F to boop, Backspace to reset.</p>`;
-    root.append(panel);
+      <p data-key="help"></p>`;
+    const hud = this.hud = document.createElement('section');
+    hud.className = 'lab-hud';
+    hud.innerHTML = '<b></b><span></span><small></small>';
+    this.health = hud.querySelector('b');
+    this.cue = hud.querySelector('span');
+    this.keys = hud.querySelector('small');
+    root.append(panel, hud);
     const get = (key) => panel.querySelector(`[data-key="${key}"]`);
     const bind = (key, fn, type = 'click') => get(key).addEventListener(type, (e) => {
       fn(e.target);
@@ -176,9 +251,21 @@ class LabControls {
     this.preset = get('preset');
     this.preset.selectedIndex = 1;
     this.add = get('add');
+    this.spawn = get('spawn');
+    this.feelFields = [];
+    this.trialRows = ['feelRow', 'autoRow', 'trialParams'].map(get);
+    this.help = get('help');
+    this.paramsTitle = get('paramsTitle');
+    this.nipText = get('nipText');
+    this.boopText = get('boopText');
     bind('station', (el) => { room.station = el.value; lab.again(); }, 'change');
     bind('dog', (el) => lab.character(el.selectedIndex), 'change');
     bind('preset', (el) => { if (el.value) { lab.preset(el.value); lab.again(); } }, 'change');
+    bind('feel', (el) => {
+      Object.assign(room.trial.feel, BASE_FEEL, FEEL_PRESETS[el.value]);
+      for (const [key, input] of this.feelFields) input.value = room.trial.feel[key];
+    }, 'change');
+    bind('auto', (el) => { room.kinds.trainer.auto = el.checked; }, 'change');
     bind('time', (el) => { lab.rate = +el.value; lab.steps = 0; get('step').disabled = lab.rate !== 0; }, 'change');
     bind('add', () => room.spawn(get('spawn').value));
     bind('reset', () => lab.again());
@@ -189,21 +276,31 @@ class LabControls {
     bind('freeze', (el) => { room.aiPaused = el.checked; }, 'change');
     bind('nip', (el) => { lab.nip = el.checked; }, 'change');
     bind('boop', (el) => { lab.boop = el.checked; }, 'change');
-    for (const [name, group, key, min, max, step] of fields) {
-      const values = group === 'room' ? room : room[group] || room.kinds[group];
+    const field = (into, values, [name, key, min, max, step], custom = false) => {
       const label = document.createElement('label');
       const input = document.createElement('input');
       label.textContent = name;
       Object.assign(input, { type: 'number', min, max, step, value: values[key] });
       input.addEventListener('change', () => {
-        if (input.validity.valid && input.value !== '') values[key] = input.valueAsNumber;
+        if (input.validity.valid && input.value !== '' && values[key] !== input.valueAsNumber) {
+          values[key] = input.valueAsNumber;
+          if (custom) get('feel').value = '';
+        }
         input.value = values[key];
         room.health = Math.min(room.maxHealth, room.health);
         lab.refresh();
       });
       label.append(input);
-      get('params').append(label);
+      get(into).append(label);
+      return input;
+    };
+    for (const [name, group, key, min, max, step] of fields) {
+      const values = group === 'room' ? room : room[group] || room.kinds[group];
+      const input = field('params', values, [name, key, min, max, step]);
+      if (group !== 'impact' && group !== 'room') input.parentNode.classList.add('lab-legacy');
     }
+    for (const row of trialFields) this.feelFields.push([row[1], field('trialFields', room.trial.feel, row, true)]);
+    for (const row of trainerFields) field('trialFields', room.kinds.trainer, row);
     panel.addEventListener('keydown', (event) => {
       if (event.target.matches('select, input, button, summary') && /^(Arrow|Space)/.test(event.code)) event.stopPropagation();
     });
@@ -215,16 +312,44 @@ class LabControls {
     const active = PRESETS[preset.value];
     if (active && Object.keys(tune.powers).some((key) => tune.powers[key] !== active.includes(key))) preset.value = '';
     this.dog.selectedIndex = body.who;
+    if (this.wasTrial !== room.isTrial) {
+      this.wasTrial = room.isTrial;
+      this.spawn.innerHTML = (room.isTrial ? ['trainer'] : Object.keys(room.kinds).filter((kind) => kind !== 'trainer'))
+        .map((kind) => `<option>${kind}</option>`).join('');
+      this.panel.classList.toggle('lab-trial', room.isTrial);
+      this.trialRows.forEach((el) => { el.hidden = !room.isTrial; });
+      this.paramsTitle.textContent = room.isTrial ? 'Player health and damage taken' : 'Combat parameters';
+      this.nipText.textContent = room.isTrial ? 'Attacks and launcher' : 'Nip';
+      this.boopText.textContent = room.isTrial ? 'Parry' : 'Boop';
+      this.help.textContent = room.isTrial ? 'Click the arena to capture the mouse. Esc releases it. Backspace resets the trial.' :
+        'Click the arena to capture the mouse. Esc releases it. Left click or J nips, F boops, Backspace resets.';
+    }
+    this.hud.hidden = !room.isTrial;
+    if (room.isTrial) {
+      const { hint, action } = room.trial, trainer = room.machines.foes[0];
+      this.health.textContent = `PRANA  ${room.health}/${room.maxHealth} HP   ·   TRAINER  ${trainer.hp}/${trainer.maxHp} HP`;
+      const color = trainer.state === 'windup' ? 'warning' : trainer.state === 'active' ? 'danger' : trainer.state === 'stagger' ? 'parry' : '';
+      this.cue.dataset.tone = color;
+      this.cue.textContent = this.lab.downed ? 'Prana down · Backspace to retry' : body.who ? 'Select Prana for the combat trial' :
+        trainer.state === 'off' ? 'Trainer down · Backspace to retry' : !this.lab.engaged ? 'Move or attack to start' :
+        hint && room.t - hint.t < 0.69 ? hint.text : action ? action.name :
+        trainer.state === 'windup' ? 'Windup' : trainer.state === 'active' ? 'Swing' : trainer.state === 'recover' ? 'Trainer recovery' : '';
+      this.keys.textContent = this.lab.pad.kind === 'keys' ?
+        'Click / J  Snap   ·   F  Parry   ·   L  Dodge   ·   K  Launch / dive   ·   Space  Jump / pursue' :
+        'X  Snap   ·   B  Parry   ·   L3  Dodge   ·   D-pad ↓  Launch / dive   ·   A  Jump / pursue';
+    }
     this.add.disabled = room.machines.foes.length >= MAX_FOES;
     const rush = Math.max(0, body.dashAt[body.who] + (body.who ? 0.35 : tune.dashTime + tune.dashWait) - body.t);
+    const combat = room.isTrial ? `${room.trial.action?.name || 'Ready'} · ${room.trial.phase} · ${(room.trial.action?.age || 0).toFixed(3)} s` :
+      `Nip cooldown ${room.recovery.toFixed(2)} s`;
     this.metrics.textContent = `HP ${room.health}/${room.maxHealth}  ·  ${room.t.toFixed(2)} s  ·  ${body.mode}
-Nip cooldown ${room.recovery.toFixed(2)} s  ·  Rush cooldown ${rush.toFixed(2)} s
+${combat}  ·  Rush CD ${rush.toFixed(2)} s
 Speed ${body.speed.toFixed(2)} m/s  ·  Immunity ${room.immunity.toFixed(2)} s`;
     this.states.hidden = !this.ai.checked;
     if (this.ai.checked) this.states.textContent = room.machines.foes.map((f) =>
-      `#${f.n + 1} ${f.kind}  ${f.hp}/${f.K.hp} HP  ${f.state} ${f.since.toFixed(2)} s`).join('\n') || 'Arena empty';
+      `#${f.n + 1} ${f.kind}  ${f.hp}/${f.maxHp ?? f.K.hp} HP  ${f.state} ${f.since.toFixed(2)} s`).join('\n') || 'Arena empty';
     this.log.textContent = room.log.join('\n');
   }
 
-  remove() { this.panel.remove(); }
+  remove() { this.panel.remove(); this.hud.remove(); }
 }

@@ -1,6 +1,7 @@
 import { Room } from './room.js';
 import { KINDS, makeFoes } from './foes.js';
 import { IMPACT, NIP, knockBack, machineRider, machineYaw } from './combat.js';
+import { LabCombatTrial, TRAINER } from './lab-combat.js';
 
 export const MAX_FOES = 16;
 export const PRESETS = {
@@ -13,7 +14,9 @@ export const PRESETS = {
   'End of Region 2': ['crouch', 'charge', 'spring', 'dash', 'airDash'],
 };
 
+export const TRIAL_STATION = 'Prana combat trial';
 export const STATIONS = {
+  [TRIAL_STATION]: { x: 112, startZ: 1.15, foes: [['trainer', 0, -0.28, Math.PI]] },
   'Training dummies': { x: 0, foes: [['dummy', 0, -0.8], ['dummy', -2, 1], ['dummy', 2, 1]] },
   'Vacuum bay': { x: 16, foes: [['vacuum', 0, 0]] },
   'Sprinkler bay': { x: 32, foes: [['sprinkler', 0, 0, Math.PI]] },
@@ -47,9 +50,10 @@ export class LabRoom extends Room {
     super(layout());
     this.attack = { ...NIP };
     this.impact = { ...IMPACT };
-    this.kinds = { vacuum: { ...KINDS.vacuum }, sprinkler: { ...KINDS.sprinkler }, dummy: { r: 0.29, top: 0.48, hp: 30 } };
+    this.kinds = { vacuum: { ...KINDS.vacuum }, sprinkler: { ...KINDS.sprinkler }, dummy: { r: 0.29, top: 0.48, hp: 30 }, trainer: { ...TRAINER } };
     this.maxHealth = 3;
-    this.station = Object.keys(STATIONS)[0];
+    this.station = TRIAL_STATION;
+    this.trial = new LabCombatTrial(this);
     this.reset();
   }
 
@@ -57,26 +61,29 @@ export class LabRoom extends Room {
     super.reset();
     if (!this.station) return;
     const station = STATIONS[this.station];
-    this.start = [station.x, 0, 1.6, Math.PI];
+    this.start = [station.x, 0, station.startZ ?? 1.6, Math.PI];
     this.t = 0;
     this.events.length = 0;
     this.health = this.maxHealth;
     this.immunity = this.recovery = 0;
     this.lastNip = null;
     this.log = [];
+    this.trial.reset();
     this.machines = makeFoes(station.foes.map(([kind, x, s, yaw]) => [kind, station.x + x, s, yaw]),
       (x, s) => this.floor(x, -s, Infinity), undefined, this.kinds);
   }
 
   spawn(kind) {
     const { foes } = this.machines;
-    if (foes.length >= MAX_FOES) return false;
+    if (foes.length >= MAX_FOES || !this.kinds[kind] || (kind === 'trainer') !== this.isTrial) return false;
     const n = foes.length;
     const { x } = STATIONS[this.station];
     const s = Math.floor(n / 5) * 1.05 + 1.2;
     this.machines.spawn(kind, x + (n % 5 - 2) * 1.45, s, Math.PI);
     return true;
   }
+
+  get isTrial() { return this.station === TRIAL_STATION; }
 
   combat(dt, body, nip) {
     this.immunity = Math.max(0, this.immunity - dt);

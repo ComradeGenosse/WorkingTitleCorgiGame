@@ -1,0 +1,404 @@
+import { knockBack } from './combat.js';
+
+const { abs, atan2, cos, hypot, min, max, sin, PI } = Math;
+const clamp = (x, lo, hi) => max(lo, min(hi, x));
+const wrap = (x) => x - 2 * PI * Math.round(x / (2 * PI));
+const direction = (yaw) => [sin(yaw), cos(yaw)];
+const turn = (foe, state) => { foe.state = state; foe.since = 0; };
+
+export const BASE_FEEL = {
+  tempo: 1, buffer: 0.15, cancel: 0.72, parryStart: 0.045, parryWindow: 0.105, parryEnd: 0.27,
+  stagger: 0.94, counter: 0.67, dodgeTime: 0.24, dodgeSpeed: 6.4, dodgeIFrames: 0.12,
+  assistRange: 1.38, assistCone: 53, assistTurn: 24, reach: 1, damage: 1, push: 1,
+  stop: 1, camera: 1, pursuit: 0.36, launchSpeed: 6.7, airLimit: 1.05, diveSpeed: 8.5,
+};
+export const FEEL_PRESETS = {
+  Balanced: {},
+  Responsiveness: { tempo: 0.84, buffer: 0.20, cancel: 0.57, parryStart: 0.032, parryEnd: 0.21, stop: 0.68, camera: 0.72 },
+  Impact: { tempo: 1.08, push: 1.22, stop: 1.42, camera: 1.26, launchSpeed: 7.1 },
+  'Deliberate timing': { tempo: 1.17, buffer: 0.105, cancel: 0.93, parryStart: 0.054, parryWindow: 0.071, parryEnd: 0.35, assistTurn: 14, stagger: 0.84, counter: 0.54 },
+};
+
+export const TRAINER = {
+  r: 0.32, top: 0.49, hp: 36, wind: 0.53, active: 0.17, recovery: 0.56,
+  speed: 1.55, lunge: 3.5, reach: 0.65, interval: 0.60, flinch: 0.17, armor: 0.65, auto: true,
+};
+
+const strike = (wind, active, link, end, reach, damage, push, stop, camera) =>
+  ({ wind, active, link, end, reach, damage, push, stop, camera });
+const MOVES = {
+  'Snap 1': strike(0.065, 0.045, 0.147, 0.255, 0.67, 2, 0.07, 0.028, 0.10),
+  'Snap 2': strike(0.073, 0.042, 0.155, 0.265, 0.73, 2, 0.11, 0.036, 0.14),
+  'Snap 3': strike(0.105, 0.057, 0.245, 0.355, 0.79, 4, 0.92, 0.063, 0.29),
+  Counter: strike(0.078, 0.052, 0.175, 0.29, 0.83, 5, 0.20, 0.071, 0.32),
+  Launcher: strike(0.117, 0.055, 0.187, 0.36, 0.70, 3, 0.50, 0.053, 0.22),
+  'Air snap 1': strike(0.045, 0.095, 0.145, 0.25, 0.74, 2, 0.03, 0.026, 0.09),
+  'Air snap 2': strike(0.062, 0.095, 0.16, 0.26, 0.79, 2, 0.12, 0.036, 0.14),
+  Dive: strike(0.085, Infinity, Infinity, Infinity, 0.73, 5, 0.65, 0.073, 0.32),
+};
+
+export class LabCombatTrial {
+  constructor(room) {
+    this.room = room;
+    this.feel = { ...BASE_FEEL };
+    this.reset();
+  }
+
+  reset() {
+    this.action = this.buffer = this.launched = this.pursuit = this.hint = null;
+    this.airSwings = 0;
+    this.dodgeReady = 0;
+    this.effects = [];
+  }
+
+  get time() { return this.room.t; }
+  get foes() { return this.room.machines.foes; }
+
+  effect(kind, text, at, stop = 0, camera = 0) {
+    const event = { kind, at, t: this.time, stop: stop * this.feel.stop, camera: camera * this.feel.camera };
+    if (at) this.effects.push(event);
+    if (text) {
+      this.room.record(text);
+      this.hint = { text, t: this.time };
+    }
+    this.room.onTrialEffect?.(event);
+  }
+
+  gap(body, f) {
+    const dx = f.x - body.p[0], dz = -f.s - body.p[2];
+    return { dx, dz, d: hypot(dx, dz), yaw: atan2(dx, dz) };
+  }
+
+  clear(body, f, g) {
+    const dy = f.h - body.p[1] + 0.04, length = hypot(g.d, dy);
+    const from = [body.p[0], body.p[1] + 0.2, body.p[2]];
+    return length < 0.001 || this.room.feel(from, [g.dx / length, dy / length, g.dz / length], length) >= length - 0.001;
+  }
+
+  aim(body, yaw) {
+    const P = this.feel;
+    let best = null, score = Infinity;
+    for (const f of this.foes) {
+      if (f.state === 'off' || abs(f.h - body.p[1]) > 0.72) continue;
+      const g = this.gap(body, f), angle = wrap(g.yaw - yaw);
+      if (g.d > P.assistRange || abs(angle) > P.assistCone * PI / 180 || !this.clear(body, f, g)) continue;
+      const rank = g.d + abs(angle) * 0.50;
+      if (rank < score) { best = { f, ...g, angle }; score = rank; }
+    }
+    return best;
+  }
+
+  moveFoe(f, dx, dz, flying = false) {
+    const x = f.x + dx, z = -f.s + dz, r = f.K.r;
+    const floor = this.room.floor(x, z, f.h + 0.12);
+    if (floor < -1 || (!flying && abs(floor - f.h) > 0.12)) return false;
+    for (const b of this.room.solids) {
+      if (b.off || b.y1 <= f.h + 0.01 || b.y0 >= f.h + f.K.top) continue;
+      if (hypot(x - clamp(x, b.x0, b.x1), z - clamp(z, b.z0, b.z1)) < r) return false;
+    }
+    if (this.foes.some((other) => other !== f && other.state !== 'off' &&
+      abs(other.h - f.h) < 0.3 && hypot(other.x - x, other.s + z) < r + other.K.r)) return false;
+    f.x = x;
+    f.s = -z;
+    if (!flying) f.h = floor;
+    return true;
+  }
+
+  foeStep(dt, body, f, enabled) {
+    if (f.state === 'off') return;
+    f.flash = max(0, f.flash - dt);
+    if (enabled || ['airborne', 'flinch', 'stagger', 'recover'].includes(f.state)) f.since += dt;
+    if (f.state === 'airborne') {
+      if (f.since >= this.feel.airLimit) f.vy = min(f.vy, -4);
+      f.vy -= (f.vy > 0 ? 13 : 17) * dt;
+      this.moveFoe(f, f.vx * dt, f.vz * dt, true);
+      f.vx *= 1 - 4.8 * dt;
+      f.vz *= 1 - 4.8 * dt;
+      f.h += f.vy * dt;
+      const floor = this.room.floor(f.x, -f.s, f.h + max(0.08, -f.vy * dt));
+      if (f.h <= floor) {
+        f.h = floor;
+        turn(f, 'recover');
+        f.armorUntil = this.time + max(0.48, f.K.armor);
+        if (this.launched?.f === f) this.launched = null;
+        this.effect('settle', null, [f.x, f.h + 0.02, -f.s]);
+      }
+      return;
+    }
+    if (f.vx || f.vz) {
+      this.moveFoe(f, f.vx * dt, f.vz * dt);
+      f.vx *= 1 - 11 * dt;
+      f.vz *= 1 - 11 * dt;
+      if (hypot(f.vx, f.vz) < 0.02) f.vx = f.vz = 0;
+    }
+    if (!enabled) return;
+    const K = f.K, g = this.gap(body, f), near = abs(body.p[1] - f.h) < 0.5;
+    if (f.state === 'stagger' || f.state === 'flinch' || f.state === 'recover') {
+      const duration = f.state === 'stagger' ? this.feel.stagger : f.state === 'flinch' ? K.flinch : K.recovery;
+      if (f.since >= duration) {
+        if (f.state !== 'flinch') f.nextAttack = this.time + K.interval;
+        turn(f, 'ready');
+      }
+      return;
+    }
+    if (f.state === 'ready') {
+      if (!K.auto || !near || g.d > 4.8) return;
+      f.nextAttack ??= this.time + K.interval;
+      f.yaw = g.yaw + PI;
+      if (g.d > K.reach + 0.43) {
+        this.moveFoe(f, -g.dx / g.d * K.speed * dt, -g.dz / g.d * K.speed * dt);
+      } else if (this.time >= f.nextAttack && this.clear(body, f, g)) {
+        turn(f, 'windup');
+        this.room.record('Trainer windup');
+        this.effect('warning');
+      }
+      return;
+    }
+    if (f.state === 'windup') {
+      // The heading is fixed for the last third of the tell and the whole swing.
+      if (f.since < K.wind * 0.67) f.yaw += clamp(wrap(g.yaw + PI - f.yaw), -5 * dt, 5 * dt);
+      if (f.since >= K.wind) {
+        turn(f, 'active');
+        f.spent = false;
+        this.room.record('Trainer swing');
+        this.effect('swing');
+      }
+      return;
+    }
+    if (f.state !== 'active') return;
+    const [x, z] = direction(f.yaw);
+    const along = -g.dx * x - g.dz * z, side = abs(g.dx * z - g.dz * x);
+    if (!f.spent && near && along > -0.13 && along < K.reach + K.r &&
+        side < K.r + 0.13 && this.clear(body, f, g)) {
+      f.spent = true;
+      const A = this.action;
+      if (A?.name === 'Parry' && !A.success && A.age >= A.wind && A.age < A.wind + A.active &&
+          abs(wrap(g.yaw - A.yaw)) < 0.95) {
+        A.success = true;
+        turn(f, 'stagger');
+        f.counterUntil = this.time + min(this.feel.counter, this.feel.stagger);
+        f.armorUntil = this.time + this.feel.stagger + K.armor;
+        f.vx = x * -0.85;
+        f.vz = z * -0.85;
+        this.effect('parry', 'Parry · counter open', [f.x, f.h + 0.34, -f.s], 0.081, 0.28);
+        return;
+      }
+      if (A?.name === 'Dodge' && A.age >= 0.018 && A.age < 0.018 + this.feel.dodgeIFrames) {
+        this.effect('evade', 'Dodged', [...body.p]);
+      } else if (!this.room.god && this.room.immunity === 0 && body.mode !== 'gone' && this.room.health > 0) {
+        knockBack(body, f.x, -f.s, this.room.impact);
+        this.room.health = max(0, this.room.health - this.room.impact.damage);
+        this.room.immunity = this.room.impact.immunity;
+        this.action = this.buffer = this.pursuit = null;
+        this.effect('hurt', 'Prana hit', [body.p[0], body.p[1] + 0.24, body.p[2]], 0.043, 0.32);
+      }
+    }
+    if (f.since >= K.active) turn(f, 'recover');
+    else if (g.d > f.K.r + 0.20 || along < 0) this.moveFoe(f, x * K.lunge * dt, z * K.lunge * dt);
+  }
+
+  begin(name, body, yaw, way, target = null) {
+    const P = this.feel;
+    const move = MOVES[name];
+    const A = { name, yaw, age: 0, contact: false, target: target?.f };
+    if (move) {
+      Object.assign(A, move, { wind: move.wind * P.tempo, active: move.active * P.tempo,
+        end: move.end * P.tempo, link: move.link * P.tempo });
+      if (target && name !== 'Dive') {
+        const correction = P.assistTurn * PI / 180;
+        A.yaw += clamp(target.angle, -correction, correction);
+        A.stepIn = target.d > 0.62 && target.d < move.reach * P.reach + target.f.K.r + 0.17;
+      }
+      if (name.startsWith('Air snap')) this.airSwings++;
+      this.effect(name === 'Launcher' ? 'lift' : name === 'Dive' ? 'drop' : 'bite');
+    } else if (name === 'Parry') {
+      Object.assign(A, { wind: P.parryStart, active: P.parryWindow, end: P.parryStart + P.parryWindow + P.parryEnd });
+      this.effect('brace');
+    } else {
+      A.end = P.dodgeTime;
+      A.dodge = hypot(...way) > 0.15 ? atan2(...way) : yaw + PI;
+      this.dodgeReady = this.time + P.dodgeTime + 0.13;
+      this.effect('scuff', null, [...body.p]);
+    }
+    this.action = A;
+    this.buffer = null;
+  }
+
+  hit(body, A, f, g) {
+    const P = this.feel, open = f.state === 'stagger' && this.time < f.counterUntil;
+    const airborne = f.state === 'airborne';
+    const readyToSwing = f.state === 'ready' && f.K.auto && !this.room.aiPaused && f.nextAttack !== null &&
+      this.time >= f.nextAttack && g.d <= f.K.reach + 0.43;
+    const armored = !airborne && (readyToSwing || ['windup', 'active'].includes(f.state) ||
+      (f.state !== 'stagger' && this.time < f.armorUntil));
+    const counter = A.name === 'Counter' && open;
+    const launch = A.name === 'Launcher' && !armored && !airborne && this.time >= f.launchUntil;
+    const strength = A.name === 'Counter' && !counter ? 2 : A.damage;
+    const damage = min(f.hp, max(1, Math.round(strength * P.damage)));
+    if (A.name.startsWith('Air snap') && airborne && f.airHits >= 2) return false;
+    f.hp = max(0, f.hp - damage);
+    f.flash = 0.13;
+    const [dx, dz] = direction(g.d > 0.05 ? g.yaw : A.yaw);
+    if (f.hp === 0) {
+      turn(f, 'off');
+    } else if (launch) {
+      turn(f, 'airborne');
+      f.vy = P.launchSpeed;
+      f.airHits = 0;
+      f.launchUntil = this.time + max(1.5, P.airLimit + 0.55);
+      this.launched = { f, until: this.time + P.pursuit };
+    } else if (airborne) {
+      if (A.name === 'Dive') f.vy = min(f.vy, -P.diveSpeed);
+      else if (A.name.startsWith('Air snap')) {
+        f.airHits++;
+        // The first air hit catches the target on its way up. Neither hit adds airtime.
+        f.vy = min(f.vy, 1.1);
+      }
+    } else if (!armored && f.state !== 'stagger' && f.state !== 'flinch') {
+      turn(f, 'flinch');
+      f.armorUntil = this.time + max(f.K.flinch + 0.26, f.K.armor);
+    }
+    if (counter) f.counterUntil = 0;
+    if (f.state !== 'windup' && f.state !== 'active') {
+      const force = A.push * P.push * (armored && !airborne ? 0.7 : 1);
+      f.vx = dx * force;
+      f.vz = dz * force;
+    }
+    const kind = launch ? 'launch' : A.name === 'Dive' ? 'slam' : counter ? 'counter' : armored ? 'armor' : 'hit';
+    const label = launch ? 'Launched · jump to pursue' : counter ? 'Counter confirmed' : A.name === 'Dive' ?
+      'Dive finisher' : armored ? `${A.name} · armored` : A.name;
+    const at = A.name === 'Dive' && body.ground ? [...body.p] : [f.x - dx * 0.16, f.h + 0.31, -f.s - dz * 0.16];
+    this.effect(kind, `${label} · ${damage} damage${f.hp === 0 ? ' · trainer down' : ''}`, at, A.stop, A.camera);
+    return true;
+  }
+
+  resolve(body, A) {
+    const dive = A.name === 'Dive', air = A.name.startsWith('Air snap');
+    const candidates = [];
+    for (const f of this.foes) {
+      if (f.state === 'off' || (A.name === 'Counter' && f !== A.target)) continue;
+      const g = this.gap(body, f);
+      if (g.d > A.reach * this.feel.reach + f.K.r || !this.clear(body, f, g)) continue;
+      if (!dive && g.d > 0.13 && abs(wrap(g.yaw - A.yaw)) > 0.82) continue;
+      const dy = f.h - body.p[1];
+      const heightOK = dive ? (body.ground ? abs(dy) < 0.42 : dy < 0.48 && dy > -0.63) :
+        air ? (f.state === 'airborne' || dy > -0.25) && abs(dy) < 0.59 : f.state !== 'airborne' && abs(dy) < 0.42;
+      if (heightOK) candidates.push({ f, g });
+    }
+    candidates.sort((a, b) => a.g.d - b.g.d);
+    A.contact = candidates.some(({ f, g }) => this.hit(body, A, f, g));
+  }
+
+  step(dt, body, hit, way, enabled = true, engaged = true) {
+    const P = this.feel;
+    this.room.immunity = max(0, this.room.immunity - dt);
+    this.effects = this.effects.filter((event) => this.time - event.t < 0.65);
+    const canAct = enabled && body.mode === 'free' && !body.low && this.room.health > 0;
+    if (!canAct || hit.swap) this.action = this.buffer = this.pursuit = null;
+    if (body.ground) this.airSwings = 0;
+    let A = this.action;
+    if (A) {
+      A.age += dt;
+      if (A.name === 'Dive' && body.ground) {
+        if (!A.contact) this.resolve(body, A);
+        if (!A.contact) this.effect('slam', 'Dive landing', [...body.p], 0.026, 0.17);
+        else if (A.hitInAir) this.effect('slam', null, [...body.p], 0, 0.12);
+        this.action = A = { name: 'Landing', age: 0, end: 0.16, yaw: A.yaw };
+      } else if (A.age >= A.end || (A.name.startsWith('Air snap') && body.ground)) {
+        this.action = A = null;
+      }
+    }
+    if (canAct && !hit.swap) {
+      const want = hit.evade ? 'evade' : hit.boop ? 'parry' : hit.special ? 'special' : hit.nip ? 'attack' : null;
+      if (want) this.buffer = { want, until: this.time + P.buffer };
+      if (this.buffer && this.time > this.buffer.until) this.buffer = null;
+      const stick = hypot(...way) > 0.15;
+      const yaw = stick ? atan2(...way) : body.yaw;
+      const pursuit = this.launched;
+      if (hit.jump && body.ground && pursuit?.until >= this.time && pursuit.f.state === 'airborne' &&
+          (!A || A.name === 'Launcher')) {
+        const g = this.gap(body, pursuit.f);
+        if (g.d <= 1.45 && abs(wrap(g.yaw - yaw)) < 0.82 && this.clear(body, pursuit.f, g)) {
+          body.jump(clamp(P.launchSpeed * P.launchSpeed / 35, 0.72, 1.8));
+          body.rising = false;
+          this.pursuit = { f: pursuit.f, until: this.time + 0.19, yaw: yaw + clamp(wrap(g.yaw - yaw), -0.42, 0.42) };
+          this.action = A = null;
+          this.launched = null;
+          hit.jump = false;
+          body.say('jump');
+          this.effect('pursuit', 'Aerial pursuit');
+        }
+      }
+      const key = this.buffer?.want;
+      const committed = A && A.age < A.end;
+      const strike = A && MOVES[A.name];
+      const canCancel = !committed || (strike && A.name !== 'Dive' && A.age >= max(A.wind + A.active, A.link * P.cancel))
+        || (A?.name === 'Parry' && A.success && A.age >= A.wind + 0.035);
+      if (key === 'evade' && canCancel && body.ground && this.time >= this.dodgeReady) {
+        this.begin('Dodge', body, body.yaw, way);
+      } else if (key === 'parry' && canCancel && body.ground && A?.name !== 'Parry') {
+        this.begin('Parry', body, yaw, way);
+      } else if (key === 'special' || key === 'attack') {
+        const ready = !committed || (strike && A.age >= A.link) || (A?.name === 'Parry' && A.success && canCancel);
+        if (ready) {
+          const facing = this.pursuit?.until >= this.time && !stick ? this.pursuit.yaw : yaw;
+          const target = this.aim(body, facing);
+          let name;
+          if (key === 'special') name = body.ground ? 'Launcher' : 'Dive';
+          else if (!body.ground) {
+            if (this.airSwings < 2) name = `Air snap ${this.airSwings + 1}`;
+          } else if (target?.f.state === 'stagger' && this.time < target.f.counterUntil) name = 'Counter';
+          else if (A?.name === 'Snap 1' || A?.name === 'Snap 2') name = A.name === 'Snap 1' ? 'Snap 2' : 'Snap 3';
+          else if (!A) name = 'Snap 1';
+          if (name) this.begin(name, body, facing, way, target);
+        }
+      }
+      A = this.action;
+      if (A) {
+        // A successful parry only guards the contact that triggered it.
+        if (A.name === 'Parry' && !A.success && A.age >= A.wind + A.active && !A.miss) {
+          A.miss = true;
+          this.effect('miss', 'Parry missed · window closed');
+        }
+        if (MOVES[A.name] && !A.contact && A.age >= A.wind && A.age < A.wind + A.active) {
+          this.resolve(body, A);
+          if (A.name === 'Dive' && A.contact && !body.ground) A.hitInAir = true;
+        }
+        if (A.name === 'Dive' && A.age >= A.wind) body.v[1] = -max(P.diveSpeed, -body.v[1]);
+        const lock = !MOVES[A.name] || A.age < A.link;
+        if (lock) hit.jump = hit.rush = hit.crouch = false;
+      }
+    }
+    for (const f of this.foes) {
+      if (f.kind === 'trainer') this.foeStep(dt, body, f, enabled && engaged && !this.room.aiPaused);
+    }
+    A = this.action;
+    if (A?.name === 'Dodge') {
+      const speed = P.dodgeSpeed * (1 - 0.52 * A.age / A.end);
+      return { yaw: A.dodge, velocity: direction(A.dodge).map((x) => x * speed) };
+    }
+    if (A?.stepIn && !A.contact && A.age < A.wind + 0.03) {
+      const g = this.gap(body, A.target);
+      if (g.d > 0.62 && abs(wrap(g.yaw - A.yaw)) < 0.72) {
+        return { yaw: A.yaw, velocity: direction(A.yaw).map((x) => x * 1.9) };
+      }
+    }
+    if (!body.ground && this.pursuit?.until >= this.time && A?.name !== 'Dive' && hypot(...way) < 0.15) {
+      const g = this.gap(body, this.pursuit.f), yaw = this.pursuit.yaw;
+      if (g.d > 0.55 && abs(wrap(g.yaw - yaw)) < 0.7) return { yaw: A?.yaw ?? yaw, velocity: direction(yaw).map((x) => x * 1.8) };
+    }
+    if (A) return { yaw: A.age < A.link || !A.link ? A.yaw : undefined,
+      steer: A.name === 'Dive' ? 0.55 : A.age < A.wind + A.active || !A.wind ? 0.32 : 0.87 };
+    return undefined;
+  }
+
+  get phase() {
+    const A = this.action;
+    if (!A) return 'Ready';
+    if (A.name === 'Dodge') return 'Dodge';
+    if (A.success) return 'Parry connected';
+    if (A.age < A.wind) return 'Startup';
+    if (A.age < A.wind + A.active) return 'Active';
+    return 'Recovery';
+  }
+}

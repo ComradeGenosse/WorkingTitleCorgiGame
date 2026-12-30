@@ -62,11 +62,11 @@ Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the
 
 ## Combat Lab
 
-Open **Combat Lab** in the Place menu, or append `?place=combatlab` to the play URL. The station selector jumps between dummies, isolated vacuum and sprinkler bays, a mixed fight, steps and obstacles, and an empty boss arena. Spawn additional machines or dummies, then use **Reset encounter** or Backspace to restore the station's original lineup, player health and cooldowns. Your selected dog and tuning carry across resets.
+Open **Combat Lab** in the Place menu, or append `?place=combatlab` to the play URL. It opens on **Prana combat trial**. Use **J** or left click for snaps, **F** to parry, **L** to dodge in the direction of movement, **K** to launch or dive, and **Space** to jump after a launch. On a controller use X, B, left stick click, D-pad down, and A. **Backspace** or **Reset encounter** restores the lineup, health and cooldowns. Your selected dog and tuning carry across resets.
 
-Choose Prana or Koba independently of the progression preset. Presets follow the documented unlock order for the movement powers implemented in the shared controller. **Movement and powers** opens the existing tuning panel with separate lab storage. Nip uses the shared machine hit check for both dogs. Nara, her abilities, the later character-specific attacks and bosses are still design work.
+Open the **Combat Lab** panel for the **Balanced**, **Responsiveness**, **Impact**, and **Deliberate timing** combat presets. **Prana trial parameters** adjusts the moves and trainer live. Pause, slow down, step one frame at a time, or toggle **Collision display** to see reach and strike bounds. The event log tracks connected attacks, parry timing and damage. See the [Pass 1 review and recordings](review/combat/pass-1/README.md).
 
-**Combat parameters** adjusts nip and machine timings, damage, knockback and health for lab testing. Enemy health settings apply on spawn or reset. At zero health the lab pauses until you heal or reset. Use the speed selector to pause or slow a fight. **Advance frame** runs a 1/60-second play frame while paused. An attack pressed while paused is applied on the next frame. AI states show state age and health. Collision display adds cyan hurt ranges, red enemy contact or jet bounds, and a brief nip reach guide. The event log records damage and applied knockback.
+The station selector also offers dummies, isolated vacuum and sprinkler bays, a mixed fight, steps and obstacles, and an empty boss arena. These stations use the shared nip for Prana and Koba. **Movement and powers** opens the shared movement tuning with separate lab storage. Its progression preset controls the traversal unlocks. Enemy health settings apply on spawn or reset. At zero player health the lab pauses until you heal or reset.
 
 ## How fast it is
 

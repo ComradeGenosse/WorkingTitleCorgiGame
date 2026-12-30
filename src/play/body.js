@@ -31,7 +31,7 @@ export class Body {
     // what one stands on takes one along
     if (this.ground && this.on?.moved) { const m = this.on.moved; this.p[0] += m[0]; this.p[1] += m[1]; this.p[2] += m[2]; }
     if (this.canSwap && t - this.swapAt <= SWAP_BUFFER) this.swap();
-    const force = min(1, hypot(I.x, I.z)), want = force > 0.01 ? [I.x / hypot(I.x, I.z), I.z / hypot(I.x, I.z)] : null;
+    const length = hypot(I.x, I.z), force = min(1, length), want = force > 0.01 ? [I.x / length, I.z / length] : null, motion = I.motion;
     const jumpNow = t - this.jumpAt <= T.early, canJump = this.ground || t - this.left <= T.coyote, rushNow = t - this.rushAt <= T.early;
 
     if (this.mode === 'bonk') { this.v[0] *= 1 - 3.5 * dt; this.v[2] *= 1 - 3.5 * dt; if (this.since > 0.34 && this.ground) this.turnTo('free'); }
@@ -50,10 +50,14 @@ export class Body {
       const duck = (I.crouch && P.crouch && this.ground) || (this.low && this.under()); if (duck && !this.low && this.who === PRANA && t - this.crouchAt < 0.14 && this.speed > T.run * 0.55) { this.dir = [this.v[0] / this.speed, this.v[2] / this.speed]; this.low = true; this.turnTo('slide'); this.say('slide'); }
       else { this.lowFor = duck ? (this.low ? this.lowFor + dt : 0) : 0; if (duck && !this.low) this.say('duck'); this.low = duck; }
       if (this.mode === 'free') {
-        this.drive(want, force * (this.low ? (this.who === KOBA ? T.crawl * 0.5 : T.crawl) : T.run), dt);
+        this.drive(want, force * (this.low ? (this.who === KOBA ? T.crawl * 0.5 : T.crawl) : T.run) * (motion?.steer ?? 1), dt);
         if (jumpNow && canJump && !(this.low && this.under())) { if (this.low && this.who === KOBA && P.spring) { this.low = false; this.jump(T.high * T.spring, true); this.say('spring'); } else { this.low = false; this.jump(T.high); this.say('jump'); } }
         else if (rushNow) this.rush(want);
       }
+    }
+    if (this.mode === 'free' && motion?.velocity) {
+      this.v[0] = motion.velocity[0];
+      this.v[2] = motion.velocity[1];
     }
     // up and down
     if (!this.ground && this.mode !== 'dash') {
@@ -67,6 +71,10 @@ export class Body {
     // a side-on stretch keeps her on its line
     const side = this.room.sideAt?.(this.p); if (side) { const [ax, at] = side.line, d = at - this.p[ax]; this.p[ax] += clamp(d, -3 * dt, 3 * dt); if (abs(d) < 0.02) this.v[ax] = 0; }
     if (want && /free|dash|charge|windup|slide/.test(this.mode)) { const d = this.mode === 'free' ? want : this.dir; this.yaw = atan2(d[0], d[1]); if (this.mode === 'free') this.dir = d; }
+    if (this.mode === 'free' && motion?.yaw != null) {
+      this.yaw = motion.yaw;
+      this.dir = [sin(this.yaw), cos(this.yaw)];
+    }
     this.look();
   }
   turnTo(mode) { this.mode = mode; this.since = 0; }

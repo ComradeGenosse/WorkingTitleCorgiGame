@@ -25,11 +25,11 @@ export class Steam {
 }
 
 export class Pad {
-  constructor() { this.steam = new Steam(); this.keys = new Set(); this.tapped = new Set(); this.mouse = [0, 0]; this.was = {}; this.kind = 'keys'; this.off = []; this.steam.connect().catch(() => {}); }
+  constructor(extraKeys = {}) { this.steam = new Steam(); this.keys = new Set(); this.tapped = new Set(); this.mouse = [0, 0]; this.was = {}; this.kind = 'keys'; this.off = []; this.extraKeys = extraKeys; this.steam.connect().catch(() => {}); }
   listen(canvas) {
     const on = (t, k, f, o) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); }; let drag = null;
     on(window, 'gamepadconnected', (e) => { if (e.gamepad?.mapping === 'standard') { this.kind = 'pad'; this.news?.('Controller connected'); } else this.news?.('This controller speaks a language of its own. Start the browser from Steam, then it works.'); }); if (this.pads().length) this.kind = 'pad';
-    on(window, 'keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input, textarea')) return; const d = KEYS[e.code]; if (d || /^Key[WASD]$/.test(e.code)) { if (!e.repeat && d) this.tapped.add(d); this.keys.add(e.code); this.kind = 'keys'; if (d) e.preventDefault(); } }); on(window, 'keyup', (e) => this.keys.delete(e.code)); on(window, 'blur', () => this.keys.clear());
+    on(window, 'keydown', (e) => { if (e.ctrlKey || e.metaKey || e.altKey || e.target?.closest?.('input, textarea, select')) return; const d = this.extraKeys[e.code] || KEYS[e.code]; if (d || /^Key[WASD]$/.test(e.code)) { if (!e.repeat && d) this.tapped.add(d); this.keys.add(e.code); this.kind = 'keys'; if (d) e.preventDefault(); } }); on(window, 'keyup', (e) => this.keys.delete(e.code)); on(window, 'blur', () => this.keys.clear());
     on(canvas, 'pointerdown', (e) => { drag = [e.clientX, e.clientY]; if (e.button === 0 && document.pointerLockElement === canvas) this.tapped.add('nip'); if (e.pointerType === 'mouse' && !document.pointerLockElement) try { canvas.requestPointerLock()?.catch?.(() => {}); } catch { /* dragging works as well */ } }); on(window, 'pointerup', () => { drag = null; });
     on(window, 'pointermove', (e) => { if (document.pointerLockElement === canvas) { this.mouse[0] += e.movementX * 0.0026; this.mouse[1] += e.movementY * 0.0022; this.kind = 'keys'; } else if (drag) { this.mouse[0] += (e.clientX - drag[0]) * 0.005; this.mouse[1] += (e.clientY - drag[1]) * 0.004; drag = [e.clientX, e.clientY]; } });
   }
@@ -40,6 +40,16 @@ export class Pad {
     const now = {}; let axes = null;
     for (const p of this.pads()) { const press = (i) => p.buttons[i] && (p.buttons[i].pressed || p.buttons[i].value > 0.35); for (const d in STANDARD) if (STANDARD[d].some(press)) now[d] = true; axes ??= [0, 0, 0, 0]; const m = round(p.axes[0] || 0, p.axes[1] || 0), l = round(p.axes[2] || 0, p.axes[3] || 0); if (hypot(...m) > hypot(axes[0], axes[1])) { axes[0] = m[0]; axes[1] = m[1]; } if (hypot(...l) > hypot(axes[2], axes[3])) { axes[2] = l[0]; axes[3] = l[1]; } if (Object.keys(now).length || hypot(...axes) > 0.2) this.kind = 'pad'; }
     const S = this.steam; if (S.on) { if (!this.met) { this.met = true; this.kind = 'steam'; this.news?.('Steam Controller connected'); } axes ??= [0, 0, 0, 0]; const m = round(S.stick[0], -S.stick[1]), l = round(S.look[0], S.look[1]); if (hypot(...m) > hypot(axes[0], axes[1])) { axes[0] = m[0]; axes[1] = m[1]; } if (hypot(...l) > hypot(axes[2], axes[3])) { axes[2] = l[0]; axes[3] = l[1]; } for (const d in STEAM) { if (S.b & STEAM[d]) now[d] = true; if (S.hits & STEAM[d]) o.hit[d] = true; } if (S.rt > 0.3) now.rush = true; if (S.lt > 0.3) now.crouch = true; S.hits = 0; o.swipe[0] += S.swipe[0] * 1.5; o.swipe[1] += S.swipe[1] * 1.1; if (S.b || hypot(...axes) > 0.2 || hypot(...S.swipe) > 0) this.kind = 'steam'; S.swipe = [0, 0]; }
+    if (this.extraKeys.KeyL) {
+      for (const p of this.pads()) {
+        if (p.buttons[10]?.pressed) now.evade = true;
+        if (!this.menu && p.buttons[13]?.pressed) now.special = true;
+      }
+      if (S.on && (S.b & BIT.l3)) now.evade = true;
+      if (S.on && (S.hits & BIT.l3)) o.hit.evade = true;
+      if (S.on && !this.menu && (S.b & BIT.down)) now.special = true;
+      if (S.on && !this.menu && (S.hits & BIT.down)) o.hit.special = true;
+    }
     if (axes) { if (hypot(axes[0], axes[1]) > hypot(o.x, o.z)) { o.x = axes[0]; o.z = -axes[1]; } o.look = [axes[2], axes[3]]; } for (const d in now) { o.held[d] = true; if (!this.was[d]) o.hit[d] = true; } this.was = now; return o;
   }
   pads() { try { return [...(navigator.getGamepads?.() || [])].filter((p) => p?.connected && p.mapping === 'standard'); } catch { this.barred = true; return []; } }

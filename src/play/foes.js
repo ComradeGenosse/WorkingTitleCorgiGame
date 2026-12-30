@@ -13,7 +13,10 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   const foes = [];
   const events = [];
   function resetFoe(f) {
-    Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: f.kind === 'vacuum' ? 'patrol' : f.kind === 'dummy' ? 'idle' : 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+    const start = { vacuum: 'patrol', dummy: 'idle', trainer: 'ready' };
+    Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: start[f.kind] || 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+    if (f.kind === 'trainer') Object.assign(f, { vx: 0, vy: 0, vz: 0, airHits: 0, armorUntil: 0,
+      launchUntil: 0, counterUntil: 0, nextAttack: null, maxHp: f.K.hp });
   }
   function spawn(kind, x, s, a = 0) {
     const f = { kind, n: foes.length, home: [x, s], base: a, K: kinds[kind] };

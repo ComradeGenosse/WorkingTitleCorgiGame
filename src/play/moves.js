@@ -96,6 +96,61 @@ export class Runner extends Dog {
     if (this.headUp > 0) { const b = this.headUp * k.slide; s.neckPitch -= 0.80 * b; s.headPitch += 0.62 * b; }
     if (this.asleep > 0) s.lidL = s.lidR = max(s.lidL, this.asleep);
     s.feet = this.paws();
+    if (this.combatPose) this.poseCombat(s, this.combatPose);
+  }
+  poseCombat(s, A) {
+    const { name, age, wind, active, end } = A;
+    if (name === 'Parry') {
+      // Hindquarters take her weight, then one forepaw bats outward as the muzzle snaps back.
+      const set = sstep(0, wind, age), push = set * (1 - sstep(wind + active, end, age));
+      const swat = sstep(wind * 0.65, wind + 0.035, age) * (1 - sstep(wind + 0.07, end, age));
+      s.bob -= 0.061 * push;
+      s.pitch -= 0.30 * swat;
+      s.arch += 0.31 * push;
+      s.roll += 0.22 * swat;
+      s.neckPitch -= 0.37 * push;
+      s.headYaw -= 0.26 * swat;
+      s.earL -= 0.33 * push;
+      s.earR -= 0.33 * push;
+      s.feet.FL[0] += 0.15 * swat;
+      s.feet.FL[1] += 0.25 * swat;
+      s.feet.FL[2] += 0.24 * swat;
+      s.feet.FR[0] -= 0.06 * push;
+      s.feet.HL[2] -= 0.045 * push;
+      s.feet.HR[2] -= 0.045 * push;
+      return;
+    }
+    if (name === 'Dodge') {
+      const tuck = sin(PI * clamp(age / end));
+      s.bob -= 0.047 * tuck;
+      s.pitch -= 0.23 * tuck;
+      s.arch += 0.21 * tuck;
+      s.feet.FL[1] += 0.13 * tuck;
+      s.feet.FR[1] += 0.11 * tuck;
+      return;
+    }
+    if (name === 'Landing') {
+      s.bob -= 0.065 * (1 - sstep(0, end, age));
+      return;
+    }
+    const lift = name === 'Launcher', dive = name === 'Dive', heavy = name === 'Snap 3' || name === 'Counter';
+    const set = sstep(0, wind * 0.67, age) * (1 - sstep(wind * 0.67, wind + 0.025, age));
+    const snap = sstep(wind * 0.52, wind + 0.012, age) * (dive ? 1 : 1 - sstep(wind + 0.025, end, age));
+    const side = name.endsWith('2') ? -1 : 1;
+    s.bob -= (heavy ? 0.055 : 0.028) * set;
+    s.arch += 0.24 * set - 0.25 * snap;
+    s.neckPitch += (lift ? -0.38 : 0.78) * snap;
+    s.headPitch += (lift ? -0.37 : dive ? 0.20 : -0.51) * snap;
+    s.pitch += (lift ? -0.49 : dive ? 0.84 : heavy ? 0.26 : 0.12) * snap;
+    s.roll += (lift || dive ? 0 : side * 0.13) * snap;
+    s.headYaw += side * 0.21 * (set - snap);
+    s.jaw = max(s.jaw * (1 - snap), 0.47 * set);
+    if (lift || dive) {
+      s.feet.FL[1] += (lift ? 0.17 : -0.04) * snap;
+      s.feet.FR[1] += (lift ? 0.16 : -0.04) * snap;
+      s.feet.FL[2] += 0.09 * snap;
+      s.feet.FR[2] += 0.11 * snap;
+    }
   }
   /* wishes for head and face. look: a place to look at when there is nothing else to do; until `meets` she looks there in any case */
   mood(dt, look, tired = 0) {
