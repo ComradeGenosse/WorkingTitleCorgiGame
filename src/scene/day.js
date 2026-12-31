@@ -3,6 +3,7 @@ import { doors } from '../yard/garage.js';
 import { visitor } from '../yard/butterfly.js';
 import { Games } from './friends.js';
 import { YardMusic } from './yardMusic.js';
+import { RegionMusic } from './regionMusic.js';
 // The ordinary day, from waking up to the black: what there is to do in the yard, when the star comes, and who has control. Staged play and garage (design/playable-opening.md, pass 4).
 // The cutscene itself is src/scene/opening.js; here it is played in two pieces, and its light, smoke and sound also go on while Prana is played.
 import * as THREE from 'three/webgpu'; import { T, PLACES, HOLE, lastLook } from './opening.js'; import { MORNING_AT } from '../yard/cinema.js'; import { GAP, STONES, X, Z, BAYS } from '../yard/plan.js'; import { NAMES } from '../play/pad.js';
@@ -10,6 +11,7 @@ const { sin, cos, min, max, hypot, atan2, abs, PI } = Math, V3 = THREE.Vector3, 
 const UP = 6.0, ALL = 9.0; // getting up, then handing over the camera and movement
 const DUST = 9;                        // seconds of golden dust before the shadows begin to turn
 const BED = [GAP.x, -.52, PI];            // where she sleeps
+const STAR_SPOT = [-42.2, 63.6];          // Region 1A, hub coordinates [x, s]: the far floor of its crater, beside the rift
 
 export class Day {
   constructor(walk, scene) {
@@ -28,9 +30,9 @@ export class Day {
     this.panels=doors(this.yard);
     this.butterfly=visitor(this.yard);
     this.games=new Games(this);
-    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); const at = new URLSearchParams(globalThis.location?.search || '').get('at'); this.dawn(at === 'morning' ? null : at); /* 'morning' is taken up by Walk.begin, once the scene is in place */
+    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); this.music = new RegionMusic(walk.sound); const at = new URLSearchParams(globalThis.location?.search || '').get('at'); this.dawn(at === 'morning' ? null : at); /* 'morning' is taken up by Walk.begin, once the scene is in place */
   }
-  stop() { this.scene?.hush(); this.score.stop(); this.air.stop(); if (this.scene) this.scene.on = false; }
+  stop() { this.scene?.hush(); this.score.stop(); this.music.stop(); this.air.stop(); if (this.scene) this.scene.on = false; }
   get yard() { return this.walk.world.yard; }
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
@@ -42,7 +44,7 @@ export class Day {
       this.hud?.remove(); this.hud = null;
     }
     if (this.dirty) { scene?.undo(); this.dirty = false; } this.best=Infinity; this.peek=this.peekWeight=this.idle=this.flightTime=0; this.lastStage=null;
-    this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.transform?.(false); room.doors(0); this.walk.friends.alone=false; this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
+    this.games.reset(); scene?.hush(); this.games.jobs.garage.hidden=false; this.opening=0; this.entered=false; this.panels(0); room.transform?.(false); room.doors(0); this.walk.friends.alone=false; this.t = 0; this.clock = T.shadows; this.phase = 'wake'; this.told = 0; this.moved = 0; this.looked = 0; this.rest = 1.0; this.music.stop(); this.starSong = false; walk.prompt?.say(null); for (const q of this.things) q.used = false; this.asked = null; room.hole = false; friends.things = yard.things.slice(4).concat([[.62,-3.68,.52],[1.12,-3.68,.38],[3.28,-3.68,.38],[3.78,-3.68,.52]]); this.score.stop(); this.air.to('day', 1.5);
     body.place(BED[0], room.land(BED[0], BED[1]), BED[1], BED[2]); walk.settle(PI); lead.extra = { nod: 0.1, happy: 0, wag: 0, turn: 0.12 }; lead.sploot = 1; lead.headUp = 0; lead.k.low = lead.k.slide = 1; lead.asleep = 1;
     const [,k,n]=friends.dogs;
     for(const [d,x,z,yaw] of [[k,1.26,.52,-1.6],[n,GAP.x+.18,GAP.back-1.04,-.34]]){
@@ -124,7 +126,7 @@ export class Day {
   }
   /* once per picture, after she has moved. P: where she is */
   step(dt, P, I) {
-    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); this.machines(); if (this.golden) { this.golden.step(dt, walk.body.p); if (this.yard.sparks) { this.yard.sparks.shine = 1; this.yard.sparks.step(dt, [0, 0, 0], 0); } } return; } this.live(dt);
+    const { walk, scene } = this, { lead } = walk; if (walk.game.ui.open && this.phase === 'wake') dt = 0; this.t += dt; if (this.phase === 'morning') { this.since += dt; scene?.glint(this.since); scene?.trail?.update(walk.body.p[2],walk.body.p,walk.game.ui); this.use(dt, P, I); this.machines(); this.craterStar(dt, P, I); if (this.golden) { this.golden.step(dt, walk.body.p); if (this.yard.sparks) { this.yard.sparks.shine = 1; this.yard.sparks.step(dt, [0, 0, 0], 0); } } return; } this.live(dt);
     if (this.phase === 'wake' || this.phase === 'play') this.score.follow(this.t, this.things, walk.friends.dogs, P.p);
     if(this.phase==='wake'){
       const t=this.t;
@@ -157,6 +159,21 @@ export class Day {
     if (!this.hud && walk.game.ui.root?.append && typeof document !== 'undefined') { const b = (this.hud = document.createElement('p')); b.className = 'hearts'; walk.game.ui.root.append(b); }
     const [, , oz] = hub.origin, show = !hub.quiet && oz - body.p[2] > 66, n = hub.state.hearts;
     if (this.hud) { this.hud.classList.toggle('on', show); if (this.hud.dataset.n !== String(n)) { this.hud.dataset.n = n; this.hud.textContent = '♥'.repeat(n) + '♡'.repeat(3 - n); this.hud.setAttribute('aria-label', n + ' of 3 hearts'); } }
+  }
+  /* Region 1A: its theme plays; a glow on the crater floor changes it for the star's own cue, and back */
+  craterStar(dt, P, I) {
+    const { walk } = this, hub = walk.room.trail?.hub; if (!hub) return;
+    const [ox, by, oz] = hub.origin, [x, s] = STAR_SPOT;
+    const c = (this.starAt ||= [0, 0, 0]); c[0] = ox + x; c[1] = by + hub.ground.height(x, s); c[2] = oz - s;
+    const near = hypot(P.p[0] - c[0], P.p[2] - c[2]) < 1.3 && abs(P.p[1] - c[1]) < 1.2;
+    if (near && I?.hit?.boop && P.ground) { this.starSong = !this.starSong; this.yard.sparks?.scatter(c, 80); walk.sound.play('done', 3); walk.game.ui.toast(this.starSong ? 'Where the Star Fell' : 'The Light She Follows'); }
+    this.music.play(this.starSong ? 'crater' : 'theme');
+    const pad = walk.pad, names = NAMES[pad?.kind] || NAMES.pad;
+    walk.prompt?.say(near ? names.boop : null, this.starSong ? 'return to the theme' : 'listen to the star');
+    const S = this.yard.sparks; if (!S?.swirl || !(dt > 0)) return;
+    for (let i = S.due('starspot', 60, dt); i > 0; i--) S.swirl(c, 0.4, 1.3);
+    /* the bright heart of it */
+    for (let i = S.due('starcore', 45, dt); i > 0; i--) S.add({ what: 'swirl', up: true, p: [c[0] + (S.rnd() - 0.5) * 0.12, c[1] + 0.3 + (S.rnd() - 0.5) * 0.16, c[2] + (S.rnd() - 0.5) * 0.12], v: [0, 0.02, 0], T: 0.5 + 0.3 * S.rnd(), size: 0.022 + 0.02 * S.rnd(), hot: 1.2 + S.rnd() });
   }
   /* the small golden things in the air, and the dogs that stand still for her */
   live(dt) {
