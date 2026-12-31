@@ -1,4 +1,5 @@
 import { defaults as motionDefaults, trialMotion } from './motion.js';
+import { autoDetail } from './inspector.js';
 import { CampaignCombat } from './campaign-combat.js';
 import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
@@ -29,6 +30,8 @@ export class Walk extends Play {
   constructor(game, world, room) {
     super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
     this.tune.motion ??= motionDefaults.motion;
+    /* the campaign moves its legs as the labs open: stride and weight; only the picture, the path is the same */
+    this.tune.anim ??= 'weight'; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
     this.fixedActions = ['nip', 'boop', 'special', 'evade'];
     this.fixedCombat = (dt, hit, way) => {
       if (!this.campaignCombat || this.panel.open) return;

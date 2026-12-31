@@ -14,7 +14,7 @@ import {Tune} from '../src/play/tune.js';
 
 const names=Object.keys({...blocks,...bouts}), table={}, out={table,cost:{},nara:{}};
 assert.deepEqual(anims,['classic','stride','weight']);
-assert(!new Tune().anim || new Tune().anim==='classic','the campaign keeps the old animation');
+assert(!new Tune().anim || new Tune().anim==='classic','a bare Tune, as the block room has, keeps the old animation');
 /* 1. the animation is only a picture: position, speed and heading are the same to the last bit, in every movement mode */
 for (const motion of modes) for (const name of names) {
   const all=Object.fromEntries(anims.map(anim=>[anim,measure(name,motion,{anim})]));

@@ -1,10 +1,10 @@
 # Moving the dogs: three animations to compare
 
-Experimental, in Motion Lab and Combat Lab only. The campaign keeps `classic`. Movement (`baseline`, `arc`, `pivot`) is a separate choice and was not touched.
+The campaign uses `weight` since 31 December 2026, at the owner's request; Motion Lab and Combat Lab can switch between all three. Movement (`baseline`, `arc`, `pivot`) is a separate choice and was not touched.
 
 | `tune.anim` | What it is |
 |---|---|
-| `classic` | what the game had: a stride by the clock, the film's own leg solver |
+| `classic` | what the game had before: a stride by the clock, the film's own leg solver |
 | `stride` | paws are placed by the real speed and turning, and then held to the ground |
 | `weight` | `stride`, and the trunk is carried by the legs: bounce, landing, drive, braking, reworked combat poses. The labs open on it |
 

@@ -1,6 +1,6 @@
 # Animation and physicality, first pass
 
-31 December 2026. A draft for the owner to look at. **Not approved, not in the campaign.** How it works: `docs/animation.md`. The dogs' real numbers: `docs/animation-reference.md`.
+31 December 2026. A draft for the owner to look at. **Not approved. In the campaign since 31 December 2026, at the owner's request.** How it works: `docs/animation.md`. The dogs' real numbers: `docs/animation-reference.md`.
 
 ## Try it
 
