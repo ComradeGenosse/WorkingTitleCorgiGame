@@ -66,13 +66,27 @@ export class LabCombatTrial {
     this.room.onTrialEffect?.(event);
   }
 
+  foePosition(f) { return [f.x, f.h, -f.s]; }
+
   gap(body, f) {
-    const dx = f.x - body.p[0], dz = -f.s - body.p[2];
-    return { dx, dz, d: hypot(dx, dz), yaw: atan2(dx, dz) };
+    const [x, y, z] = this.foePosition(f);
+    const dx = x - body.p[0], dz = z - body.p[2], height = y - body.p[1];
+    return { dx, dz, height, d: hypot(dx, dz), yaw: atan2(dx, dz) };
+  }
+
+  parrying(g) {
+    const A = this.action;
+    return A?.name === 'Parry' && !A.success && A.age >= A.wind && A.age < A.wind + A.active &&
+      abs(wrap(g.yaw - A.yaw)) < 0.95;
+  }
+
+  get dodging() {
+    const A = this.action;
+    return A?.name === 'Dodge' && A.age >= 0.018 && A.age < 0.018 + this.feel.dodgeIFrames;
   }
 
   clear(body, f, g) {
-    const dy = f.h - body.p[1] + 0.04, length = hypot(g.d, dy);
+    const dy = g.height + 0.04, length = hypot(g.d, dy);
     const from = [body.p[0], body.p[1] + 0.2, body.p[2]];
     return length < 0.001 || this.room.feel(from, [g.dx / length, dy / length, g.dz / length], length) >= length - 0.001;
   }
@@ -81,8 +95,9 @@ export class LabCombatTrial {
     const P = this.feel;
     let best = null, score = Infinity;
     for (const f of this.foes) {
-      if (f.state === 'off' || abs(f.h - body.p[1]) > 0.72) continue;
+      if (f.state === 'off' || f.state === 'dizzy') continue;
       const g = this.gap(body, f), angle = wrap(g.yaw - yaw);
+      if (abs(g.height) > 0.72) continue;
       if (g.d > P.assistRange || abs(angle) > P.assistCone * PI / 180 || !this.clear(body, f, g)) continue;
       const rank = g.d + abs(angle) * 0.50;
       if (rank < score) { best = { f, ...g, angle }; score = rank; }
@@ -173,10 +188,8 @@ export class LabCombatTrial {
     if (!f.spent && near && along > -0.13 && along < K.reach + K.r &&
         side < K.r + 0.13 && this.clear(body, f, g)) {
       f.spent = true;
-      const A = this.action;
-      if (A?.name === 'Parry' && !A.success && A.age >= A.wind && A.age < A.wind + A.active &&
-          abs(wrap(g.yaw - A.yaw)) < 0.95) {
-        A.success = true;
+      if (this.parrying(g)) {
+        this.action.success = true;
         turn(f, 'stagger');
         f.counterUntil = this.time + min(this.feel.counter, this.feel.stagger);
         f.armorUntil = this.time + this.feel.stagger + K.armor;
@@ -185,7 +198,7 @@ export class LabCombatTrial {
         this.effect('parry', 'Parry · counter open', [f.x, f.h + 0.34, -f.s], 0.081, 0.28);
         return;
       }
-      if (A?.name === 'Dodge' && A.age >= 0.018 && A.age < 0.018 + this.feel.dodgeIFrames) {
+      if (this.dodging) {
         this.effect('evade', 'Dodged', [...body.p]);
       } else if (!this.room.god && this.room.immunity === 0 && body.mode !== 'gone' && this.room.health > 0) {
         knockBack(body, f.x, -f.s, this.room.impact);
@@ -278,11 +291,11 @@ export class LabCombatTrial {
     const dive = A.name === 'Dive', air = A.name.startsWith('Air snap');
     const candidates = [];
     for (const f of this.foes) {
-      if (f.state === 'off' || (A.name === 'Counter' && f !== A.target)) continue;
+      if (f.state === 'off' || f.state === 'dizzy' || (A.name === 'Counter' && f !== A.target)) continue;
       const g = this.gap(body, f);
       if (g.d > A.reach * this.feel.reach + f.K.r || !this.clear(body, f, g)) continue;
       if (!dive && g.d > 0.13 && abs(wrap(g.yaw - A.yaw)) > 0.82) continue;
-      const dy = f.h - body.p[1];
+      const dy = g.height;
       const heightOK = dive ? (body.ground ? abs(dy) < 0.42 : dy < 0.48 && dy > -0.63) :
         air ? (f.state === 'airborne' || dy > -0.25) && abs(dy) < 0.59 : f.state !== 'airborne' && abs(dy) < 0.42;
       if (heightOK) candidates.push({ f, g });

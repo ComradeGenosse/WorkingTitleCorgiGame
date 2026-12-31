@@ -35,7 +35,7 @@ export class Day {
   /* everything from the beginning. at: 'free', 'garage', 'star', 'night', 'last' for whoever wants to see a later part at once */
   dawn(at) {
     const { walk, scene, yard } = this, { lead, friends, body, room } = walk; if (room.trail) {
-      room.trail.hide(); this.golden = null;
+      room.trail.hide(); this.golden = null; walk.endRegionCombat?.();
       room.trail = null;
       room.solids = room.boxes = room.originalSolids;
       room.lacks = room.originalLacks; room.tick = null; if (body.mode === 'ride') body.mode = 'free';
@@ -231,6 +231,7 @@ export class Day {
       if(q?.id==='follow' && walk.dogs[NARA].rising!=null) this.asked=null;
     }
     if (this.phase === 'night') { const d = hypot(P.p[0] - HOLE[0], P.p[2] - HOLE[1]); if (d < 1.75) this.asked = { key: 'boop', what: 'investigate' }; if (d < 1.75 && I.hit.boop && !busy && P.ground) { this.phase = 'touch'; this.wait = 0.75; walk.body.yaw = atan2(HOLE[0] - P.p[0], HOLE[1] - P.p[2]); lead.gesture('boop'); sound.play('wrongboop'); this.air.to(null, 0.5); return; } }
+    if (this.phase === 'morning' && walk.campaignCombat) return;
     if (I.hit.nip && !busy) { lead.gesture('nip'); if(this.phase==='play') this.games.bite=.001; sound.play('nip'); if(this.phase==='morning') walk.room.trail?.hub?.nip(walk.body); }
     if (I.hit.boop && !busy) { lead.gesture('boop'); const nose = [P.p[0] + sin(lead.yaw) * 0.42, P.p[2] + cos(lead.yaw) * 0.42]; let who = null, best = 0.62; for (const d of friends.dogs.slice(1)) for (const u of [0.30, 0.1, -0.1, -0.28]) { const l = hypot(nose[0] - d.x - sin(d.yaw) * u, nose[1] - d.z - cos(d.yaw) * u); if (l < best) { best = l; who = d; } } if (who && who.rising==null && this.phase === 'play' && (!who.sleeping || this.active?.who===who.i)) { if(who.sleeping){who.sleeping=null;who.rising=0;} sound.play('boop', who.i); this.answer(who); const q = this.things.find((x) => x.who === who.i); if (q && !q.used && this.phase === 'play') this.did(q); } else sound.play('sniff'); }
   }
@@ -281,7 +282,14 @@ export class Day {
       room.solids = room.boxes = room.walls = scene.trail.walls;
       room.originalLacks = room.lacks;
       const hub = scene.trail.hub;
-      if (hub) { room.lacks = hub.lacks; room.tick = (dt) => hub.step(dt, body); hub.quiet = new URLSearchParams(globalThis.location?.search || '').get('foes') === 'off'; this.golden = new Guide(hub, yard.sparks, () => walk.game.settings?.guide || 'on'); }
+      if (hub) {
+        room.lacks = hub.lacks;
+        hub.quiet = new URLSearchParams(globalThis.location?.search || '').get('foes') === 'off';
+        walk.startRegionCombat?.(hub);
+        const defend = (event) => walk.campaignCombat?.defend(body, event);
+        room.tick = (dt) => hub.step(dt, body, defend);
+        this.golden = new Guide(hub, yard.sparks, () => walk.game.settings?.guide || 'on');
+      }
     }
     this.dirty = !!scene; this.air.to('day', 1.5);
     friends.alone = true; for (const d of friends.dogs.slice(1)) { d.sleeping = d.role = d.rising = null; place(d, 900, 900, 0); d.y = -60; }

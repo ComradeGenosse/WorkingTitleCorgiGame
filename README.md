@@ -42,6 +42,8 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 
 **Tuning** changes speed, jump, dash and the rest while you play, and switches single powers off to see what the course is like without them. Changed numbers are red and stay until `Back to the first numbers`. `Copy all numbers` puts them on the clipboard, to send to whoever builds the next version. They belong into `src/play/tune.js`.
 
+**Region 1A combat.** Follow the golden path to the machines. Tap **X** to chain three snaps. Press **B** just before a vacuum lunge connects, then press **X** to counter. **L3** dodges, **D-pad Down** launches or dives, and **A** jumps after a launched vacuum. On keyboard use **J**, **F**, **L**, **K**, and **Space**. Stomp a dizzy machine to switch it off.
+
 **The yard (`?place=region1a`).** A thread of gold motes leads to what comes next in the intended order. **V**, or *Golden path* in the menu, sets it: on, when lost (after 25 s without getting closer), off. `?guide=off` in the address does the same.
 
 **Changing dogs.** Press E or Y for the boop. The new dog can use a move at once. Press again before the pop to change who appears. In Tuning, Changing dogs adjusts duration (0.5–2 s), slow motion, squishiness and burst brightness. P stops the action for a photo, including during a switch.

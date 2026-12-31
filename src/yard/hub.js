@@ -549,7 +549,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* her, in these coordinates */
   const origin = [ox, by, oz], who = (body) => machineRider(body, origin);
   /* time passes, in the small steps of her own body */
-  function step(dt, body) {
+  function step(dt, body, defend) {
     rider = body; const w = who(body); if (w.s < AREA.s0 - 1) return;
     const what = lift.step(dt, w);
     if (what === 'board') { body.turnTo('ride'); body.v = [0, 0, 0]; body.ground = true; body.on = null; body.low = false; body.dir = [0, -1]; body.yaw = PI; events.push({ what: 'board' }); }
@@ -562,6 +562,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     if (api.quiet) return;
     machines.step(dt, w, invulnerable > 0);
     for (const e of machines.events) {
+      if (e.what === 'hurt' && defend?.(e, body)) continue;
       events.push(e);
       if (e.what === 'hurt' && invulnerable <= 0) {
         knockBack(body, ox + e.from[0], oz - e.from[1]); invulnerable = IMPACT.immunity; state.hearts -= IMPACT.damage;

@@ -15,6 +15,7 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   function resetFoe(f) {
     const start = { vacuum: 'patrol', dummy: 'idle', trainer: 'ready' };
     Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: start[f.kind] || 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+    if (f.kind === 'vacuum') Object.assign(f, { vx: 0, vz: 0, vy: 0, airHits: 0, counterUntil: 0 });
     if (f.kind === 'trainer') Object.assign(f, { vx: 0, vy: 0, vz: 0, airHits: 0, armorUntil: 0,
       launchUntil: 0, counterUntil: 0, nextAttack: null, maxHp: f.K.hp });
   }
@@ -43,6 +44,22 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
     for (const f of foes) {
       f.since += dt; f.flash = max(0, f.flash - dt); if (f.state === 'off' || f.kind === 'dummy') continue;
       const K = f.K, dx = who.x - f.x, ds = who.s - f.s, d = hypot(dx, ds), dh = who.h - f.h;
+      if (f.state === 'airborne') {
+        const y = f.h;
+        roll(f, f.vx * dt, -f.vz * dt);
+        f.vy -= 16 * dt;
+        const floor = ground(f.x, f.s);
+        f.h = max(floor, y + f.vy * dt);
+        if (f.h <= floor && f.vy < 0) {
+          turn(f, f.hp ? 'rest' : 'dizzy');
+          if (!f.hp) events.push({ what: 'dizzy', foe: f });
+        }
+        continue;
+      }
+      if (f.state === 'stagger') {
+        if (f.since >= f.staggerFor) turn(f, 'rest');
+        continue;
+      }
       if (f.state === 'dizzy') {
         f.yaw += dt * 9;
         /* jumping on the button */
@@ -77,10 +94,23 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
       const gap = hypot(who.x - f.x, who.s - f.s), up = who.h - f.h;
       if (gap < K.r + CONTACT.padding && up > -CONTACT.below && up < K.top + CONTACT.above) {
         if (!who.ground && who.vy < 0 && up > K.top * 0.5) events.push({ what: 'hop', foe: f });
-        else if (!peace && f.state !== 'rest') { events.push({ what: 'hurt', foe: f, from: [f.x, f.s] }); turn(f, 'rest'); }
+        else if (!peace && f.state !== 'rest') { events.push({ what: 'hurt', foe: f, from: [f.x, f.s], lunge: f.state === 'lunge' }); turn(f, 'rest'); }
       }
     }
   }
+  function strike(f, damage, dx, dz, push, launchSpeed = 0) {
+    f.hp = max(0, f.hp - damage);
+    f.flash = 0.18;
+    if (f.state === 'airborne') return;
+    if (launchSpeed && f.hp) {
+      turn(f, 'airborne');
+      Object.assign(f, { vx: dx * push, vz: dz * push, vy: launchSpeed, airHits: 0 });
+    } else {
+      if (f.kind === 'vacuum' && !['wind', 'lunge'].includes(f.state)) roll(f, dx * push, -dz * push);
+      if (!f.hp) turn(f, 'dizzy');
+    }
+  }
+
   /* a snap of the teeth. yaw: the way she looks, in these coordinates (0: toward +s) */
   function nip(who, yaw, attack = NIP) {
     let done = false;
@@ -100,5 +130,5 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
     return done;
   }
   for (const entry of list) spawn(...entry);
-  return { foes, events, step, nip, reset, spawn };
+  return { foes, events, step, nip, strike, reset, spawn };
 }

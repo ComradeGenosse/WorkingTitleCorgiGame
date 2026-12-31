@@ -1,4 +1,5 @@
-import { defaults as motionDefaults } from './motion.js';
+import { defaults as motionDefaults, trialMotion } from './motion.js';
+import { CampaignCombat } from './campaign-combat.js';
 import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
@@ -28,10 +29,27 @@ export class Walk extends Play {
   constructor(game, world, room) {
     super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
     this.tune.motion ??= motionDefaults.motion;
+    this.fixedActions = ['nip', 'boop', 'special', 'evade'];
+    this.fixedCombat = (dt, hit, way) => {
+      if (!this.campaignCombat || this.panel.open) return;
+      return trialMotion(this.campaignCombat, dt, this.body, hit, way);
+    };
     if (typeof document !== 'undefined') {
       this.pad.tune = this.tune;
       this.prompt = new Prompt(game.ui.root);
     } else this.prompt = null;
+  }
+  startRegionCombat(hub) {
+    this.campaignCombat = new CampaignCombat(this, hub);
+    if (this.pad.extraKeys) Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
+  }
+  endRegionCombat() {
+    this.campaignCombat = null;
+    if (this.pad.extraKeys) {
+      delete this.pad.extraKeys.KeyJ;
+      delete this.pad.extraKeys.KeyK;
+      delete this.pad.extraKeys.KeyL;
+    }
   }
   company() { this.friends = new Friends(this.world, this.room, this.runners[0]); this.dogs = this.friends.dogs; }
   /* the day around her (src/scene/day.js). scene: the cutscene */
@@ -44,7 +62,7 @@ export class Walk extends Play {
   great() {}
   again() { this.scene?.hush(); this.day?.dawn(); this.again_(); }
   /* after everybody was put somewhere else */
-  settle(a) { this.was = [...this.body.p]; this.view.first = true; this.view.a = a; this.view.e = 0.24; this.view.want = null; this.here(); this.hits = {}; this.acc = 0; }
+  settle(a) { this.campaignCombat?.reset(); this.lead.combatPose = null; this.was = [...this.body.p]; this.view.first = true; this.view.a = a; this.view.e = 0.24; this.view.want = null; this.here(); this.hits = {}; this.acc = 0; }
   again_() { const g = this.game; if (g.brains) { g.brains = this; if (g.eye) g.eye.brains = this; if (g.movie) g.movie.brains = this; } this.tick(1 / 60, { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} }); if (g.world) g.world.cut = true; }
   tick(dt, I = this.pad.read()) {
     if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { if (this.day?.phase === 'morning') this.day.region(); else this.again(); return this.far; }
@@ -71,7 +89,7 @@ export class Walk extends Play {
       return this.far=Math.abs(eyeZ-z);
     } return (this.far = this.day ? this.day.camera(this.game.cam, far) : far);
   }
-  gaze(cam) { if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
+  gaze(cam) { this.lead.combatPose = this.campaignCombat?.action || null; if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
   watch(dt) { this.friends.step(dt, this.game.cam.position); this.bump(dt); if (this.day?.phase !== 'night' && this.day?.phase !== 'touch') this.world.yard.puffs.step(dt); }
   after(dt, P) { this.day?.step(dt, P, this.seen_); }
   /* dogs are soft: she slides past them instead of through them */
