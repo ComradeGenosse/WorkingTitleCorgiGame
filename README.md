@@ -1,6 +1,6 @@
 # Working title: the game with Prana, Koba and Nara
 
-**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the title screen. New ways of moving the legs, to compare there: [animation](review/animation/README.md). Bite, jump and dash in three strengths: [performances](review/animation/physicality/README.md).
+**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the title screen, under Jump to…. New ways of moving the legs, to compare there: [animation](review/animation/README.md). Bite, jump and dash in three strengths: [performances](review/animation/physicality/README.md).
 
 That is what the owner calls it until it has a name. Its first prototype, the meadow, was called "Golden Hour".
 
@@ -9,7 +9,7 @@ Three places so far:
 - **The game** (Play), so far its opening: Prana wakes up in the yard of the house on an ordinary day; golden swirls show what there is to do; then the star comes. How it goes on: `design/playable-opening.md`.
 - **The block room**, for trying out how it feels: a plain course of blocks above the mist. You are Prana or Koba, one at a time; changing plays the signature effect (`design/signature-effect.md`). Nara watches from her bed. It is there to find out how running, jumping and the dogs' powers have to feel, so every number can be changed while playing. What the game is going to be: `design/README.md`.
 - **The meadow**, the first prototype, approved by the owner on 26 December 2026 ("its great!", commit `51abbf4`): all three dogs stand, stroll, sniff and lie down in low evening light, and you walk a camera around them. Keep it as it is.
-- **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Menu, Place, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; **Enter** plays the first rough version of the opening (also Menu, Play the opening).
+- **The yard**, for the opening (27 December 2026, rough version, not yet seen by the owner on his computer): his house from the street, drive, lawn, street and simple neighbours, built from his photographs. The dogs stroll on the lawn; you walk a camera around them as in the meadow. **K** switches between the ordinary day and after the star has landed (crater, and a plain black star as a stand-in). Title screen, Jump to…, Opening yard, or `?place=yard`, `&crater=1`. The garage doors are closed and nothing is behind them; **Enter** plays the first rough version of the opening (also Jump to…, Watch the opening).
 
 Everything is drawn live on the graphics card with three.js and WebGPU. As in the films, there is no generative video.
 
@@ -20,7 +20,7 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 - **Windows:** double-click `Play the Game.cmd` in the main folder. The owner plays it this way.
 - **Anywhere, with Node.js 20 or newer:** `npm start` in this folder. Nothing has to be installed for that; the finished game is in `play/`.
 - It needs an up-to-date Chrome or Edge with WebGPU and a strong graphics card. Opening `play/index.html` with a double-click does not work, because browsers do not let such a page load its data.
-- It starts on a launch screen: New Game, Resume / Load Game (not built yet), Settings, Exit Game. Esc, or Start on a controller, pauses. Settings, Place, leads to the block room, the meadow and the yard. `?place=meadow` in the address does the same.
+- It starts on a launch screen: New Game, Jump to… (every chapter and test area), Settings, Exit Game. Saving is not built yet. Esc, or Start on a controller, pauses. Jump to… is also in the pause menu, beside Main menu. `?place=meadow` in the address does the same.
 
 ### The block room
 
@@ -69,7 +69,7 @@ Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the
 
 For parrying, choose the station **Parry timing**: five trainers that keep to their places (fast, slow, delayed, boss-sized, and one that cannot be parried). **Parry window** switches between the timing before and now, **Night** turns the lights off. How the glint works: [docs/parry-telegraph.md](docs/parry-telegraph.md).
 
-Open **Combat Lab** in the Place menu, or append `?place=combatlab` to the play URL. It opens on **Prana combat trial**. Use **J** or left click for snaps, **F** to parry, **L** to dodge in the direction of movement, **K** to launch or dive, and **Space** to jump after a launch. On a controller use X, B, left stick click, D-pad down, and A. **Backspace** or **Reset encounter** restores the lineup, health and cooldowns. Your selected dog and tuning carry across resets.
+Open **Combat Lab** from Jump to…, or append `?place=combatlab` to the play URL. It opens on **Prana combat trial**. Use **J** or left click for snaps, **F** to parry, **L** to dodge in the direction of movement, **K** to launch or dive, and **Space** to jump after a launch. On a controller use X, B, left stick click, D-pad down, and A. **Backspace** or **Reset encounter** restores the lineup, health and cooldowns. Your selected dog and tuning carry across resets.
 
 Open the **Combat Lab** panel for the **Balanced**, **Responsiveness**, **Impact**, and **Deliberate timing** combat presets. **Prana trial parameters** adjusts the moves and trainer live. Pause, slow down, step one frame at a time, or toggle **Collision display** to see reach and strike bounds. The event log tracks connected attacks, parry timing and damage. See the [Pass 1 review and recordings](review/combat/pass-1/README.md).
 

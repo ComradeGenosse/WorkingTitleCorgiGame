@@ -12,11 +12,13 @@ export class Menus {
     this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0;
     const b = (this.box = document.createElement('div')); b.className = 'front'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
     b.innerHTML = `<div class="card"><h1></h1>
-<nav class="for-title"><button data-front="new">New Game</button><button data-front="blocks">Motion Lab</button><button data-front="trial">Combat Lab</button><button disabled>Resume / Load Game</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
-<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="motion">Motion</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
+<nav class="for-title"><button data-front="new">New Game<small>From the start: Prana wakes up in the yard</small></button><button data-front="jump">Jump to…<small>Pick a chapter or a test area</small></button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
+<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="motion">Motion</button><button data-front="jump">Jump to…</button><button data-front="settings">Settings</button><button data-front="title">Main menu</button><button data-front="exit">Exit Game</button></nav>
+<nav class="for-jump"><h2>Story</h2><button data-front="watch">Watch the opening<small>The cutscene, where the star comes</small></button><button data-front="travel" data-to="game" data-at="garage">Garage<small>The garage part of the first day</small></button><button data-front="travel" data-to="game" data-at="morning">Morning<small>The first walkable yard, after the ending</small></button><button data-front="travel" data-to="region1a">Region 1A<small>Awakening: the current yard</small></button>
+<h2>Test areas</h2><button data-front="travel" data-to="room">Motion Lab<small>Block room, for movement</small></button><button data-front="travel" data-to="combatlab">Combat Lab<small>Fighting and parries</small></button><button data-front="travel" data-to="meadow">Meadow<small>All three dogs, to look at</small></button><button data-front="travel" data-to="yard">Opening yard<small>The house and yard, to walk the camera around</small></button><button data-front="back">Back</button></nav>
 <p class="for-gone">You can close this window now.</p></div>`;
     game.ui.root.append(b);
-    b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](); });
+    b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](x.dataset); });
     /* before anybody else hears a key: while a menu is up, the game gets none */
     addEventListener('keydown', (e) => this.key(e), true);
     /* the mouse was let go from outside (Escape does that without telling the page, so does switching away) */
@@ -25,23 +27,28 @@ export class Menus {
   }
   get settingsOpen() { return this.game.ui.open; }
   /* between start() and the first picture there is nothing to lay a menu over */
-  loading(on) { this.busy = on; if (!on) { this.dirty = 8; this.fresh = true; } this.show(); }
+  loading(on) { this.busy = on; if (!on) { this.dirty = 8; this.fresh = this.mode === 'title'; /* the place behind the launch screen has not been played */ } this.show(); }
   show() {
-    const { game, box } = this, up = !!this.mode && !this.busy; box.hidden = !up || this.settingsOpen; box.dataset.mode = this.mode || ''; game.ui.root.classList.toggle('held', up); if (!up) return;
-    box.querySelector('h1').textContent = this.mode === 'title' ? 'Working Title Corgi Game' : this.mode === 'pause' ? 'Paused' : 'Goodbye';
+    const { game, box } = this, up = !!this.mode && !this.busy; box.hidden = !up || this.settingsOpen; box.dataset.mode = (this.sub ? 'jump' : this.mode) || ''; game.ui.root.classList.toggle('held', up); if (!up) return;
+    box.querySelector('h1').textContent = this.sub ? 'Jump to…' : this.mode === 'title' ? 'Working Title Corgi Game' : this.mode === 'pause' ? 'Paused' : 'Goodbye';
     box.querySelector('[data-front=skip]').hidden = !game.scene?.on; box.querySelector('[data-front=tuning]').hidden = !game.play || !!game.scene?.on;
     const button=box.querySelector('[data-front=motion]');
     button.hidden=!game.play || !!game.scene?.on;
     button.textContent='Motion · '+(game.play?.tune.motion || 'baseline');
     document.body.classList.remove('no-mouse'); if (!box.hidden && !box.contains(document.activeElement)) this.items()[0]?.focus();
   }
-  pause() { const g = this.game; if (this.mode || this.busy || g.busy || g.bench_ || !g.world) return; this.mode = 'pause'; this.since = performance.now(); if (g.ui.open) g.ui.menu(false); if (document.pointerLockElement) document.exitPointerLock(); this.show(); }
+  pause() { const g = this.game; if (this.mode || this.busy || g.busy || g.bench_ || !g.world) return; this.mode = 'pause'; this.sub = false; this.since = performance.now(); if (g.ui.open) g.ui.menu(false); if (document.pointerLockElement) document.exitPointerLock(); this.show(); }
   resume() {
-    const g = this.game; this.mode = null; if (g.ui.open) g.ui.menu(false); this.show(); document.activeElement?.blur?.(); this.hold(false); g.play?.pad.read(); /* what was pressed in the menu is not meant for the dog */ g.eye?.keys.clear(); g.since = performance.now(); if (g.scene?.on) document.body.classList.add('no-mouse');
+    const g = this.game; this.mode = null; this.sub = false; this.fresh = false; if (g.ui.open) g.ui.menu(false); this.show(); document.activeElement?.blur?.(); this.hold(false); g.play?.pad.read(); /* what was pressed in the menu is not meant for the dog */ g.eye?.keys.clear(); g.since = performance.now(); if (g.scene?.on) document.body.classList.add('no-mouse');
   }
   /* every sound there is: the place's and the scene's (in the game they are the same one) */
   hold(on) { const g = this.game; for (const s of new Set([g.play?.sound, g.scene?.sound])) s?.hold?.(on, on || !g.scene?.paused); }
-  new() { const g = this.game; if (this.fresh && g.settings.place === 'game') { this.resume(); return; } this.mode = null; g.settings.place = 'game'; g.keep(); g.frozen = false; g.ui.shot(''); g.start(); }
+  new() { if (this.fresh && this.game.settings.place === 'game') { this.resume(); return; } this.travel({ to: 'game' }); }
+  /* to any area, from its beginning; `at` is a later part of the day (src/scene/day.js) */
+  travel({ to, at }) { this.sub = false; this.game.go(to, at || null); }
+  watch() { this.sub = false; this.game.opening(); }
+  jump() { this.sub = true; this.show(); this.items()[0]?.focus(); }
+  title() { this.mode = 'title'; this.sub = false; this.fresh = false; this.show(); this.items()[0]?.focus(); }
   motion() {
     const p=this.game.play;
     const next=modes[(modes.indexOf(p.tune.motion || 'baseline')+1)%modes.length];
@@ -53,18 +60,12 @@ export class Menus {
     }
     this.show();
   }
-  sandbox(place) {
-    this.resume();
-    if(this.game.settings.place!==place) this.game.go(place);
-  }
-  blocks() { this.sandbox('room'); }
-  trial() { this.sandbox('combatlab'); }
   settings() { this.game.ui.menu(true); this.show(); }
   skip() { const s = this.game.scene; this.resume(); if (!s?.on) return; if (s.paused) s.pause(); s.key('Escape'); }
   tuning() { this.resume(); this.game.play?.panel.toggle(true); }
   /* the desktop launcher closes itself (desktop/app/main.cjs); a browser tab may only be closed by the one who opened it */
   exit() { if (location.protocol === 'corgi:') { location.href = 'corgi://quit/'; return; } window.close(); this.mode = 'gone'; this.show(); }
-  back() { if (this.settingsOpen) { this.game.ui.menu(false); this.show(); } else if (this.mode === 'pause') this.resume(); }
+  back() { if (this.settingsOpen) { this.game.ui.menu(false); this.show(); } else if (this.sub) { this.sub = false; this.show(); this.items()[0]?.focus(); } else if (this.mode === 'pause') this.resume(); }
   items() { const root = this.settingsOpen ? this.game.ui.$('.menu') : this.box; return [...root.querySelectorAll('button, input')].filter((e) => !e.disabled && e.offsetParent !== null); }
   move(by) { const I = this.items(); if (!I.length) return; const at = I.indexOf(document.activeElement), e = I[at < 0 ? 0 : (at + by + I.length) % I.length]; e.focus(); e.scrollIntoView({ block: 'nearest' }); }
   /* left and right: a slider slides, otherwise the next one */

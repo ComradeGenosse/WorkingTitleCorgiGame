@@ -14,7 +14,7 @@ export class UI {
   <div class="shot" hidden><span class="count"></span><button data-do="save">Save picture</button><button data-do="photo">Carry on</button></div>
   <aside class="menu" hidden aria-label="Settings">
     <header><h2>Settings</h2><button class="shut" data-do="menu" aria-label="Close the settings">${icon('<path d="M6 6l12 12M18 6L6 18"/>')}</button></header>
-    <h3 id="w">Place</h3><div class="row pick" role="group" aria-labelledby="w"><button data-do="place" data-place="game">Play</button><button data-do="place" data-place="region1a">Region 1A · Awakening</button><button data-do="place" data-place="room">Block room, to play</button><button data-do="place" data-place="combatlab">Combat Lab</button><button data-do="place" data-place="meadow">Meadow, to look at</button><button data-do="place" data-place="yard">The yard, for the opening</button></div><button class="wide" data-do="opening">Watch the opening</button>
+    
     <h3 id="q">Picture</h3><div class="row pick" role="group" aria-labelledby="q">${LEVELS.map((k) => `<button data-do="level" data-level="${k}">${k[0].toUpperCase() + k.slice(1)}</button>`).join('')}</div><p class="note about"></p>
     <label class="slide"><span>Resolution</span><input type="range" min="50" max="150" step="5" data-set="scale"><output></output></label>
     <label class="slide"><span>Lens</span><input type="range" min="16" max="60" step="1" data-set="fov"><output></output></label>
@@ -37,7 +37,7 @@ export class UI {
     if (!win) full.closest('label').remove(); else { const say = (v) => { full.checked = v; }; win.onFullScreen(say); win.isFullScreen().then(say); full.addEventListener('change', () => { win.setFullScreen(full.checked); full.blur(); }); }
   }
   bind(game) {
-    this.game = game; if (this.bound) return; this.bound = true; this.root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (!b) return; const g = this.game, k = b.dataset.do; ({ follow: () => g.follow(+b.dataset.who), call: () => g.call(), film: () => g.film(), photo: () => g.photo(), save: () => g.save(), menu: () => (b.closest('.tools') ? g.menus.pause() : (this.menu(false), g.menus.show())), level: () => g.level(b.dataset.level), light: () => g.light(b.dataset.light), guide: () => g.guideway(b.dataset.guide), place: () => g.go(b.dataset.place), bench: () => g.bench(), opening: () => g.opening(), unsee: () => { this.$('.seen').hidden = true; } })[k]?.(); if (k !== 'menu') b.blur(); });
+    this.game = game; if (this.bound) return; this.bound = true; this.root.addEventListener('click', (e) => { const b = e.target.closest('[data-do]'); if (!b) return; const g = this.game, k = b.dataset.do; ({ follow: () => g.follow(+b.dataset.who), call: () => g.call(), film: () => g.film(), photo: () => g.photo(), save: () => g.save(), menu: () => (b.closest('.tools') ? g.menus.pause() : (this.menu(false), g.menus.show())), level: () => g.level(b.dataset.level), light: () => g.light(b.dataset.light), guide: () => g.guideway(b.dataset.guide), bench: () => g.bench(), unsee: () => { this.$('.seen').hidden = true; } })[k]?.(); if (k !== 'menu') b.blur(); });
     this.root.addEventListener('input', (e) => { const k = e.target.dataset?.set; if (!k) return; this.game.set(k, e.target.type === 'checkbox' ? e.target.checked : +e.target.value); this.show(); });
   }
   /* v: Loading.view(), see game/loading.js */
@@ -56,7 +56,7 @@ export class UI {
   get open() { return !this.$('.menu').hidden; }
   menu(on = !this.open) { this.$('.menu').hidden = !on; this.$('.tools [data-do=menu]').setAttribute('aria-expanded', on); this.root.classList.toggle('with-menu', on); if (on) this.show(); }
   show() { // the menu says what is set
-    const s = this.game.settings; this.all('[data-level]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.level === s.level)); this.all('[data-guide]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.guide === s.guide)); this.all('[data-light]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.light === s[this.game.light_])); this.all('[data-place]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.place === s.place)); this.all('[data-who]').forEach((b) => b.setAttribute('aria-pressed', !this.game.eye?.free && +b.dataset.who === this.game.eye?.who));
+    const s = this.game.settings; this.all('[data-level]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.level === s.level)); this.all('[data-guide]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.guide === s.guide)); this.all('[data-light]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.light === s[this.game.light_])); this.all('[data-who]').forEach((b) => b.setAttribute('aria-pressed', !this.game.eye?.free && +b.dataset.who === this.game.eye?.who));
     const say = { scale: (v) => `${v} %`, fov: (v) => `${Math.round(12 / Math.tan((v * Math.PI) / 360))} mm`, blur: (v) => (v ? `f/${(22 / 2 ** (v * 0.4)).toFixed(1).replace('.0', '')}` : 'off') }; this.all('input[data-set]').forEach((i) => { const v = s[i.dataset.set]; if (i.type === 'checkbox') i.checked = !!v; else { i.value = v; i.nextElementSibling.textContent = say[i.dataset.set](v); i.style.setProperty('--v', (v - i.min) / (i.max - i.min)); } });
     this.$('.note').textContent = this.game.about?.() || '';
   }

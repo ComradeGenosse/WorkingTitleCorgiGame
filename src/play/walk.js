@@ -63,7 +63,7 @@ export class Walk extends Play {
   company() { this.friends = new Friends(this.world, this.room, this.runners[0]); this.dogs = this.friends.dogs; }
   /* the day around her (src/scene/day.js). scene: the cutscene */
   begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); const direct = this.game.settings?.place === 'region1a';
-    const legacy = new URLSearchParams(globalThis.location?.search || '').get('at') === 'morning';
+    const legacy = (this.game.at !== undefined ? this.game.at : new URLSearchParams(globalThis.location?.search || '').get('at')) === 'morning';
     if (scene && this.game.world?.yard?.makeProp && (direct || !legacy)) scene.trail = prepareTrail(this.game.world);
     if (direct || legacy) this.day.region(); }
   stop() { this.day?.stop(); this.glint?.remove(); super.stop(); this.prompt?.remove(); }

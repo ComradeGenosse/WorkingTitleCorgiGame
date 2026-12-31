@@ -39,12 +39,13 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .load.fail .step:empty{display:none}
 .load .go{pointer-events:auto;margin:18px 0 6px;padding:13px 30px;border-radius:28px;background:var(--ink);color:#1d150e;font-weight:600;font-size:17px}
 /* the launch screen and the pause menu (game/menus.js) */
-.front{position:absolute;inset:0;display:grid;align-content:center;justify-items:start;padding:24px clamp(24px,7vw,110px);overflow-y:auto;pointer-events:auto;background:linear-gradient(90deg,rgba(14,10,7,.86),rgba(14,10,7,.55) 45%,rgba(14,10,7,.18));z-index:5}
+.front{position:absolute;inset:0;display:grid;align-content:safe center;justify-items:start;padding:24px clamp(24px,7vw,110px);overflow-y:auto;pointer-events:auto;background:linear-gradient(90deg,rgba(14,10,7,.86),rgba(14,10,7,.55) 45%,rgba(14,10,7,.18));z-index:5}
 .front h1{font:500 clamp(32px,4.6vw,56px)/1.05 var(--sign);margin:0 0 28px;max-width:12ch;text-wrap:balance}
 .front nav{display:none;flex-direction:column;gap:10px;width:min(320px,80vw)}
-.front[data-mode=title] .for-title,.front[data-mode=pause] .for-pause{display:flex}
+.front[data-mode=title] .for-title,.front[data-mode=jump] .for-jump,.front[data-mode=pause] .for-pause{display:flex}
 .front nav button{padding:13px 20px;border-radius:11px;text-align:left;font-size:19px;background:rgba(248,241,228,.12)}
 .front nav button:hover:not(:disabled),.front nav button:focus{background:var(--ink);color:#1d150e}
+.front nav button small{display:block;margin-top:2px;font-size:13px;opacity:.65}.front nav h2{margin:8px 0 0;font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--soft)}
 .front nav button:disabled{opacity:.38;cursor:default}
 .front .for-gone{display:none;color:var(--soft)}.front[data-mode=gone] .for-gone{display:block}
 .held .prompt,.held .hearts,.held .hint{visibility:hidden}

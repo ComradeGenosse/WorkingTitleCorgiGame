@@ -30,7 +30,7 @@ export class Day {
     this.panels=doors(this.yard);
     this.butterfly=visitor(this.yard);
     this.games=new Games(this);
-    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); this.music = new RegionMusic(walk.sound); const at = new URLSearchParams(globalThis.location?.search || '').get('at'); this.dawn(at === 'morning' ? null : at); /* 'morning' is taken up by Walk.begin, once the scene is in place */
+    this.hole = [HOLE[0], 0, HOLE[1]]; if (scene) { scene.hold(); scene.sound = walk.sound; } this.air = new Air(walk.sound); this.score = new YardMusic(walk.sound); this.music = new RegionMusic(walk.sound); const at = walk.game?.at !== undefined ? walk.game.at : new URLSearchParams(globalThis.location?.search || '').get('at'); this.dawn(at === 'morning' ? null : at); /* 'morning' is taken up by Walk.begin, once the scene is in place */
   }
   stop() { this.scene?.hush(); this.score.stop(); this.music.stop(); this.air.stop(); if (this.scene) this.scene.on = false; }
   get yard() { return this.walk.world.yard; }
