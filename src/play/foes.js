@@ -14,7 +14,8 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   const events = [];
   function resetFoe(f) {
     const start = { vacuum: 'patrol', dummy: 'idle', trainer: 'ready' };
-    Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: start[f.kind] || 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base });
+    Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: start[f.kind] || 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base, turns: 0 });
+    if (f.plain) f.K = f.plain;
     if (f.kind === 'vacuum') Object.assign(f, { vx: 0, vz: 0, vy: 0, airHits: 0, counterUntil: 0 });
     if (f.kind === 'trainer') Object.assign(f, { vx: 0, vy: 0, vz: 0, airHits: 0, armorUntil: 0,
       launchUntil: 0, counterUntil: 0, nextAttack: null, maxHp: f.K.hp });
@@ -82,11 +83,11 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
       } else if (f.state === 'chase') {
         f.yaw += max(-4 * dt, min(4 * dt, wrap(atan2(dx, ds) - f.yaw)));
         if (!near) turn(f, 'patrol');
-        else if (d < 1.5) turn(f, 'wind');
+        else if (d < 1.5) { f.next?.(f); turn(f, 'wind'); }
         else roll(f, sin(f.yaw) * K.chase * dt, cos(f.yaw) * K.chase * dt);
       } else if (f.state === 'wind') { /* the warning: it stops, turns on her and shows red */
         f.yaw += max(-5 * dt, min(5 * dt, wrap(atan2(dx, ds) - f.yaw)));
-        if (f.since > K.wind) { turn(f, 'lunge'); f.dir = [sin(f.yaw), cos(f.yaw)]; events.push({ what: 'lunge', foe: f }); }
+        if (f.since > f.K.wind) { turn(f, 'lunge'); f.dir = [sin(f.yaw), cos(f.yaw)]; events.push({ what: 'lunge', foe: f }); }
       } else if (f.state === 'lunge') {
         if (!roll(f, f.dir[0] * K.lunge * dt, f.dir[1] * K.lunge * dt) || f.since > K.lungeFor) turn(f, 'rest');
       } else if (f.state === 'rest' && f.since > K.tired) turn(f, near ? 'chase' : 'patrol');

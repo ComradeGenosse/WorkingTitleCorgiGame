@@ -1,7 +1,18 @@
-import { LabCombatTrial } from './lab-combat.js';
+import { LabCombatTrial, MIXED, PATTERNS, TRAINER } from './lab-combat.js';
 import { CONTACT } from './combat.js';
 
 const { min, max, sin, cos, round, sqrt, abs } = Math;
+
+/* Combat Lab's mixed attacks on a yard vacuum. Its patterns are in the trainer's numbers, so speeds and lengths
+   are scaled to the vacuum's own; Standard is the vacuum as it was. The glint stays where the vacuum has it */
+function attack(K, name) {
+  const P = PATTERNS[name], A = Object.assign(Object.create(K), { pattern: name, parry: P.parry !== false, tell: P.tell });
+  if (P.wind) A.wind = P.wind;
+  if (P.lunge) A.lunge = K.lunge * P.lunge / TRAINER.lunge;
+  if (P.active) A.lungeFor = K.lungeFor * P.active / TRAINER.active;
+  if (P.recovery) A.tired = K.tired * P.recovery / TRAINER.recovery;
+  return A;
+}
 
 export class CampaignCombat extends LabCombatTrial {
   constructor(walk, hub) {
@@ -26,9 +37,10 @@ export class CampaignCombat extends LabCombatTrial {
     this.hub = hub;
     for (const foe of hub.machines.foes) {
       const hp = foe.kind === 'vacuum' ? 10 : 6;
-      if (foe.K.hp === hp) continue;
-      foe.K = { ...foe.K, hp };
+      if (foe.plain) continue;
+      foe.plain = foe.K = { ...foe.K, hp };
       foe.hp = hp;
+      if (foe.kind === 'vacuum') foe.next = (f) => { f.K = attack(f.plain, MIXED[f.turns++ % MIXED.length]); };
     }
   }
 
@@ -44,7 +56,7 @@ export class CampaignCombat extends LabCombatTrial {
   /* only the lunge of a vacuum can be parried; touching it before is not a blow, and a sprinkler has none */
   impactIn(foe, gap) {
     const { K, state } = foe, reach = K.r + CONTACT.padding;
-    if (foe.kind !== 'vacuum' || (state !== 'wind' && state !== 'lunge')) return null;
+    if (foe.kind !== 'vacuum' || K.parry === false || (state !== 'wind' && state !== 'lunge')) return null;
     if (-gap.height <= -CONTACT.below || -gap.height >= K.top + CONTACT.above) return null;
     let far = gap.d - reach, wait = max(0, K.wind - foe.since), left = K.lungeFor;
     if (state === 'wind' && far <= 0) return null;
@@ -65,7 +77,7 @@ export class CampaignCombat extends LabCombatTrial {
       }
       return true;
     }
-    if (!lunge || !this.parrying(this.gap(body, foe))) return false;
+    if (!lunge || foe.K.parry === false || !this.parrying(this.gap(body, foe))) return false;
     this.action.caught = this.action.age;
     this.action.success = true;
     Object.assign(foe, { state: 'stagger', since: 0, staggerFor: this.feel.stagger,

@@ -513,7 +513,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       else { kit.lathe(0, 0, 0, [[.16, 0], [.07, .05], [.06, .34], [.15, .36], [.15, .44], [0, .47]], 'paint', [.08, .25, .1], 12); kit.lathe(0, 0, .45, [[.07, 0], [.06, .03], [0, .035]], 'paint', red, 10); }
     });
     const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));
-    return { body, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
+    return { body, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), wild: eye([.75, .05, 1], .11), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
   });
   /* the Zenith light over each bed: it hangs high, and comes down to whoever rests there */
   const zeniths = BEDS.map(() => mobile((kit) => { for (const [r, col] of [[.075, [1.6, 1.25, .6]], [.045, [2.4, 2.2, 1.7]]]) kit.lathe(0, 0, 0, [[0, -r], [r * .72, -r * .72], [r, 0], [r * .72, r * .72], [0, r]], 'paint', col, 12); }));
@@ -525,7 +525,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   function reset() {
     lastZone = null; state.bones = state.opened = state.paws = state.bed = 0; state.slide = state.lift = false; state.hearts = 3; lacks.crouch = false; state.seen = {};
     lift.reset(); machines.reset(); invulnerable = 0; events.length = 0; if (rider?.mode === 'ride') rider.mode = 'free';
-    put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, ...L.stars, ...L.drops]) m.show(false);
+    put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, L.wild, ...L.stars, ...L.drops]) m.show(false);
     for (const e of entities) { e.taken = false; e.mesh.show(false); }
     for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
     gate.mesh.show(false); gateDown.mesh.show(false); for (const b of gate.solids) b.off = false;
@@ -565,7 +565,9 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       const L = looks[n], y = f.h, on = below && f.state !== 'off', jolt = f.flash > 0 ? sin(f.flash * 90) * .05 : 0, vac = f.kind === 'vacuum';
       put(L.body, f.x + jolt, f.s, y, below);
       const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .22 : .52);
-      put(L.calm, ex + jolt, es, eh, on && !red && f.state !== 'dizzy'); put(L.angry, ex, es, eh + (f.state === 'wind' ? .03 * sin(f.since * 40) : 0), on && red);
+      put(L.calm, ex + jolt, es, eh, on && !red && f.state !== 'dizzy'); /* purple: a blow that cannot be parried. A delayed one shakes only while it draws back, then waits */
+      const wild = f.K.parry === false, shake = f.state === 'wind' && f.since < f.K.wind * (f.K.tell ?? 1) ? .03 * sin(f.since * 40) : 0;
+      put(L.angry, ex, es, eh + shake, on && red && !wild); put(L.wild, ex, es, eh + shake, on && red && wild);
       L.stars.forEach((m, i) => { const a = f.yaw * .7 + i * 2 * PI / 3; put(m, f.x + .34 * cos(a), f.s + .34 * sin(a), y + f.K.top + .28, on && f.state === 'dizzy'); });
       L.drops.forEach((m, i) => { const u = ((i + (f.t * 7) % 1) / L.drops.length), d = .25 + u * (f.K.reach - .25), a = f.a; put(m, f.x + sin(a) * d, f.s + cos(a) * d, y + .36 + .09 * sin(PI * u) - .06 * u, on && f.state === 'run'); });
     });
