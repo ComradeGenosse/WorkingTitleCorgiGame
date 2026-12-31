@@ -1,6 +1,7 @@
 /* Region 1A below the overlook: the massif, the driveway, and the three branches. Graybox.
    Coordinates relative to awakening: x across, s forward toward the house (world -Z), h above the driveway.
    The ground itself is in terrain.js; what stands on it is here. */
+import { scatter } from './nature.js';
 import { sanctuary } from './sanctuary.js';
 import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
@@ -72,6 +73,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   };
 
   k.at(ox, by, oz);
+  if (veg && new URLSearchParams(globalThis.location?.search).get("nature") !== "0") scatter(k, ground);
   function wall(x, s, w, d, b, t, round = false, thin = false) {
     const o = { x0: ox + x - w, x1: ox + x + w, z0: oz - s - d, z1: oz - s + d, y0: by + b, y1: by + t, kind: 'yard', i: walls.length, thin };
     if (round) Object.assign(o, { x: ox + x, z: oz - s, r: w });

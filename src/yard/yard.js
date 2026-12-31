@@ -34,6 +34,23 @@ const FS = `fn yard_fs(a: vec4<f32>, b: vec4<f32>, c: vec4<f32>, f: FP, px: vec4
   else if (kind == 6 || kind == 12) { let S = select(vec2<f32>(1.5, 1.5), vec2<f32>(3.32, 2.95), kind == 12); let r = h01(cell2(vec2<i32>(floor(u / S)))); C *= (0.72 + 0.42 * g0.x + 0.16 * g1.y) * mix(0.93, 1.06, r) * (1.0 - 0.70 * joints(u, w, S)) * (1.0 - 0.35 * cracks(u + 7.0, max(w.x, w.y))); bumpy = 0.6; }
   else if (kind == 7) { let v = textureSample(gt, gs, u * 7.3); C *= (0.62 + 0.40 * g0.x + 0.42 * v.y) * (1.0 - 0.75 * cracks(u, max(w.x, w.y))); bumpy = 1.2; rough = 0.9; }
   else if (kind == 10) { C *= 0.55 + 0.7 * g0.x + 0.4 * g1.y; bumpy = 2.2; rough = 0.95; if (F.spare1.z > 0.0) { /* still glowing at the bottom */ let r = length(u); ember = vec3<f32>(1.0, 0.20, 0.03) * F.spare1.z * smoothstep(0.75, 0.05, r) * pow(sat(g1.x * 1.5 - 0.25 + 0.25 * (noise2(u * 9.0 + F.cam.w * 0.6) - 0.5)), 3.0) * 1.1; } } else if (kind == 13) { rough = 0.42; }
+  else if (kind >= 15 && kind <= 17) {
+    let power = c.w - 16.0;
+    let strength = abs(power);
+    let branch = 0.055 * sin(u.y * 14.0) + 0.023 * sin(u.y * 43.0);
+    let fork = abs(u.x - branch + 0.49 * max(u.y - 0.44, 0.0));
+    let edge = min(abs(u.x - branch), fork + 0.012);
+    let band = 0.014 + 0.028 * strength;
+    let line = 1.0 - smoothstep(band, band + max(w.x, 0.009), edge);
+    let pulse = 0.5 + 0.5 * cos(11.0 * u.y - sign(power) * F.cam.w * 2.5);
+    if (power > 0.0) {
+      ember = vec3<f32>(1.0, 0.47, 0.041) * strength * (line * (1.4 + pulse * 2.6) + 0.24 * exp(-edge * 13.0));
+    } else {
+      let ink = strength * (0.33 + 0.67 * line + 0.28 * pulse * exp(-edge * 6.0));
+      C = mix(C, vec3<f32>(0.002, 0.001, 0.006), min(ink, 1.0));
+      spec *= 1.0 - line;
+    }
+  }
   let n0 = N; { let A = select(vec3<f32>(1.0, 0.0, 0.0), vec3<f32>(0.0, 0.0, 1.0), abs(N.x) > 0.7); let T = normalize(A - N * dot(N, A)); let Bn = cross(N, T); if (kind != 8 && kind != 0) { N = normalize(N - (T * (gx - g1.y) + Bn * (gy - g1.y)) * bumpy * 0.35 * smoothstep(9.0, 1.5, far)); } }
   var add = vec3<f32>(0.0); if (kind == 8) { /* panes: a dim room behind, the sky in front */ let r = reflect(-V, N); let fr = 0.05 + 0.95 * pow(1.0 - sat(dot(N, V)), 5.0); add = (env_look(env, es, r, 0.06) + lamp_look(f, p, r, 0.03) * 0.8) * fr * 1.4; rough = 0.08; }
   let direct = F.sunCol.rgb * sun * (C * sat(dot(N, L)) / PI + min(ggx(N, V, L, rough, spec), 0.5) * 0.6); let glow = F.sunCol.rgb * max(L.y, 0.0) * sat(0.45 - 0.55 * n0.y) * 0.045; var sky = sky_light(f, N); { /* what faces down looks at concrete here, not at a meadow */ let k = sat(-n0.y * 1.3); sky = mix(sky, vec3<f32>(dot(sky, vec3<f32>(0.30, 0.55, 0.15))) * vec3<f32>(1.0, 0.95, 0.87) * 0.62, k); } let soft = C * (sky + glow * (1.0 - 0.6 * sat(-n0.y))) / PI + add; return mat4x4<f32>(vec4<f32>(direct + soft + ember, 1.0), vec4<f32>(mo, 0.0, 1.0), vec4<f32>(N * 0.5 + 0.5, 1.0), vec4<f32>(soft, 1.0)); }`;
