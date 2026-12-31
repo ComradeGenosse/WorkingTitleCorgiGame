@@ -65,7 +65,9 @@ export function interior(k,loose=true){
   }
   for(const x of [.6,2.2]) box(x,3.21,-4.07,1.36,.08,.19,[1,.93,.76]);
   // The coupe faces in, the longer fastback faces out. Cross sections run from nose to tail.
-  for(const [x,w,front,rear,h,yaw] of [[.02,1.84,-5.37,-.83,1.39,0],[2.76,1.96,-.48,-5.46,1.44,.044]]){
+  const cars = [[.02,1.84,-5.37,-.83,1.39,0]];
+  if(loose) cars.push([2.76,1.96,-.48,-5.46,1.44,.044]); // Clear the right bay for the cinematic vacuum shot.
+  for(const [x,w,front,rear,h,yaw] of cars){
     const p=(u,v,t)=>[x+u+(t-.5)*(rear-front)*yaw,v,front+(rear-front)*t];
     const paint=[.026,.031,.041], glass=[.034,.066,.086];
     const rows=[[0,.76,.61,.64],[.045,.94,.72,.75],[.24,1,.78,.84],[.41,1,.82,h-.04],[.57,1,.83,h],[.7,1,.84,h-.055],[.89,.99,.83,.94],[.98,.93,.8,.84],[1,.83,.72,.76]];
