@@ -31,7 +31,7 @@ class Friends extends Brains {
 
 export class Walk extends Play {
   constructor(game, world, room) {
-    super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
+    super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land, glass: world.glass, post: world.post }, room);
     this.tune.twist='B';
     this.guardMagic=world.magic;
     this.tune.motion ??= motionDefaults.motion;
