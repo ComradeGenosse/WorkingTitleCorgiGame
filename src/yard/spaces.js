@@ -359,7 +359,7 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   /* ================= the mailbox yard: fenced, with a gap one has to find ================= */
   for (const [x, s, u, v] of YARD_FENCE) {
     const l = hypot(u - x, v - s), n = max(2, ceil(l / .34)), top = 1.82;
-    for (let i = 0; i <= n; i++) { const t = i / n, a = x + (u - x) * t, b = s + (v - s) * t, y = at(a, b), h = top + .22 * sin(i * 1.7) + (i % 7 === 3 ? -.2 : 0); beam(a - (u - x) / l * .11, b - (v - s) / l * .11, a + (u - x) / l * .11, b + (v - s) / l * .11, .05, y - .3, h, 'paint', shade(cream, .78 + .25 * rand())); }
+    for (let i = 0; i <= n; i++) { const t = i / n, a = x + (u - x) * t, b = s + (v - s) * t, y = at(a, b), h = top + .22 * sin(i * 1.7) + (i % 7 === 3 ? -.2 : 0); beam(a - (u - x) / l * .11, b - (v - s) / l * .11, a + (u - x) / l * .11, b + (v - s) / l * .11, .05, y - .3, h, 'paint', shade(cream, .78 + .25 * rand())); k.flat([[a - .08, h, -b - .08], [a + .08, h, -b - .08], [a, h + .16, -b]], 'paint', shade(cream, 1.05)); k.flat([[a + .08, h, -b + .08], [a - .08, h, -b + .08], [a, h + .16, -b]], 'paint', shade(cream, .88)); }
     const ox = -(v - s) / l * .07, os = (u - x) / l * .07;
     for (const h of [.55, 1.45]) k.bar([[x + ox, h, -(s + os)], [u + ox, h, -(v + os)]], .045, 'paint', shade(cream, .7), 5);
     body(x, s, u, v, .16, -1, top);
@@ -393,7 +393,7 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   /* a violet splinter of what fell, hanging in the air */
   const splinter = (x, s, h, r) => { k.lathe(x, -s, h, [[0, -r * 1.6], [r * .62, 0], [0, r * 1.6]], 'paint', shade(violet, .75), 5); for (let i = 0; i < 4; i++) { const a = i * PI / 2 + .6; k.lathe(x + r * 1.5 * cos(a), -s + r * 1.5 * sin(a), h + r * .7 * sin(a * 3), [[0, -r * .35], [r * .2, 0], [0, r * .35]], 'paint', i % 2 ? cyan : violet, 4); } };
   /* a flat leaf one can stand on, with its rib and its stalk */
-  const leafpad = (x, s, r, top, fx, fs) => { stone(x, s, r, top, leaf, top - .3).thin = false; /* the camera stays under it, with her */ k.bar([[x - r * .9, top + .015, -s + r * .3], [x + r * .9, top + .015, -s - r * .3]], .035, 'leaf', shade(turf, 1.5), 5); k.bar([[x, top - .3, -s], [(x + fx) / 2, top * .5, -(s + fs) / 2 - .2], [fx, at(fx, fs) - .2, -fs]], .14, 'leaf', shade(turf, 1.1), 7); };
+  const leafpad = (x, s, r, top, fx, fs) => { stone(x, s, r, top, leaf, top - .3).thin = false; /* the camera stays under it, with her */ const rim = Array.from({ length: 16 }, (_, i) => { const a = i * PI / 8, d = r * (0.78 + 0.28 * abs(cos(a * 2))); return [x + d * cos(a), top + .02, -s - d * .72 * sin(a)]; }); k.flat(rim, 'leaf', shade(leaf, 1.12)); k.flat([...rim].reverse(), 'leaf', shade(leaf, .78)); k.bar([[x - r * .9, top + .03, -s + r * .3], [x + r * .9, top + .03, -s - r * .3]], .035, 'leaf', shade(turf, 1.5), 5); for (const e of [-1, 1]) k.bar([[x - r * .2, top + .028, -s], [x + r * .35, top + .028, -s + e * r * .45], [x + r * .7, top + .028, -s + e * r * .7]], .018, 'leaf', shade(turf, 1.3), 4); k.bar([[x, top - .3, -s], [(x + fx) / 2, top * .5, -(s + fs) / 2 - .2], [fx, at(fx, fs) - .2, -fs]], .14, 'leaf', shade(turf, 1.1), 7); };
 
   /* the signs on the ways that were there already */
   for (const x of [-28.95, -25.66]) band(x, 96.3, x, 97.6, .46);
@@ -406,7 +406,12 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     /* the face toward the landing: heaved slabs either side of the slot, with a crack up high on the west one, through which something glints */
     for (const [p, q] of [[x0, a], [b, x1]]) { wall((p + q) / 2, s1 - .15, (q - p) / 2, .15, -.6, top, false, false); } /* not thin: inside, the camera comes in with her */
     wall((a + b) / 2, s1 - .15, (b - a) / 2, .15, gap, top, false, false);
-    const slabs = (p, q, y0, y1, c) => beam(p, s1 - .15, q, s1 - .15, .16, y0, y1, 'paint', c);
+    const slabs = (p, q, y0, y1, c) => {
+      beam(p, s1 - .15, q, s1 - .15, .16, y0, y1, 'paint', c);
+      const m = (p + q) / 2, chip = .08 + .1 * rand();
+      face([[p + .04, y1 - .08, -s1 - .18], [m, y1 + chip, -s1 - .22], [q - .04, y1 - .05, -s1 - .17], [m, y1 - .16, -s1 - .2]], [m, y0, -s1 + .4], 'paint', shade(c, 1.08));
+      face([[p + .08, y0 + .06, -s1 - .2], [q - .06, y0 + .04, -s1 - .19], [q - .1, y0 + .28, -s1 - .23], [p + .12, y0 + .3, -s1 - .24]], [m, y1, -s1 + .4], 'dirt', shade(clay, .7));
+    };
     slabs(x0 - .1, -10.55, -.4, 2.0, stoneC); slabs(-10.55, -9.85, -.4, .62, shade(stoneC, .9)); slabs(-10.55, -9.85, .98, 1.85, shade(stoneC, 1.08)); slabs(-9.85, a, -.4, 1.72, shade(stoneC, .95));
     slabs(a, b, gap, 1.55, shade(stoneC, 1.12)); slabs(b, -7.0, -.4, 1.95, shade(stoneC, .9)); slabs(-7.0, x1 + .1, -.4, 1.6, stoneC);
     /* Continuous breaks across the face make the separate chunks read as the same sheet of paving. */
