@@ -1,0 +1,705 @@
+[
+  {
+    "name": "old-side",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "old-three",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "old-rear",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "rear",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-side",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-three",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-rear",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "rear",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-side",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-three",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-rear",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "rear",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-side",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-three",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-rear",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "rear",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-miss",
+    "course": "Spark Twist · miss",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-dry",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": false
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "A-live",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "A",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": false,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-miss",
+    "course": "Spark Twist · miss",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-dry",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": false
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "B-live",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": false,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-miss",
+    "course": "Spark Twist · miss",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-dry",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": false
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": true,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "C-live",
+    "course": "Spark Twist · catch",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "C",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "side",
+    "solo": false,
+    "focus": 0.56,
+    "far": 2.23,
+    "follow": 24
+  },
+  {
+    "name": "old-Light-front",
+    "course": "Light · front",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Light-left",
+    "course": "Light · left",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Light-rear",
+    "course": "Light · rear",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Light-right",
+    "course": "Light · right",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Heavy-front",
+    "course": "Heavy · front",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Heavy-left",
+    "course": "Heavy · left",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Heavy-rear",
+    "course": "Heavy · rear",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "old-Heavy-right",
+    "course": "Heavy · right",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Light-front",
+    "course": "Light · front",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Light-left",
+    "course": "Light · left",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Light-rear",
+    "course": "Light · rear",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Light-right",
+    "course": "Light · right",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Heavy-front",
+    "course": "Heavy · front",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Heavy-left",
+    "course": "Heavy · left",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Heavy-rear",
+    "course": "Heavy · rear",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  },
+  {
+    "name": "B-Heavy-right",
+    "course": "Heavy · right",
+    "setup": "New · Balanced",
+    "place": "combatlab",
+    "tune": {
+      "twist": "B",
+      "sparkles": true
+    },
+    "size": [
+      720,
+      640
+    ],
+    "view": "three",
+    "solo": true,
+    "focus": 0.407,
+    "far": 2.08,
+    "follow": 24
+  }
+]

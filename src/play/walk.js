@@ -30,6 +30,8 @@ class Friends extends Brains {
 export class Walk extends Play {
   constructor(game, world, room) {
     super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
+    this.tune.twist='B';
+    this.guardMagic=world.magic;
     this.tune.motion ??= motionDefaults.motion;
     /* the campaign moves its legs as the labs open: stride and weight; only the picture, the path is the same */
     this.tune.anim ??= 'weight'; /* performances (perform.js) are not approved for the campaign yet: only with ?flair=moderate and the like in the address */ this.tune.flair ??= new URLSearchParams(globalThis.location?.search || '').get('flair') || 'off'; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
@@ -50,6 +52,7 @@ export class Walk extends Play {
     if (this.pad.extraKeys) Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
   }
   endRegionCombat() {
+    this.guardMagic?.sparkTwist?.(null);
     this.campaignCombat = null; this.glint?.update(0, []);
     if (this.pad.extraKeys) {
       delete this.pad.extraKeys.KeyJ;
@@ -104,6 +107,7 @@ export class Walk extends Play {
   }
   show(grass) { this.friends.states[0] = this.states[0]; this.lead.tilt ||= [0, 0]; if (this.lead.fresh) { this.herd.dogs[0].fresh = true; this.lead.fresh = false; } for(const d of this.dogs.slice(1)) d.y+=d.lift||0;
     this.friends.show(grass);
+    if (this.campaignCombat) this.guardMagic?.sparkTwist?.(this.states[0]?.twist,true,this.body.p[1]);
     for(const d of this.dogs.slice(1)) d.y-=d.lift||0; const D = this.day; if (this.scene && !this.scene.on && (D?.phase === 'shadows' || D?.phase === 'night' || D?.phase === 'touch')) this.scene.write(); }
   shows() { return true; }
 }

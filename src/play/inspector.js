@@ -1,7 +1,7 @@
 // The animation bench of the Motion Lab: slow motion, single pictures forward and back, bones, paws on the ground, a second skeleton moving another way on the same path.
 // Everything is drawn on a flat canvas above the picture, so the renderer gets no new passes. Only the labs create it.
 import {Vector3} from 'three/webgpu';
-import {Dog,DOGS} from '../dog/herd.js';
+import {Dog,DOGS,poseDefense} from '../dog/herd.js';
 import {Runner} from './moves.js';
 import {anims} from './stride.js';
 import {levels} from './clips.js';
@@ -84,7 +84,7 @@ export class Inspector {
   tick(dt) { /* how much time may pass now */ if (this.steps>0) { this.steps--; return 1/60; } return this.paused ? 0 : dt*this.speed; }
   toes(d) { return LEGS.map((k,n)=>{ const leg=n<2 ? d.legs.front : d.legs.hind; return new Vector3(0,-leg.c[0],leg.paw+0.03-leg.c[1]).applyMatrix4(d.bones[(n<2 ? 'wr' : 'hk')+k[1]].matrixWorld); }); }
   measure(r,d) {
-    const T=this.toes(d), down=r.legs.map(l=>l.up<0 && !l.air), was=this.was, slip=T.map((t,n)=>was.T && was.i===r.i && was.down[n] && down[n] ? Math.hypot(t.x-was.T[n].x,t.z-was.T[n].z)*1000 : 0);
+    const T=this.toes(d), down=r.legs.map(l=>l.up<0 && !l.air && !r.state?.twist?.lift && !(r.state?.feet?.[l.k]?.[1]>0.03)), was=this.was, slip=T.map((t,n)=>was.T && was.i===r.i && was.down[n] && down[n] ? Math.hypot(t.x-was.T[n].x,t.z-was.T[n].z)*1000 : 0);
     this.past.push({down,slip,T}); if (this.past.length>150) this.past.shift(); this.was={T,down,i:r.i};
   }
   draw() {
@@ -96,7 +96,7 @@ export class Inspector {
     const bones=(d,i,color,shift)=>{ const T=this.toes(d), J=k=>k.startsWith('tip') ? T[+k[3]] : d.bones[k] && new Vector3().setFromMatrixPosition(d.bones[k].matrixWorld), P=k=>{const q=J(k); return q && at(shift ? q.add(shift) : q);}; c.strokeStyle=c.fillStyle=color; c.lineWidth=2; for (const chain of CHAINS) { const L=chain.map(P).filter(Boolean); L.forEach((q,n)=>{ dot(q,2.6); if (n) line(L[n-1],q); }); } };
     if (this.ghost && this.shade?.s) {
       const {r:g,s}=this.shade, rig=this.rigs[g.i]??=new Dog(DOGS[g.i],{meshes:{tongue:{}}},{}), tilt=g.loadState || g.room.paw ? g.tilt : [0,0];
-      rig.place.position.set(g.x,g.y,g.z); rig.place.rotation.set(tilt[0],g.yaw,tilt[1],'YXZ'); rig.place.updateMatrixWorld(true); rig.film.poseBones(rig,{...s,x:0,z:0,yaw:0}); s.settlePaws?.(rig.bones); rig.place.updateMatrixWorld(true);
+      rig.place.position.set(g.x,g.y,g.z); rig.place.rotation.set(tilt[0],g.yaw,tilt[1],'YXZ'); poseDefense(rig.place,s); rig.place.updateMatrixWorld(true); rig.film.poseBones(rig,{...s,x:0,z:0,yaw:0}); s.settlePaws?.(rig.bones); rig.place.updateMatrixWorld(true);
       bones(rig,g.i,'#ffb35c',this.beside ? new Vector3().setFromMatrixColumn(cam.matrixWorld,0).setY(0).normalize().multiplyScalar(0.75) : null);
     }
     if (this.bones) bones(d,r.i,'#e8fff6');

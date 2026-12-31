@@ -16,6 +16,8 @@ export class CombatLab extends Play {
     this.visuals = new LabVisuals(world.glass, world.scene);
     this.glint = new Glint(world);
     Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
+    this.tune.twist='B';
+    this.tune.sparkles=true;
     this.rate = 1;
     this.nip = this.boop = true;
     this.far = 2.8;

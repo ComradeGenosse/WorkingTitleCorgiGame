@@ -2,7 +2,7 @@
 // not where the animation asked for them. Used by test/anim.mjs; run alone for a table:
 //   node test/anim-rig.mjs [course] [motion]
 import {Vector3} from 'three/webgpu';
-import {Dog,DOGS} from '../src/dog/herd.js';
+import {Dog,DOGS,poseDefense} from '../src/dog/herd.js';
 import {replay} from './motion-run.mjs';
 import {pathToFileURL} from 'node:url';
 
@@ -16,6 +16,7 @@ export function rig(r,s) {
   const tilt=r.loadState || r.solved ? r.tilt : [0,0];
   d.place.position.set(r.x,r.y,r.z);
   d.place.rotation.set(tilt[0],r.yaw,tilt[1],'YXZ');
+  poseDefense(d.place,s);
   d.place.updateMatrixWorld(true);
   d.film.poseBones(d,{...s,x:s.dx||0,z:s.dz||0,yaw:0});
   s.settlePaws?.(d.bones);

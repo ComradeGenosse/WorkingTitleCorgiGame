@@ -32,7 +32,7 @@ const BIG = {
 
 export class Magic {
   constructor(herd, post) { Object.assign(this, { herd, post, warm: 3, calm: !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches }); this.clear(); } // warm: for its first three pictures, still behind the loading screen, everything is drawn once, so that the first change of dogs does not wait for the graphics card to learn it
-  clear() { this.run = null; this.bursts = [null, null]; this.next = 0; this.last = -9; this.clock = 0; this.on = false; }
+  clear() { this.trail=null; this.run = null; this.bursts = [null, null]; this.next = 0; this.last = -9; this.clock = 0; this.on = false; }
   /* from goes, to comes. o: at() where the star is, v() how fast it moves along, ground: height of the floor, eye: where it is seen from, turns: by how much the camera will have gone around when the star is there (radians), T: how long it takes, big: the great version, light: brightness of the burst (1), arrive: nobody leaves, she only appears, boom(): called when it bursts */
   start(from, to, o) {
     const r = this.run; if (r && !r.burst && !o.arrive) { r.to = to; return; } /* changed her mind before the star has burst: then somebody else comes out of it */
@@ -101,6 +101,40 @@ export class Magic {
     this.bursts.forEach((q, k) => { if (!q) return; const { P, t, C, soft } = q, W = P.wave, x = t / W[4], a = k * 4, B = herd.B, first = herd.first[q.who[1]], n = herd.dogs[q.who[1]].count.short; if (x < 1 && q === this.newest()) { set('shock', W[0] * (1 - exp(-W[1] * t)), W[2] * (1 + 2.5 * x), W[3] * (1 - x) ** 1.5 * (0.4 + 0.6 * soft), 1.1 * soft * (1 - x) ** 2); set('shockC', ...C, P.core[0] * own * soft * exp(-t / P.core[1])); const f = P.flash[0] * own * soft * exp(-t / P.flash[1]), h = exp(-t / (P.flash[1] * 0.6)); set('glow', 1.0, mix(0.36, 0.66, h), mix(0.10, 0.36, h), f); if (!r || r.burst) { F[slot.star].set(...(r ? r.C : C), 0); } if (post) post.L.z = 1 + 0.7 * soft * exp(-t / P.flash[1]); /* more than this lies over the picture like fog */ } if (t < P.loose[2]) { herd.loose = true; B[a].set(...C, t); B[a + 1].set(...q.v, q.low); B[a + 2].set(min(STRAYS, P.loose[0]), P.loose[1], P.loose[2], P.loose[3] * own * soft); B[a + 3].set(first, n, 0, 0); } });
   }
   newest() { const [a, b] = this.bursts; return !a ? b : !b ? a : a.t < b.t ? a : b; }
+  // Reuse the three transformation strand emitters, including Prana's actual
+  // coat colours and their depth test. A dog change always has first claim.
+  sparkTwist(pose,enabled,ground) {
+    const {herd}=this, B=herd.B;
+    if (this.run || this.bursts.some(Boolean)) { this.trail=null; return; }
+    if (!enabled || !pose) {
+      if (this.trail) { this.on=herd.loose=false; this.trail=null; }
+      return;
+    }
+    const {source,t,u,caught,side}=pose, d=herd.dogs[0];
+    if (this.trail?.source!==source) this.trail={source,last:-1,points:[]};
+    const q=this.trail, e=d.bones[side>0?'wrL':'wrR'].matrixWorld.elements;
+    const tip=[e[12],e[13]+0.04,e[14]];
+    const yaw=source.yaw, forward=[sin(yaw),0,cos(yaw)];
+    if (caught!=null && !q.burst) q.burst=tip.map((x,i)=>x+0.095*forward[i]);
+    const live=pose.hold>0.1 || (pose.lift>0 && u<0.94);
+    if (live && t-q.last>=0.014) {
+      const prev=q.points[0]?.tip||tip;
+      q.points.unshift({tip,t,span:prev.map((v,i)=>v-tip[i])}); q.points.length=min(3,q.points.length); q.last=t;
+    }
+    for (const i of [0,4,8]) B[i].w=-1;
+    let slot=0;
+    const emit=(point,age,v,count,speed,life,power,stroke=false)=>{
+      if (age>=life || slot>=12) return;
+      B[slot].set(...point,age+0.009);
+      B[slot+1].set(...v,ground);
+      B[slot+2].set(count,speed,life,power*(this.calm?0.42:1));
+      B[slot+3].set(herd.first[0],d.count.short,stroke?-2:-1,0);
+      slot+=4;
+    };
+    if (q.burst) emit(q.burst,t-caught+0.021,[forward[0]*3,1.6,forward[2]*3],245,3.36,0.255,17);
+    for (const p of q.points) emit(p.tip,t-p.t,p.span,q.burst?110:48,1.46,0.154,15,true);
+    this.on=herd.loose=slot>0;
+  }
   streaks(r, own) { const { P, t, C } = r, B = this.herd.B; this.herd.loose = true; B[8].set(...C, t); B[9].set(0, 0, 0, 0); B[10].set(min(STRAYS, P.drawn[0]), P.drawn[1], 1, P.drawn[2] * own); B[11].set(this.herd.first[r.from], this.herd.dogs[r.from].count.short, 1, P.fall[1]); }
   // Match fx_size in magic.wgsl.js for the eyes, collar, tag and tongue. Ease the last fraction of the spring to rest even at maximum squish.
   skin(p, t, S, come, C) {
