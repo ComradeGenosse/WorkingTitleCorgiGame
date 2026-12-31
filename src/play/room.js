@@ -48,11 +48,15 @@ function course() {
   for (let i=0;i<7;i++) B.push(box(23,25,0,0.055*(4-Math.abs(i-3)),2.5-i*0.64,3.14-i*0.64));
   B.push(box(31,31.2,0,2.3,-3,3),box(31,34,0,2.3,-3.2,-3));
   B.push(deck(26,29,-8,-6),deck(27.1,27.9,-10.25,-9.35,0.14),deck(26.8,28.2,-13.5,-11.9,0.27));
-  return { boxes: B, robots: R, bones: G, sides: S };
+  // Real slopes, further out: up 17°, a landing, down 25°; beside it rolling ground. Each ramp falls or rises along z and fills the whole width of its deck.
+  B.push(deck(40,44,-9.5,8,0),deck(45,49,-9.5,8,0),box(40,44,0,1.1,-3,-0.6));
+  const H=[{x0:40,x1:44,z0:-0.6,z1:3,y0:1.1,y1:0},{x0:40,x1:44,z0:-5.4,z1:-3,y0:0,y1:1.1}];
+  for (let i=0;i<4;i++) H.push({x0:45,x1:49,z0:2.1-i*1.8,z1:3-i*1.8,y0:0.18,y1:0},{x0:45,x1:49,z0:1.2-i*1.8,z1:2.1-i*1.8,y0:0,y1:0.18});
+  return { boxes: B, robots: R, bones: G, sides: S, ramps: H };
 }
 
 export class Room {
-  constructor(layout = course()) { Object.assign(this, layout); this.start ??= [0, 0, 1.6, PI]; this.deep = -3.2; this.t = 0; this.events = []; this.boxes.forEach((b, i) => { b.i = i; b.base = [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]; b.moved = b.path ? [0, 0, 0] : null; }); this.solids = this.boxes; this.movers = this.boxes.filter((b) => b.path); this.reset(); }
+  constructor(layout = course()) { Object.assign(this, layout); if (this.ramps) { this.earth = { earth: true, x0: -1e6, x1: 1e6, y0: -1e6, y1: 0, z0: -1e6, z1: 1e6 }; this.land = (x, z) => { let h = -99; for (const r of this.ramps) if (x > r.x0 && x < r.x1 && z >= r.z0 && z <= r.z1) h = max(h, r.y0 + (r.y1 - r.y0) * (z - r.z0) / (r.z1 - r.z0)); return h; }; } this.start ??= [0, 0, 1.6, PI]; this.deep = -3.2; this.t = 0; this.events = []; this.boxes.forEach((b, i) => { b.i = i; b.base = [b.x0, b.x1, b.y0, b.y1, b.z0, b.z1]; b.moved = b.path ? [0, 0, 0] : null; }); this.solids = this.boxes; this.movers = this.boxes.filter((b) => b.path); this.reset(); }
   reset() { for (const b of this.boxes) { b.off = false; b.cracked = b.kind === 'crack'; } for (const g of this.bones) g.got = false; for (const r of this.robots) { r.p = [...r.home]; r.away = 0; r.dip = 0; r.fly = null; } this.step(0); }
   step(dt) {
     this.t += dt; for (const b of this.movers) { const [x, y, z] = b.path(this.t), o = b.base, n = [o[0] + x, o[2] + y, o[4] + z]; b.moved[0] = n[0] - b.x0; b.moved[1] = n[1] - b.y0; b.moved[2] = n[2] - b.z0; b.x0 = n[0]; b.x1 = o[1] + x; b.y0 = n[1]; b.y1 = o[3] + y; b.z0 = n[2]; b.z1 = o[5] + z; if (b.kind === 'press') { const down = b.y0 < o[2] - 0.5 * 1.5; if (b.moved[1] === 0 && b.was < 0 && down) this.events.push({ what: 'slam', at: [(b.x0 + b.x1) / 2, b.y0, (b.z0 + b.z1) / 2], box: b }); b.was = b.moved[1]; } }
@@ -66,7 +70,7 @@ export class Room {
   fling(r, dir) { r.away = 3; r.fly = [dir[0] * 6, 3.6, dir[1] * 6]; this.events.push({ what: 'fling', at: [...r.p], robot: r }); }
   sideAt(p) { return this.sides.find((s) => p[0] > s.x0 && p[0] < s.x1 && p[2] > s.z0 && p[2] < s.z1 && p[1] > s.y0 && p[1] < s.y1); }
   /* the top of the highest thing at (x, z) that is not above y */
-  floor(x, z, y) { let h = -99; for (const b of this.solids) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y && b.y1 > h) h = b.y1; return h; }
+  floor(x, z, y) { let h = this.ramps ? this.land(x, z) : -99; if (h > y) h = -99; for (const b of this.solids) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= y && b.y1 > h) h = b.y1; return h; }
   /* how far one can go from a in direction d (length 1) before hitting something, at most `far`. r: how thick the feeler is */
   feel(a, d, far, r = 0) { let best = far; for (const b of this.solids) { if (b.off) continue; let t0 = 0, t1 = best; for (const [k, lo, hi] of [[0, b.x0, b.x1], [1, b.y0, b.y1], [2, b.z0, b.z1]]) { if (abs(d[k]) < 1e-9) { if (a[k] < lo - r || a[k] > hi + r) { t1 = -1; break; } continue; } const u = (lo - r - a[k]) / d[k], v = (hi + r - a[k]) / d[k]; t0 = max(t0, min(u, v)); t1 = min(t1, max(u, v)); if (t0 > t1) break; } if (t0 <= t1 && t0 < best) best = t0; } return best; }
 }

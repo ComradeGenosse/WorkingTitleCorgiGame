@@ -2,6 +2,7 @@
 // Paws that carry her stay where they were put down, also at a gallop. Lengths inside a pose are in the measure of the films (metres / SCALE); +z is ahead, +x her left.
 import { support } from './contact.js';
 import { active } from './motion.js';
+import { fine, step, feet } from './stride.js'; import { plant } from './limbs.js'; import { land, leap, weigh, strike } from './weight.js';
 import { Dog } from '../dog/brain.js'; import { SCALE as S } from '../dog/size.js';
 const { sin, cos, abs, min, max, hypot, atan2, exp, PI, sign } = Math, TAU = 2 * PI, clamp = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t, sstep = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, wrap = (a) => a - TAU * Math.round(a / TAU), frac = (x) => x - Math.floor(x), wrap1 = (x) => x - Math.round(x), near = (a, b, w, dt) => a + (b - a) * (1 - exp(-w * dt));
 /* when in a round each paw comes down: walk, trot, and the gallop of a dog, where both hind paws push one after the other, she flies stretched out, lands on the front paws, and flies again with all four gathered under her */
@@ -16,11 +17,11 @@ export class Runner extends Dog {
     super(i, legs, { height: () => 0 }, [spot[0], spot[2], spot[3]]); this.rig=legs; this.land = { height: (x, z) => this.under_(x, z) }; this.room = room; this.floorY = spot[1]; this.k = { g: 0, air: 0, low: 0, dash: 0, slide: 0, coil: 0, pitch: 0, arch: 0, lean: 0, shift: 0, edge: 0, rate: 0, speed: 0, head: 0, flat: 0, stream: 0 }; this.squash = [0, 0]; this.nose = [0, 0]; this.off = [0, 0, 0]; this.step_ = 0; this.air = 0; this.v0 = 5; this.vis = { x: spot[0], y: spot[1], z: spot[2], yaw: spot[3], hidden: false }; this.puffs = []; this.paw = FEETS.map(() => ({ o: [0, 0, 0, 0] })); this.pose_ = blend([['top', 1]]); this.still = 9;
   }
   /* the ground under a place. Where there is none within reach, a paw hangs level with the others */
-  under_(x, z) { const y = this.floorY ?? 0; if (!this.room || this.carried) return y; if (this.room.paw) return this.room.paw(x, z, y); const h = this.room.floor(x, z, y + 0.13); return h < y - 0.10 ? y : h; }
+  under_(x, z) { const y = this.floorY ?? 0; if (!this.room || this.carried) return y; if (this.room.paw) return this.room.paw(x, z, y); const slope = fine(this.tune) && this.P?.earth ? 0.20 : 0, h = this.room.floor(x, z, y + 0.13 + slope); return h < y - 0.10 - slope ? y : h; }
   // puts her somewhere else at once
-  jumpTo(x, y, z, yaw) { this.loadState = this.release = this.delta = this.lastAction = null; this.jumps = (this.jumps || 0) + 1; this.vis = { x, y, z, yaw, hidden: false }; this.floorY = this.y = y; this.x = x; this.z = z; this.yaw = yaw; this.off = [0, 0, 0]; this.v = 0; this.rate = 0; this.squash = [0, 0]; for (const l of this.legs) { l.p = l.from = l.to = this.under(l.rest); l.up = -1; l.high = 0; l.o = [0, 0, 0, 0]; } this.fresh = true; }
+  jumpTo(x, y, z, yaw) { this.loadState = this.release = this.delta = this.lastAction = this.mass = null; this.stepping = false; this.jumps = (this.jumps || 0) + 1; this.vis = { x, y, z, yaw, hidden: false }; this.floorY = this.y = y; this.x = x; this.z = z; this.yaw = yaw; this.off = [0, 0, 0]; this.v = 0; this.rate = 0; this.squash = [0, 0]; for (const l of this.legs) { l.p = l.from = l.to = this.under(l.rest); l.up = -1; l.high = 0; l.o = [0, 0, 0, 0]; } this.fresh = true; }
   /* takes over from another dog in the middle of whatever he does: same place, same stride */
-  like(o) { const v = o.vis; this.jumpTo(v.x, v.y, v.z, o.yaw); Object.assign(this.k, o.k); for (const q of ['phase', 'way', 'v', 'trot', 'air', 'v0', 'fell', 'wasGround', 'lastY', 'still', 'rate', 'duty', 'cad', 'floorY', 'puffed']) if (o[q] !== undefined) this[q] = o[q]; this.squash = [...o.squash]; this.nose = [...o.nose]; this.off = [...o.off]; this.legs.forEach((l, n) => { const q = o.legs[n], a = this.under(l.rest), b = o.under(q.rest); for (const w of ['off', 'up', 'T', 'h0', 'air', 'high', 'since', 'own', 'set']) l[w] = q[w]; l.set = 0; l.p = [a[0] + q.p[0] - b[0], a[1] + q.p[1] - b[1]]; l.o = [...(q.o || [0, 0, 0, 0])]; if (q.b0) l.b0 = [...q.b0]; }); }
+  like(o) { const v = o.vis; this.jumpTo(v.x, v.y, v.z, o.yaw); Object.assign(this.k, o.k); for (const q of ['phase', 'way', 'v', 'trot', 'air', 'v0', 'fell', 'wasGround', 'lastY', 'still', 'rate', 'duty', 'cad', 'floorY', 'puffed']) if (o[q] !== undefined) this[q] = o[q]; this.squash = [...o.squash]; this.nose = [...o.nose]; this.off = [...o.off]; this.legs.forEach((l, n) => { const q = o.legs[n], a = this.under(l.rest), b = o.under(q.rest); for (const w of ['off', 'up', 'T', 'h0', 'air', 'high', 'since', 'own', 'set']) l[w] = q[w]; l.set = 0; l.p = [a[0] + q.p[0] - b[0], a[1] + q.p[1] - b[1]]; l.o = [...(q.o || [0, 0, 0, 0])]; if (q.b0) l.b0 = [...q.b0]; if (fine(this.tune)) { l.jump = this.jumps; for (const w of ['tag', 'y', 'face', 'g0', 'g1', 'bump', 'push', 'twist']) l[w] = q[w]; l.res = [...(q.res || [0, 0, 0, 0])]; } }); }
   /* P: how body.js sees her: { p, v, yaw, ground, mode, since, low, lowFor, dir }; back: seconds since the last picture */
   follow(P, dt) {
     const { k } = this, was = this.vis, [vx, vy, vz] = P.v, speed = hypot(vx, vz), T = this.tune; if (P.mode === 'gone') { this.vis.hidden = true; return; } if (was.hidden) this.jumpTo(P.p[0], P.p[1], P.p[2], P.yaw); this.carried = P.mode === 'ride'; const x0 = this.x, z0 = this.z;
@@ -49,13 +50,13 @@ export class Runner extends Dog {
     } else this.loadState=null;
     // how fast, and which way of going
     this.v = near(this.v, speed, 30, dt); k.speed = this.v; /* one way of going at a time: she changes it at once and keeps it for a while, never something in between */ const way = (this.way = P.low ? (speed > 0.9 ? 'trot' : 'walk') : speed > (this.way === 'gallop' ? 1.65 : 2.05) ? 'gallop' : speed > (this.way === 'walk' ? 0.85 : 0.65) ? 'trot' : 'walk'); const flying = air || P.mode === 'dash', G = way === 'gallop' ? 1 : 0; k.g = near(k.g, P.mode === 'charge' ? 1 : G, 14, dt); this.trot = near(this.trot, way === 'walk' ? 0 : 1, 10, dt); k.air = near(k.air, flying ? 1 : 0, flying ? 30 : 24, dt); k.low = near(k.low, P.low ? 1 : 0, 24, dt); k.dash = near(k.dash, P.mode === 'dash' ? 1 : 0, 34, dt); k.slide = near(k.slide, P.mode === 'slide' ? 1 : 0, 26, dt); if (this.sploot > 0) { /* flat on her belly, hind legs stretched out behind: how corgis lie. Only Nara's model can lie down in the ordinary way */ k.low = max(k.low, this.sploot); k.slide = max(k.slide, this.sploot); } k.coil = near(k.coil, P.low && this.i === 1 && speed < 0.5 ? 1 : 0, 18, dt);
-    if (this.wasGround && air && P.mode !== 'dash') { this.v0 = max(2.5, vy); this.air = 0; } if (air) this.air += dt; else this.air = 0;
+    if (this.wasGround && air && P.mode !== 'dash') { this.v0 = max(2.5, vy); this.air = 0; if (T?.anim === 'weight' && vy > 1) leap(this); } if (air) this.air += dt; else this.air = 0;
     if (air) this.fell = min(vy, 0); if (!this.wasGround && !air) this.landed(-(this.fell || 0), speed); this.wasGround = !air; this.still = speed < 0.05 && !air ? this.still + dt : 0;
-    this.go(P, dt, flying, speed, f); this.P = P; this.lift = (P.p[1] / S) * 0.5; const n = this.vis; n.x = this.x; n.y = this.y; n.z = this.z; n.yaw = this.yaw; n.hidden = false;
+    if (fine(T)) step(this, P, dt, flying, speed, f); else this.go(P, dt, flying, speed, f); this.P = P; this.lift = (P.p[1] / S) * 0.5; const n = this.vis; n.x = this.x; n.y = this.y; n.z = this.z; n.yaw = this.yaw; n.hidden = false;
   }
   /* on ground that slopes: her body lies along it, and as high as her four paws on average */
   settle(dt, air) { const y = this.ground(), k = 1 - exp(-dt * (air ? 5 : 13)), T = (this.tilt ||= [0, 0]); for (const i of [0, 1]) T[i] += ((air ? 0 : clamp(this.slope[i], -0.7, 0.7)) - T[i]) * k; this.sag = near(this.sag || 0, air ? 0 : clamp(y - this.floorY, -0.16, 0.16), air ? 8 : 16, dt); this.y += this.sag; }
-  landed(v, speed) { const k = clamp(v / 7, 0.15, 1.3); this.squash[1] -= 2.7 * k; this.nose[1] += 2.2 * k; if (speed > 1.5) {
+  landed(v, speed) { const k = clamp(v / 7, 0.15, 1.3); if (this.tune?.anim === 'weight') land(this, v); else { this.squash[1] -= 2.7 * k; this.nose[1] += 2.2 * k; } if (speed > 1.5) {
       if (active(this.tune)) this.phase += clamp(wrap1(0.44-this.phase),-0.08,0.08);
       else this.phase = Math.floor(this.phase) + 0.44;
     } if (v > 2) this.puffs.push({ at: [this.x, this.y, this.z], n: Math.round(3 + 5 * k), v: 0.5 + 0.5 * k }); }
@@ -90,6 +91,7 @@ export class Runner extends Dog {
       if (l.up < 0) { if (load) l.groundY=this.under_(...l.p); const q = here(l.p), push = busy ? clamp((own / duty - 0.45) / 0.55) : 0; l.high = 0; l.o = [q[0], 0, q[1], push * push * mix(0.35, 0.85, g) * clamp(speed / 2)]; if (l.set > 0) { l.set -= dt; const e = clamp(l.set / 0.045); for (let i = 0; i < 4; i++) l.o[i] = mix(l.o[i], l.from4[i], e * e); } }
     });
   }
+  airMix(P, speed, hop) { return hop ? blend([['fly', 1], ['dash', 0.4]]) : blend(this.airPose(P, speed)); }
   airPose(P, speed) { // which mixture of poses fits this moment
     if (P.mode === 'dash') return [['dash', 1]]; if (P.mode === 'bonk') return [['hit', 1]]; const vy = P.v[1], r = clamp(vy / this.v0, -1, 1), run = sstep(1, 3.8, speed), off = sstep(0.35, 0.95, r), down = sstep(-0.15, -0.75, r), mid = max(0, 1 - off - down), far = P.p[1] - this.room.floor(P.p[0], P.p[2], P.p[1] + 0.02), hang = P.full ? 1 : 0; void far;
     return [['off', off * (1 - hang)], ['spring', off * hang], ['top', mid * (1 - 0.8 * run)], ['fly', mid * 0.8 * run + down * 0.25 * run], ['down', down]];
@@ -105,6 +107,7 @@ export class Runner extends Dog {
     const { k, i } = this, P = this.P || { mode: 'free', v: [0, 0, 0] }, T = this.pose_, ph = this.phase, g = k.g * (1 - k.air) * (1 - k.slide), A = k.air, amp = clamp(k.speed / 4.4, 0.5, 1.25), spring = (q, w, z) => { for (let n = 0; n < 4; n++) { const d = dt / 4; q[1] += (-w * w * q[0] - 2 * z * w * q[1]) * d; q[0] += q[1] * d; } return q[0]; }, squash = clamp(spring(this.squash, 25, 0.52), -0.085, 0.05), nose = clamp(spring(this.nose, 21, 0.6), -0.2, 0.25), W = this.c.walk[0];
     // gallop
     const c1 = cos(TAU * (ph - OPEN)), c2 = cos(2 * TAU * (ph - OPEN)); const { arch: AR, bound: BO } = this.how; let bob = g * (0.024 * BO * amp * c2 - 0.012), pitch = -g * 0.115 * mix(1, BO, 0.7) * amp * cos(TAU * (ph - 0.10)), arch = -g * (0.25 * AR * amp * c1 - 0.03); s.roll += g * 0.03 * sin(TAU * (ph - 0.2)); s.spineBend = mix(s.spineBend, 0.12 * sin(TAU * ph), g); s.hipSway = mix(s.hipSway, 0.25 * sin(TAU * ph), g);
+    const heavy = this.tune?.anim === 'weight'; if (heavy) { const B = weigh(this, s, dt, W); bob = B.bob; pitch = B.pitch; arch = B.arch; }
     // air
     k.pitch = near(k.pitch, T.pitch, k.dash > 0.3 ? 30 : 15, dt); k.arch = near(k.arch, T.arch, k.dash > 0.3 ? 30 : 15, dt); pitch = mix(pitch, k.pitch, A); arch = mix(arch, k.arch, A);
     // low: crouching, crawling, sliding on the belly, coiled like a spring
@@ -113,7 +116,7 @@ export class Runner extends Dog {
     const wind = P.mode === 'windup' ? 1 : 0, ch = P.mode === 'charge' ? 1 : 0; k.head = near(k.head, wind + ch, 18, dt); pitch += 0.10 * k.head; bob -= 0.035 * k.head;
     s.bob = s.bob * (1 - max(g, A)) + bob + squash; s.pitch = s.pitch * (1 - max(g, A)) + pitch + nose * (1 - A); s.arch = arch - 1.1 * min(0, squash) * 1.6; s.rear = (s.rear || 0) * (1 - 0.7 * max(g, A));
     k.lean = near(k.lean, clamp(-this.rate * k.speed * 0.012, -0.30, 0.30) * (1 - A), 14, dt); s.roll += k.lean;
-    if (this.loadState) {
+    if (this.loadState && !heavy) {
       const {drive,side}=this.loadState, strength=this.tune.weightGain ?? 1;
       const weight=strength*(i===1 ? 1.12 : 1);
       s.pitch-=0.115*drive*weight;
@@ -132,7 +135,7 @@ export class Runner extends Dog {
     if (this.doing) { const q = this.doing; q.t += dt; const u = q.t / q.T; if (u >= 1) this.doing = null; else { const b = q.what === 'nip' ? sin(PI * u ** 0.7) : sstep(0, 0.38, u) * (1 - sstep(0.60, 1, u)), n = q.what === 'nip'; s.neckPitch += (n ? 0.62 : 0.50) * b; s.headPitch -= (n ? 0.58 : 0.46) * b; s.pitch += 0.05 * b; s.bob -= 0.010 * b; if (n) { s.jaw = u < 0.55 ? max(s.jaw, 0.34 * sin(PI * min(1, u / 0.55))) : 0; s.squint = max(s.squint, 0.3 * b); } else { s.jaw *= 1 - b; s.tongue *= 1 - b; s.squint = max(s.squint, 0.45 * b); } } }
     if (this.headUp > 0) { const b = this.headUp * k.slide; s.neckPitch -= 0.80 * b; s.headPitch += 0.62 * b; }
     if (this.asleep > 0) s.lidL = s.lidR = max(s.lidL, this.asleep);
-    s.feet = this.paws();
+    s.feet = fine(this.tune) ? feet(this) : this.paws();
     if (!this.loadState) {
       this.release=null;
       if (this.combatPose) this.poseCombat(s,this.combatPose);
@@ -140,12 +143,13 @@ export class Runner extends Dog {
       this.layer(s,dt);
       if (!this.combatPose && P.ground && !P.low && P.mode==='free')
         s.settlePaws=bones=>support(this,bones,s.feet);
+      if (fine(this.tune)) s.settlePaws=bones=>plant(this,bones,s);
     }
   }
   // Retire only the outgoing additive pose. Input, contacts and new actions never wait.
   layer(s,dt) {
     const a=this.combatPose;
-    const keys=['bob','pitch','roll','arch','neckPitch','headYaw','headPitch','earL','earR','jaw'];
+    const keys=['bob','pitch','roll','arch','neckPitch','headYaw','headPitch','earL','earR','jaw','push','spineBend','headRoll'];
     const base=keys.map(k=>s[k] || 0);
     if (a) this.poseCombat(s,a);
     if (this.lastAction!==a) {
@@ -162,6 +166,7 @@ export class Runner extends Dog {
     });
   }
   poseCombat(s, A) {
+    if (this.tune?.anim === 'weight') return strike(s, A);
     const { name, age, wind, active, end } = A;
     if (name === 'Parry') {
       // Hindquarters take her weight, then one forepaw bats outward as the muzzle snaps back.

@@ -13,7 +13,15 @@ export const blocks = {
   'Koba spring and charge': {dog:1,spawn:[27,0,5], n:140, axes:[[31,0,1],[118,0,0]],keys:{crouch:[[5,26]],jump:[[23,45]],rush:[[82,85]]}},
   'Inside corner orbit': {spawn:[31.85,0,-1.95], n:194, axes:[[9,-0.48,0.85],[35,0,0],[126,0,-1],[176,0,0]],orbit:[38,166]},
   'Koba on kerbs': {dog:1,spawn:[24,0,4.4], n:180, axes:[[5,0,0.58],[156,0,0]]},
-  'Stick sweep': {spawn:[27,0,4], n:176, raw:true, axes:[[0,0,0.11],[20,0,0.18],[47,0,0.32],[78,0,0.55],[107,0,0.94],[138,0.64,0.64],[157,0,0]]}
+  'Stick sweep': {spawn:[27,0,4], n:176, raw:true, axes:[[0,0,0.11],[20,0,0.18],[47,0,0.32],[78,0,0.55],[107,0,0.94],[138,0.64,0.64],[157,0,0]]},
+  'Walk, trot, gallop': {spawn:[35,0,5.4], n:330, axes:[[10,0,0.13],[120,0,0.31],[190,0,1],[290,0,0]]},
+  'Koba walks and gallops': {dog:1,spawn:[35,0,5.4], n:330, axes:[[10,0,0.13],[120,0,0.31],[190,0,1],[290,0,0]]},
+  'Over the ridge': {spawn:[42,0,7], n:236, axes:[[6,0,1],[80,0,0.3],[130,0,1],[196,0,0]]},
+  'Koba over the ridge': {dog:1,spawn:[42,0,7], n:236, axes:[[6,0,1],[80,0,0.3],[130,0,1],[196,0,0]]},
+  'Rolling ground': {spawn:[47,0,7], n:220, axes:[[6,0,0.45],[110,0,1],[178,0,0]]},
+  'Turn, stop, turn': {spawn:[27,0,1], n:236, axes:[[6,0.7,0.7],[34,-0.7,0.7],[58,0,0],[84,1,0],[104,-1,0],[126,0,-1],[142,0,0],[168,0.25,0],[196,-0.25,0],[222,0,0]]},
+  'Up and down': {spawn:[27,0,4], n:240, axes:[[96,0,1],[150,0,0]], keys:{jump:[[8,34],[112,140],[176,181]]}},
+  'Rest and rise': {spawn:[27,0,4], n:200, axes:[[96,0,0.2],[136,0,1],[170,0,0]], rest:[0,72]}
 };
 export const bouts = {
   'Run, snap, reposition': {spawn:[112,0,2.9],n:144, axes:[[5,0,1],[35,1,0],[56,-1,0],[84,0,-1],[110,0,0]],keys:{nip:[[26,28],[36,38]],evade:[[53,55]]}},
@@ -22,7 +30,9 @@ export const bouts = {
   'Belly Slide to snap': {spawn:[112,0,3.2],n:138,axes:[[6,0,1],[33,0,0],[54,-1,0],[81,0,0]],keys:{crouch:[[21,30]],nip:[[31,33]],evade:[[58,60]]}},
   'Jump out of recovery': {n:104,keys:{nip:[[6,8],[25,27]],jump:[[12,45]]}},
   'Early pursuit': {n:112,keys:{special:[[8,10]],jump:[[13,31]],nip:[[25,27]]}},
-  'Pursuit breakaway': {n:115,axes:[[24,1,0],[43,0,0]],keys:{special:[[8,10]],jump:[[21,32]]}}
+  'Pursuit breakaway': {n:115,axes:[[24,1,0],[43,0,0]],keys:{special:[[8,10]],jump:[[21,32]]}},
+  'Everything at once': {spawn:[112,0,3.4],n:300,auto:true,axes:[[6,0,1],[34,0,0],[60,-1,0],[74,1,0],[92,0,0.4],[110,0,0],[214,0,-1],[236,1,0],[260,0,0]],keys:{crouch:[[20,29]],nip:[[31,33],[41,43],[51,53],[128,130],[140,142],[152,154],[228,230]],evade:[[62,64],[76,78],[238,240]],boop:[[96,98]],special:[[112,114],[158,160]],jump:[[122,130],[196,212]]}},
+  'Cancel storm': {spawn:[112,0,2.6],n:240,axes:[[0,0,0.6],[24,1,0],[48,-1,0.2],[72,0,-1],[96,0,0],[150,-0.6,0.6],[190,0,0]],keys:{nip:[[8,10],[30,32],[54,56],[100,102],[156,158]],evade:[[14,16],[40,42],[64,66],[108,110],[166,168]],boop:[[22,24],[80,82],[118,120]],jump:[[46,58],[126,140]],crouch:[[86,94]],special:[[132,134]]}}
 };
 
 export function sample(route,f,tune) {
@@ -39,7 +49,7 @@ export function sample(route,f,tune) {
 }
 
 export function stage(play,route) {
-  const {body,room,tune,game}=play;
+  const {body,room,tune,game}=play; play.route=route;
   if (room.trial) {
     room.station=TRIAL_STATION;
     room.kinds.trainer.auto=!!route.auto;

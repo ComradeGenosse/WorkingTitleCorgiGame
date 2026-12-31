@@ -1,6 +1,6 @@
 # Working title: the game with Prana, Koba and Nara
 
-**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the title screen.
+**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the title screen. New ways of moving the legs, to compare there: [animation](review/animation/README.md).
 
 That is what the owner calls it until it has a name. Its first prototype, the meadow, was called "Golden Hour".
 

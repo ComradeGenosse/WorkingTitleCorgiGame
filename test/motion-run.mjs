@@ -28,7 +28,7 @@ export function replay(name,motion,each=()=>{},options={}) {
   let pitch=0,yaw=0,top=0,closeFrames=0,wallFrames=0,hitWall=0,gr=true,old,last,high=0,conflicts=0;
   const start=performance.now();
   for(let f=0;f<route.n;f++){
-    const i=sample(route,f,p.tune);
+    const i=sample(route,f,p.tune); p.routeAt=f;
     p.tick(1/60,i);
     const action=room.trial?.action?.name;
     const state=action || (b.ground ? b.mode : 'air');

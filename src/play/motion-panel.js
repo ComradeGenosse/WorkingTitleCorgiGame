@@ -1,5 +1,6 @@
 import {blocks,bouts,stage,sample} from './routes.js';
 import {defaults,modes} from './motion.js';
+import {Inspector} from './inspector.js';
 
 const ranges=[
   ['dead','Stick dead zone',0.05,0.30],
@@ -59,12 +60,14 @@ export class MotionPanel {
     save.onclick=()=>{
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,place:play.game.settings.place,
-        route:route.value,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
+        route:route.value,anim:t.anim,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
         lastReplay:this.trace},null,2)],{type:'application/json'}));
       a.download='corgi-'+t.motion+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     };
     el.addEventListener('change',e=>{if(e.target.tagName==='SELECT')e.target.blur();});
     this.readout=el.querySelector('pre');
+    this.frame=0;
+    this.bench=new Inspector(this,query);
     sync();
   }
   select(mode) {
@@ -83,7 +86,8 @@ export class MotionPanel {
     for(const k in p.tune.powers) p.tune.powers[k]=true;
     p.panel.show();
     stage(p,r);
-    this.trace={name,mode:p.tune.motion,frames:[]};
+    this.trace={name,mode:p.tune.motion,anim:p.tune.anim,frames:[]};
+    this.bench.paused=false; this.bench.begin(auto ? r : null); this.bench.sync();
     this.run=auto ? r : null; this.frame=this.acc=0;
     this.el.open=false;
     document.activeElement?.blur?.();
@@ -91,17 +95,11 @@ export class MotionPanel {
   }
   tick(dt) {
     const p=this.play,b=p.body;
+    dt=this.bench.tick(dt);
     if(this.run) {
       this.acc+=Math.min(dt,0.1);
-      while(this.run && this.acc>=1/60-1e-9) {
-        const f=this.frame++,i=sample(this.run,f,p.tune);
-        this.far=p.tick(1/60,i);
-        this.acc-=1/60;
-        this.trace.frames.push({f,t:b.t,input:i,p:[...b.p],v:[...b.v],ground:b.ground,mode:b.mode,
-          action:p.room.trial?.action?.name,pitch:p.states[b.who].pitch,yaw:p.lead.yaw});
-        if(this.frame===this.run.n) this.run=null;
-      }
-    } else this.far=p.tick(dt);
+      while(this.run && this.acc>=1/60-1e-9) { this.acc-=1/60; this.one(); }
+    } else if(dt>0) { this.far=p.tick(dt); this.bench.after(dt); }
     if(this.el.open && performance.now()>(this.next || 0)) {
       this.next=performance.now()+90;
       this.readout.textContent=[
@@ -111,7 +109,18 @@ export class MotionPanel {
         'Yaw lag '+(Math.acos(Math.cos(b.yaw-p.lead.yaw))*180/Math.PI).toFixed(1)+'°   '+(this.trace?.frames.length || 0)+' samples'
       ].join('\n');
     }
+    if(this.el.open && this.bench.frame!==this.told | performance.now()>(this.tell || 0)) { this.told=this.bench.frame; this.tell=performance.now()+120; this.bench.report(); }
     return this.far;
   }
-  remove() {window.removeEventListener('keydown',this.key);this.el.remove();}
+  /* one sample of a replay */
+  one() {
+    const p=this.play,b=p.body,f=this.frame++,i=sample(this.run,f,p.tune);
+    p.routeAt=f;
+    this.far=p.tick(1/60,i);
+    this.bench.after(1/60);
+    this.trace.frames.push({f,t:b.t,input:i,p:[...b.p],v:[...b.v],ground:b.ground,mode:b.mode,
+      action:p.room.trial?.action?.name,pitch:p.states[b.who].pitch,yaw:p.lead.yaw});
+    if(this.frame===this.run.n) this.run=null;
+  }
+  remove() {this.bench.remove();window.removeEventListener('keydown',this.key);this.el.remove();}
 }

@@ -1,5 +1,5 @@
 WORKING TITLE CORGI GAME
-Windows x64 desktop preview 0.2.0  /  Motion research build
+Windows x64 desktop preview 0.2.0  /  Motion and animation research build
 
 Choose Motion Lab or Combat Lab on the title screen. Open Motion (top
 right), select a course and choose Practice to take control or Replay
@@ -7,6 +7,12 @@ for the scripted input. F6 cycles baseline, arc and pivot. You can also
 cycle modes from Pause on a standard controller. Labs open on pivot.
 Campaign starts on baseline. Pause toggles its conservative pivot option.
 Arc is confined to the labs. Mode selection lasts for this visit.
+
+Animation bench (in the same Motion panel, labs only)
+F7 cycles the animation: classic (as in the campaign), stride, weight.
+The labs open on weight. F8 pauses, F9 steps back (in a Replay), F10 steps
+forward. The panel also has slow motion, skeleton, paw contacts, a second
+skeleton for comparison, and Nara as a stand-in.
 
 Standard pad
 Left stick moves, right stick looks, A jumps, RT dashes or charges,
