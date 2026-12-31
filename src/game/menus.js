@@ -1,5 +1,5 @@
 // The launch screen and the pause menu. While either is up, the game stands still: no time passes and no sound plays.
-// Keys: arrows choose, Enter takes, Escape goes back. Controller: cross or left stick, A takes, B goes back, Start pauses and carries on.
+// Keys: arrows choose, Enter takes, Escape goes back. Controller: cross or left stick, A takes, B goes back, Start shares the Escape action.
 import { desktopSteam } from '../play/pad.js';
 import {modes,defaults} from '../play/motion.js';
 const { abs } = Math;
@@ -69,11 +69,27 @@ export class Menus {
   move(by) { const I = this.items(); if (!I.length) return; const at = I.indexOf(document.activeElement), e = I[at < 0 ? 0 : (at + by + I.length) % I.length]; e.focus(); e.scrollIntoView({ block: 'nearest' }); }
   /* left and right: a slider slides, otherwise the next one */
   side(by) { const e = document.activeElement; if (e?.type === 'range') { if (by > 0) e.stepUp(); else e.stepDown(); e.dispatchEvent(new Event('input', { bubbles: true })); } else this.move(by); }
+  escape() {
+    const g = this.game;
+    if (this.busy) return;
+    if (this.mode) {
+      if (performance.now() - this.since > 200) this.back();
+    } else if (g.frozen || !g.ui.$('.seen').hidden || g.play?.panel.open) {
+      g.key('Escape');
+    } else if (g.ui.open) {
+      g.ui.menu(false);
+    } else {
+      this.pause();
+    }
+  }
   key(e) {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const g = this.game;
-    if (!this.mode) { /* Escape still puts away a photo or the tuning panel first */ if (e.code !== 'Escape' || e.repeat || g.frozen || !g.ui.$('.seen').hidden || g.play?.panel.open) return; e.preventDefault(); e.stopImmediatePropagation(); if (g.ui.open) g.ui.menu(false); else this.pause(); return; }
-    if (e.code === 'F11' || e.code === 'F2' || e.code === 'F5') return; e.stopImmediatePropagation(); if (e.code === 'Tab' || this.busy) return; e.preventDefault();
-    if (e.code === 'Escape') { if (!e.repeat && performance.now() - this.since > 200) this.back(); } else if (e.code === 'ArrowUp') this.move(-1); else if (e.code === 'ArrowDown') this.move(1); else if (e.code === 'ArrowLeft') this.side(-1); else if (e.code === 'ArrowRight') this.side(1); else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { if (this.items().includes(document.activeElement)) document.activeElement.click(); }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!this.mode && e.code !== 'Escape') return;
+    if (e.code === 'F11' || e.code === 'F2' || e.code === 'F5') return;
+    e.stopImmediatePropagation();
+    if (e.code === 'Tab' || this.busy) return;
+    e.preventDefault();
+    if (e.code === 'Escape') { if (!e.repeat) this.escape(); } else if (e.code === 'ArrowUp') this.move(-1); else if (e.code === 'ArrowDown') this.move(1); else if (e.code === 'ArrowLeft') this.side(-1); else if (e.code === 'ArrowRight') this.side(1); else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { if (this.items().includes(document.activeElement)) document.activeElement.click(); }
   }
   pad() {
     const now = {}, pads = (() => { try { return [...(navigator.getGamepads?.() || [])]; } catch { return []; } })();
@@ -87,7 +103,7 @@ export class Menus {
     }
     const hit = (k) => now[k] && !this.was[k];
     if (!this.busy) {
-      if (hit('start')) { if (!this.mode) this.pause(); else if (this.mode === 'pause') this.resume(); }
+      if (hit('start')) this.escape();
       else if (this.mode) { if (hit('up')) this.move(-1); if (hit('down')) this.move(1); if (hit('left')) this.side(-1); if (hit('right')) this.side(1); if (hit('b')) this.back(); else if (hit('a') && this.items().includes(document.activeElement)) document.activeElement.click(); }
     }
     this.was = now;
