@@ -25,7 +25,14 @@ export class Panel {
     if (k === 'copy') { const t = play.tune.text(); try { await navigator.clipboard.writeText(t); play.toast('Copied'); } catch { const a = this.$('.copied') || this.$('.tune').appendChild(el('<textarea class="copied" rows="12" readonly></textarea>')); a.value = t; a.select(); } }
     if (k === 'steam') { try { const ok = await play.pad.steam.connect(true); this.steamText(ok ? 'Connected. If nothing moves, close Steam and press the button once more.' : 'Nothing was chosen.'); } catch (e) { this.steamText(/permission|policy|disallow/i.test(String(e)) ? 'This page may not talk to it. Open the game in Chrome or Edge from its folder instead.' : 'That did not work: ' + (e.message || e)); } }
   }
-  steamText(t) { const b = this.$('[data-t=steam]'), can = !!navigator.hid && (document.featurePolicy || document.permissionsPolicy)?.allowsFeature?.('hid') !== false; /* pages inside Claude may read controllers, but not talk to devices */ b.hidden = !can; b.classList.toggle('row', can); this.rows = [...this.box.querySelectorAll('.row')]; this.$('.steam').textContent = t || (can ? 'Easiest: in Steam, choose Games, Add a Non-Steam Game, pick your browser and start it from there. Then it is an ordinary controller. Without Steam: press the button and pick the controller (made for the 2026 model).' : 'In Steam, choose Games, Add a Non-Steam Game, pick your browser and start it from there. Then the Steam Controller is an ordinary controller here.'); }
+  steamText(t) {
+    if (globalThis.corgiDesktop) {
+      this.$('[data-t=steam]').hidden = true;
+      this.rows = this.rows.filter((row) => row.dataset.t !== 'steam');
+      this.$('.steam').textContent = 'The 2026 Steam Controller connects automatically.';
+      return;
+    }
+    const b = this.$('[data-t=steam]'), can = !!navigator.hid && (document.featurePolicy || document.permissionsPolicy)?.allowsFeature?.('hid') !== false; /* pages inside Claude may read controllers, but not talk to devices */ b.hidden = !can; b.classList.toggle('row', can); this.rows = [...this.box.querySelectorAll('.row')]; this.$('.steam').textContent = t || (can ? 'Easiest: in Steam, choose Games, Add a Non-Steam Game, pick your browser and start it from there. Then it is an ordinary controller. Without Steam: press the button and pick the controller (made for the 2026 model).' : 'In Steam, choose Games, Add a Non-Steam Game, pick your browser and start it from there. Then the Steam Controller is an ordinary controller here.'); }
   show() { const T = this.play.tune; for (const r of this.rows) { const k = r.dataset.item; if (k) { const i = r.querySelector('input'); i.value = T[k]; r.querySelector('output').textContent = `${+T[k].toFixed(3)}${ITEMS[k].unit ? ' ' + ITEMS[k].unit : ''}`; i.style.setProperty('--v', (T[k] - i.min) / (i.max - i.min)); r.classList.toggle('new', T.changed(k)); } else if (r.dataset.power) r.querySelector('input').checked = !!T.powers[r.dataset.power]; } }
   /* the lines that are always there */
   hud(who, bones, all, kind, P) {

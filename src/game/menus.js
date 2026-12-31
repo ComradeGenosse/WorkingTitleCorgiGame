@@ -1,5 +1,6 @@
 // The launch screen and the pause menu. While either is up, the game stands still: no time passes and no sound plays.
 // Keys: arrows choose, Enter takes, Escape goes back. Controller: cross or left stick, A takes, B goes back, Start pauses and carries on.
+import { desktopSteam } from '../play/pad.js';
 import {modes,defaults} from '../play/motion.js';
 const { abs } = Math;
 /* developer and measuring addresses go straight in, as before */
@@ -8,7 +9,7 @@ const STEAM = { a: 0x1, b: 0x2, down: 0x400, right: 0x800, left: 0x1000, up: 0x2
 
 export class Menus {
   constructor(game) {
-    this.game = game; const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0;
+    this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0;
     const b = (this.box = document.createElement('div')); b.className = 'front'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
     b.innerHTML = `<div class="card"><h1></h1>
 <nav class="for-title"><button data-front="new">New Game</button><button data-front="blocks">Motion Lab</button><button data-front="trial">Combat Lab</button><button disabled>Resume / Load Game</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
@@ -77,7 +78,13 @@ export class Menus {
   pad() {
     const now = {}, pads = (() => { try { return [...(navigator.getGamepads?.() || [])]; } catch { return []; } })();
     for (const p of pads) { if (!p?.connected || p.mapping !== 'standard') continue; for (const k in STANDARD) if (p.buttons[STANDARD[k]]?.pressed) now[k] = true; const y = p.axes[1] || 0, x = p.axes[0] || 0; if (abs(y) > 0.6) now[y < 0 ? 'up' : 'down'] = true; if (abs(x) > 0.6) now[x < 0 ? 'left' : 'right'] = true; }
-    const S = this.game.play?.pad.steam; if (S?.on) for (const k in STEAM) if (S.b & STEAM[k]) now[k] = true;
+    const S = this.steam || this.game.play?.pad.steam;
+    if (S?.on) {
+      for (const k in STEAM) if (S.b & STEAM[k]) now[k] = true;
+      const [x, y] = S.stick;
+      if (abs(y) > 0.6) now[y > 0 ? 'up' : 'down'] = true;
+      if (abs(x) > 0.6) now[x < 0 ? 'left' : 'right'] = true;
+    }
     const hit = (k) => now[k] && !this.was[k];
     if (!this.busy) {
       if (hit('start')) { if (!this.mode) this.pause(); else if (this.mode === 'pause') this.resume(); }

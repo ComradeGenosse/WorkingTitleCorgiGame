@@ -11,22 +11,42 @@ const KEYS = { Space: 'jump', Enter: 'jump', ShiftLeft: 'rush', ShiftRight: 'rus
 const VALVE = 0x28de, MODELS = [0x1304, 0x1302, 0x1303, 0x1305], BIT = { a: 0x1, b: 0x2, x: 0x4, y: 0x8, r3: 0x20, view: 0x40, r4: 0x80, r5: 0x100, r: 0x200, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, menu: 0x4000, l3: 0x8000, l4: 0x20000, l5: 0x40000, l: 0x80000, padR: 0x200000, padRclick: 0x400000, rt: 0x800000, lt: 0x8000000 };
 const STEAM = { jump: BIT.a | BIT.r4, rush: BIT.r | BIT.r5, crouch: BIT.l | BIT.l4, nip: BIT.x, boop: BIT.b, swap: BIT.y | BIT.l5, behind: BIT.r3 | BIT.padRclick, menu: BIT.menu, home: BIT.view, up: BIT.up, down: BIT.down, left: BIT.left, right: BIT.right };
 export class Steam {
-  constructor() { this.devices = new Map(); this.at = 0; this.b = 0; this.hits = 0; this.stick = [0, 0]; this.look = [0, 0]; this.swipe = [0, 0]; this.lt = this.rt = 0; this.touch = null; this.count = 0; }
+  constructor() { this.devices = new Map(); this.at = -Infinity; this.b = 0; this.hits = 0; this.stick = [0, 0]; this.look = [0, 0]; this.swipe = [0, 0]; this.lt = this.rt = 0; this.touch = null; this.count = 0; }
   get on() { return performance.now() - this.at < 1500; }
   static fits(d) { return d.vendorId === VALVE && MODELS.includes(d.productId) && d.collections.some((c) => c.usagePage === 0xff00 && c.usage !== 0x0002); }
   async connect(ask = false) { // true: something was opened
     if (!navigator.hid) return false; let list = (await navigator.hid.getDevices()).filter(Steam.fits); if (ask) list = [...new Set([...list, ...(await navigator.hid.requestDevice({ filters: MODELS.map((productId) => ({ vendorId: VALVE, productId })) })).filter(Steam.fits)])];
-    for (const d of list) { if (this.devices.has(d)) continue; try { if (!d.opened) await d.open(); } catch { continue; } this.devices.set(d, true); d.addEventListener('inputreport', (e) => this.hear(e.reportId, e.data)); this.quiet(d); } if (this.devices.size && !this.timer) this.timer = setInterval(() => { for (const d of this.devices.keys()) this.quiet(d); }, 2000); return this.devices.size > 0;
+    for (const d of list) { if (this.devices.has(d)) continue; this.devices.set(d, true); try { if (!d.opened) await d.open(); } catch { this.devices.delete(d); continue; } d.addEventListener('inputreport', (e) => this.hear(e.reportId, e.data)); this.quiet(d); } if (this.devices.size && !this.timer) this.timer = setInterval(() => { for (const d of this.devices.keys()) this.quiet(d); }, 2000); return this.devices.size > 0;
   }
-  quiet(d) { if (!d.opened) return; let bits = 0; const walk = (c) => { for (const r of c.featureReports || []) if (r.reportId === 1) bits = max(bits, r.items.reduce((s, i) => s + i.reportSize * i.reportCount, 0)); (c.children || []).forEach(walk); }; d.collections.forEach(walk); const o = new Uint8Array(bits ? bits / 8 : 63); o.set([0x87, 6, 9, 0, 0, 48, 0x18, 0]); d.sendFeatureReport(1, o).catch(() => {}); }
+  quiet(d) { if (!d.opened) return; let bits = 0; const walk = (c) => { for (const r of c.featureReports || []) if (r.reportId === 1) bits = max(bits, r.items.reduce((s, i) => s + i.reportSize * i.reportCount, 0)); (c.children || []).forEach(walk); }; d.collections.forEach(walk); const o = new Uint8Array(bits ? bits / 8 : 63); o.set([0x87, 3, 9, 0, 0]); d.sendFeatureReport(1, o).catch((error) => console.debug("Steam Controller mode switch failed", error.message)); }
   hear(id, v) {
     if ((id !== 0x42 && id !== 0x45 && id !== 0x47) || v.byteLength < 17) return; const s = (o) => v.getInt16(o, true) / 32767, b = v.getUint32(1, true); this.hits |= b & ~this.b; this.b = b; this.lt = s(5); this.rt = s(7); this.stick = [s(9), s(11)]; this.look = [s(13), -s(15)]; this.at = performance.now(); this.count++;
     const o = id === 0x47 ? 19 : 17; if (v.byteLength >= o + 12) { const x = s(o + 6), y = s(o + 8); if (b & BIT.padR) { if (this.touch) { const dx = x - this.touch[0], dy = y - this.touch[1]; if (hypot(dx, dy) < 0.5) { this.swipe[0] += dx; this.swipe[1] -= dy; } } this.touch = [x, y]; } else this.touch = null; }
   }
 }
 
+let desktopController;
+export function desktopSteam() {
+  if (!globalThis.corgiDesktop) return null;
+  if (desktopController) return desktopController;
+
+  const controller = desktopController = new Steam();
+  const connect = () => controller.connect().catch(() => {});
+  navigator.hid?.addEventListener('connect', connect);
+  navigator.hid?.addEventListener('disconnect', ({ device }) => {
+    if (!controller.devices.delete(device)) return;
+    controller.at = -Infinity;
+    controller.b = controller.hits = 0;
+    controller.stick = controller.look = controller.swipe = [0, 0];
+    controller.lt = controller.rt = 0;
+    controller.touch = null;
+  });
+  connect();
+  return controller;
+}
+
 export class Pad {
-  constructor(extraKeys = {}) { this.steam = new Steam(); this.keys = new Set(); this.tapped = new Set(); this.mouse = [0, 0]; this.was = {}; this.kind = 'keys'; this.off = []; this.extraKeys = extraKeys; this.steam.connect().catch(() => {}); }
+  constructor(extraKeys = {}) { this.steam = desktopSteam() || new Steam(); this.keys = new Set(); this.tapped = new Set(); this.mouse = [0, 0]; this.was = {}; this.kind = 'keys'; this.off = []; this.extraKeys = extraKeys; if (!globalThis.corgiDesktop) this.steam.connect().catch(() => {}); }
   listen(canvas) {
     const on = (t, k, f, o) => { t.addEventListener(k, f, o); this.off.push(() => t.removeEventListener(k, f, o)); }; let drag = null;
     on(window, 'gamepadconnected', (e) => { if (e.gamepad?.mapping === 'standard') { this.kind = 'pad'; this.news?.('Controller connected'); } else this.news?.('This controller speaks a language of its own. Start the browser from Steam, then it works.'); }); if (this.pads().length) this.kind = 'pad';

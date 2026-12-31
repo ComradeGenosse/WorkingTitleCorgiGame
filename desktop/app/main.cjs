@@ -51,6 +51,15 @@ app.whenReady().then(async () => {
   const game = new WebContentsView({ webPreferences: {
     ...sandbox, backgroundThrottling: false, preload: join(__dirname, 'preload.cjs')
   } });
+  const gameOrigin = 'corgi://game';
+  const session = game.webContents.session;
+  session.setPermissionCheckHandler((contents, permission, origin) => {
+    return permission !== 'hid' || (contents === game.webContents && origin === gameOrigin);
+  });
+  session.setDevicePermissionHandler(({ deviceType, origin, device }) => {
+    return deviceType === 'hid' && origin === gameOrigin && device.vendorId === 0x28de &&
+      [0x1302, 0x1303, 0x1304, 0x1305].includes(device.productId);
+  });
   game.setBackgroundColor('#171510');
   game.setVisible(false);
   window.contentView.addChildView(game);

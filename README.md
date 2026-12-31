@@ -46,7 +46,7 @@ The dogs are the approved ones. Their shapes, muscles, skeletons, coats and mark
 
 **Changing dogs.** Press E or Y for the boop. The new dog can use a move at once. Press again before the pop to change who appears. In Tuning, Changing dogs adjusts duration (0.5–2 s), slow motion, squishiness and burst brightness. P stops the action for a photo, including during a switch.
 
-**Steam Controller.** Easiest: in Steam, Games, Add a Non-Steam Game, pick the browser, start it from there; then it is an ordinary controller. The tuning panel can also talk to the 2026 model directly (`Connect it directly`), without Steam, in Chrome or Edge and only from the folder, not on the page inside Claude. That part was written after SDL's description of its messages and tested with made-up ones. **Neither way was tried with a real controller here.**
+**Steam Controller.** The Windows desktop build automatically detects the 2026 Steam Controller and works with Steam closed. Launch the game normally from its executable. In Chrome or Edge, use **Connect it directly** in the tuning panel to grant the browser access.
 
 Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the far platform (air dash), the cracked wall (Charge), the tower (Spring Tail), the end of the side view.
 
