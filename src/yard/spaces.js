@@ -53,13 +53,11 @@ export const BANKS = [
 
 /* ---- pass 5: places inside places. See review/region1a/pass-5/README.md. What moves in them (the doors, the grate) is made in hub.js ---- */
 /* a cave of fallen paving against the foot of the hill, the first low way one passes: its slot faces the landing. slot: [from x, to x]; door: the stretch of the west wall that a knot inside lets fall */
-export const HOLLOW = { x0: -11.4, x1: -6.2, s0: 65.4, s1: 69.4, roof: 1.5, top: 2.1, slot: [-9.1, -7.9], door: [66.3, 68.5], knot: [-10.5, 66.1] };
+export const HOLLOW = { x0: -11.4, x1: -6.2, s0: 65.4, s1: 69.4, roof: 1.5, top: 2.1, slot: [-9.1, -7.9], knot: [-10.5, 66.1] };
 /* the rockfall that shuts the south-west corner off from the landing: the crater's mouth and the mailbox are come at from the north end, or through the cave */
 export const ROCKFALL = [[-11.6, 69.9], [-13.7, 71.0], [-15.9, 72.4], [-18.1, 73.7]];
 /* a slide way through the flower bed's south planter, from the lane beside the crater */
-export const SOUTH_SLOT = { x: [-45.25, -44.0], s: 79.7, top: 1.35 };
 /* the way up out of the pocket in the rift, shut by a grate whose knot lies in the pocket: [x, s, radius, top] */
-export const CHIMNEY = { steps: [[-34.9, 68.45, 0.42, -4.65], [-34.9, 67.2, 0.42, -3.8], [-34.9, 65.95, 0.42, -2.95]], grate: [-35.3, -33.9, 65.4, 69.0], knot: [-35.6, 68.5] };
 /* the leaf walk above the west end of the flower bed, and the nest of roots under it: [x, s, radius, top] */
 export const LEAVES = [[-53.4, 93.2, 0.95, 3.55], [-55.6, 90.4, 0.95, 3.15], [-56.5, 87.15, 0.8, 2.95], [-57.4, 83.9, 1.2, 2.75]];
 export const ROOT_DEN = { x0: -59.2, x1: -54.4, s0: 86.4, s1: 93.6, mouth: [86.9, 89.0] };
@@ -191,9 +189,11 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
 
   /* ================= the flower garden ================= */
   for (const [x, s, u, v, top] of [...GARDEN_SOUTH, ...GARDEN_WALLS]) {
-    if (x === -42.4 && u === -46.8) { const [a, b] = SOUTH_SLOT.x; planter(x, s, b, SOUTH_SLOT.s, top); planter(a, SOUTH_SLOT.s, u, v, top); continue; }
     planter(x, s, u, v, top);
   }
+  /* bean poles along the near side of the gully: without them one jump off the summit reaches its south wall and skips the whole way home */
+  { const a = [-38.4, 93.17], b = [-31.4, 93.49], top = 5.2, n = 10, at_ = (t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+    for (let i = 0; i <= n; i++) { const [x, s] = at_(i / n); k.bar([[x, .2, -s], [x + .06, top, -s]], .06, 'dirt', shade(wood, 1.2 + .3 * (i % 2)), 6); if (i < n) { const [u, v] = at_((i + .5) / n); wall(u, v, .37, .16, 1.8, top, false, true); for (const h of [2.6, 3.8, 4.9]) k.bar([[x, h, -s], [at_((i + 1) / n)[0], h, -at_((i + 1) / n)[1]]], .035, 'dirt', shade(wood, 1.5), 5); if (veg) for (const h of [2.2, 3.2, 4.3]) k.lathe(u + .12 * sin(i * 3 + h), -v, h + .2 * sin(i + h), [[0, -.16], [.3, 0], [.1, .16], [0, .18]], 'leaf', shade(leaf, 1 + .25 * sin(i * 2 + h)), 7); } } }
   /* the arbor: the one way in from the drive, and seen from all over it */
   { const { x, s0, s1 } = ARBOR; for (const s of [s0, s1]) { const y = at(x, s); k.bar([[x, y - .3, -s], [x, 3.05, -s]], .17, 'paint', cream, 8); wall(x, s, .2, .2, y - .5, 3.1, true); for (const e of [-.34, .34]) k.bar([[x + e, y - .3, -s], [x + e * .4, 2.9, -s]], .05, 'paint', shade(cream, .85), 5); }
     for (const e of [-.3, .3]) k.bar(Array.from({ length: 11 }, (_, i) => [x + e, 3.05 + 1.0 * sin(i * PI / 10), -(s0 + (s1 - s0) * i / 10)]), .09, 'paint', cream, 7);
@@ -241,8 +241,8 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     for (const [a, b] of [[s0, slot[0]], [slot[1], s1]]) { wall(front, (a + b) / 2, .14, (b - a) / 2, floor - .6, top, false, true); beam(front, a, front, b, .14, floor - .3, top, 'paint', shade(clay, .78)); }
     wall(front, (slot[0] + slot[1]) / 2, .14, (slot[1] - slot[0]) / 2, gap, top, false, true); beam(front, slot[0], front, slot[1], .14, gap, gap + .5, 'paint', shade(clay, .9)); beam(front, slot[0], front, slot[1], .14, top - .3, top, 'paint', shade(clay, .9));
     for (const s of [s0, s1]) { wall(mid, s, (back - front) / 2, .14, floor - .6, top, false, true); beam(front, s, back, s, .14, floor - .3, top, 'paint', shade(clay, .7)); }
-    const hole = CHIMNEY.grate[0]; wall((front + hole) / 2, (s0 + s1) / 2, (hole - front) / 2, (s1 - s0) / 2, top - .2, top, false, true); /* pass 5: the east of the roof is a grate (hub.js) */
-    for (let s = s0 + .25; s < s1; s += .7) beam(front, s, hole, s, .11, top - .14, top, 'paint', shade(clay, .8));   /* slats with daylight between, so that one sees her in there */
+    wall((front - 33.9) / 2, (s0 + s1) / 2, (-33.9 - front) / 2, (s1 - s0) / 2, top - .2, top, false, true); /* the whole roof: she leaves the way she slid in */
+    for (let s = s0 + .25; s < s1; s += .7) beam(front, s, -33.9, s, .11, top - .14, top, 'paint', shade(clay, .8));   /* slats with daylight between, so that one sees her in there */
     husks(front - .18, slot[0] + .1, front - .18, slot[1] - .1, gap + .02); prints([[-37.0, 67.0], [-36.6, 67.2]]);
   }
 
@@ -402,7 +402,7 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   mouth(-43.62, 99.6, -43.62, 100.2, .41, 2);
 
   /* ---- the cave at the foot of the hill ---- */
-  { const { x0, x1, s0, s1, roof, top, slot: [a, b], door: [d0, d1] } = HOLLOW, mid = (x0 + x1) / 2, ms = (s0 + s1) / 2, gap = .355, stoneC = shade(concrete, .72);
+  { const { x0, x1, s0, s1, roof, top, slot: [a, b] } = HOLLOW, mid = (x0 + x1) / 2, ms = (s0 + s1) / 2, gap = .355, stoneC = shade(concrete, .72);
     /* the face toward the landing: heaved slabs either side of the slot, with a crack up high on the west one, through which something glints */
     for (const [p, q] of [[x0, a], [b, x1]]) { wall((p + q) / 2, s1 - .15, (q - p) / 2, .15, -.6, top, false, false); } /* not thin: inside, the camera comes in with her */
     wall((a + b) / 2, s1 - .15, (b - a) / 2, .15, gap, top, false, false);
@@ -416,9 +416,9 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     }
     k.bar([[x1 - .12, .10, -s1 + .04], [x1 - .04, .58, -s1 + .10], [x1 + .08, 1.46, -s1 + .46], [x1 -.16, 2.66, -s0 + .18]], .09, 'dirt', shade(wood, 1.25), 7);
     mouth(a + .05, s1 + .04, b - .05, s1 + .04, gap, 5); prints([[-8.45, 70.6], [-8.55, 70.1], [-8.5, 69.65], [-8.5, 68.7], [-8.7, 68.0]]);
-    /* east: fallen stone. West: the same, but for the stretch that can be let fall (hub.js) */
+    /* east and west: fallen stone */
     wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .18, -.5, 1.9, 'paint', shade(clay, .85));
-    for (const [p, q] of [[s0, d0], [d1, s1]]) { wall(x0 + .15, (p + q) / 2, .15, (q - p) / 2, -.6, top, false, false); beam(x0 + .15, p, x0 + .15, q, .18, -.5, 1.95, 'paint', shade(clay, .9)); }
+    wall(x0 + .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x0 + .15, s0, x0 + .15, s1, .18, -.5, 1.95, 'paint', shade(clay, .9));
     /* the back is the hill itself, with a footing of stone */
     wall(mid, s0 - .1, (x1 - x0) / 2, .2, -.6, top, false, false); beam(x0, s0 - .05, x1, s0 - .05, .16, -.5, .7, 'paint', shade(rock, .8));
     /* the roof: a great slab of drive that slid down the hill and came to rest tilted; two cracks let the day in */
@@ -453,16 +453,8 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     for (let i = 0; i < n; i++) { const t = (i + .5) / n, h = ah + (bh - ah) * t + .08; wall(ax + (bx - ax) * t, as + (bs - as) * t, .21, .24, h - .42, h, false, true).soft = true; }
     prints([[-13.2, 89.6, 1.5], [-11.2, 89.6, 1.5]]); }
 
-  /* ---- the slide way through the south planter, and what says so on both sides ---- */
-  { const { x: [a, b], s, top } = SOUTH_SLOT, y = at((a + b) / 2, s), gap = y + .355;
-    wall((a + b) / 2, s, (b - a) / 2, .3, gap, top, false, true); beam(a, s, b, s, .3, gap, gap + .34, 'dirt', shade(wood, 1.3)); beam(a - .05, s, b + .05, s, .3, gap + .42, top - .02, 'dirt', shade(wood, 1.55));
-    for (const e of [-.34, .34]) mouth(a + .05, s + e, b - .05, s + e, gap);
-    petals([[-44.4, 77.4], [-44.6, 79.0]], violet); prints([[-44.6, 78.7], [-44.65, 81.0], [-44.5, 81.6]]); }
-
-  /* ---- the way up out of the pocket ---- */
-  { const { steps, grate: [p, q, a, b] } = CHIMNEY;
-    for (const [x, s, r, top] of steps) { stone(x, s, r, top, shade(clay, 1.2), ALCOVE.floor - .3); }
-    for (const s of [a, b]) { beam(p - .1, s, q + .1, s, .1, ALCOVE.top - .28, ALCOVE.top + .08, 'paint', shade(clay, .9)); }
+  /* ---- behind the pocket ---- */
+  {
     /* the rock face behind the pocket: without it she could scramble up the bare slope and the grate would hold nothing */
     const { back, s0, s1, floor, top } = ALCOVE, ms = (s0 + s1) / 2, hs = (s1 - s0) / 2; wall(back - .04, ms, .09, hs, floor - .6, top - .2); beam(back - .04, s0, back - .04, s1, .09, floor - .3, top - .2, 'paint', shade(clay, .72));
   }

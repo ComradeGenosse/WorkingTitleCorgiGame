@@ -1,12 +1,14 @@
 /* The real controller let loose in Region 1A below the overlook: it tries every direction with a run, a jump, a dash-jump and a slide from every place it has stood, and writes down where each leads.
    What it cannot get to by trying, a player is very unlikely to get to; and from everywhere it gets to, there has to be a way back. */
-import { Kit } from '../src/yard/build.js'; import { buildRoute } from '../src/yard/route.js'; import { buildHub } from '../src/yard/hub.js';
+import { Kit } from '../src/yard/build.js'; import { buildRoute } from '../src/yard/route.js'; import { buildHub, base } from '../src/yard/hub.js';
 import { YardLand } from '../src/yard/plan.js'; import { YardRoom } from '../src/play/yardroom.js'; import { Body } from '../src/play/body.js'; import { Tune } from '../src/play/tune.js'; import { MORNING_AT } from '../src/yard/cinema.js';
 const { hypot, sin, cos, PI, floor, round, abs, max, min } = Math;
 
-export function region() {
+/* more: walls a study adds, in this file's coordinates: { x0, x1, z0, z1, y0, y1, ... } as buildHub makes them. make(origin) gives them */
+export function region(more) {
   const land = new YardLand(true), room = new YardRoom(land), [ox, oz] = MORNING_AT, oy = land.height(ox, oz);
   const route = buildRoute(new Kit(), ox, oy, oz), hub = buildHub(new Kit(), route, ox, oy, oz, false, () => ({ show() {} }));
+  if (more) for (const w of more([ox, oy + base, oz])) route.walls.push(w);
   room.trail = route; const all = route.walls; room.walls = all;
   const C = 3, grid = new Map();
   for (const b of all) for (let i = floor((b.x0 - 1) / C); i <= floor((b.x1 + 1) / C); i++) for (let j = floor((b.z0 - 1) / C); j <= floor((b.z1 + 1) / C); j++) { const k = i * 4096 + j; if (!grid.has(k)) grid.set(k, []); grid.get(k).push(b); }
@@ -34,7 +36,7 @@ export function attempt(g, from, heading, plan, seen, frames = 70) {
     if (plan.slide !== undefined) { I.crouchHit = f === plan.slide; I.crouch = f >= plan.slide && moving; }
     for (let k = 0; k < 4; k++) { step(); I.jumpHit = I.rushHit = I.crouchHit = false; }
     if (body.mode === 'gone') return null;
-    if (body.ground && f % 6 === 5) seen?.(local(), body.low);
+    if (body.ground && f % 6 === 5) seen?.(local(), body.low, f);
     if (!moving && body.ground && body.speed < 0.05) break;
   }
   return body.ground ? local() : null;
