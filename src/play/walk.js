@@ -32,7 +32,7 @@ export class Walk extends Play {
     super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
     this.tune.motion ??= motionDefaults.motion;
     /* the campaign moves its legs as the labs open: stride and weight; only the picture, the path is the same */
-    this.tune.anim ??= 'weight'; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
+    this.tune.anim ??= 'weight'; /* performances (perform.js) are not approved for the campaign yet: only with ?flair=moderate and the like in the address */ this.tune.flair ??= new URLSearchParams(globalThis.location?.search || '').get('flair') || 'off'; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
     this.fixedActions = ['nip', 'boop', 'special', 'evade'];
     this.fixedCombat = (dt, hit, way) => {
       if (!this.campaignCombat || this.panel.open) return;
@@ -95,7 +95,7 @@ export class Walk extends Play {
       return this.far=Math.abs(eyeZ-z);
     } return (this.far = this.day ? this.day.camera(this.game.cam, far) : far);
   }
-  gaze(cam) { this.lead.combatPose = this.campaignCombat?.action || null; if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
+  gaze(cam) { this.lead.combatPose = this.campaignCombat?.action || null; { const e = this.lead.combatPose?.target; this.lead.prey = e ? { at: this.campaignCombat.foePosition(e), r: e.K.r } : null; } if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
   watch(dt) { this.friends.step(dt, this.game.cam.position); this.bump(dt); if (this.day?.phase !== 'night' && this.day?.phase !== 'touch') this.world.yard.puffs.step(dt); }
   after(dt, P) { this.day?.step(dt, P, this.seen_); const fight = this.campaignCombat; this.glint?.update(dt, fight ? fight.telegraph.cues : [], (q) => fight.cuePoint(q)); }
   /* dogs are soft: she slides past them instead of through them */

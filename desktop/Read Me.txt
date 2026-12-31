@@ -15,6 +15,12 @@ The labs open on weight. F8 pauses, F9 steps back (in a Replay), F10 steps
 forward. The panel also has slow motion, skeleton, paw contacts, a second
 skeleton for comparison, and Nara as a stand-in.
 
+Character performances: bite, jump and dash (labs only, a draft)
+D-pad Right or F4 cycles off, restrained, moderate, expressive.
+D-pad Left cycles normal speed, 1/2, 1/4 and 1/10. The Motion panel sets
+bite, jump and dash separately. The labs open on moderate. In Motion Lab
+X bites the air, for the look only. The campaign is unchanged.
+
 Standard pad
 Left stick moves, right stick looks, A jumps, RT dashes or charges,
 LT crouches or slides, Y swaps when allowed, R3 centers, Start pauses.

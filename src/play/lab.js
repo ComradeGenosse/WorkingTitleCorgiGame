@@ -25,7 +25,7 @@ export class CombatLab extends Play {
         return trialMotion(room.trial,dt, this.body, hit, way, this.body.who === 0, this.engaged);
       }
       if (room.combat(dt, this.body, this.nip && hit.nip)) {
-        this.lead.gesture('nip');
+        this.lead.gesture('nip', room.lastNip.hit, 0.033); /* these stations strike at the press, not at the bite */
         this.sound.play('nip');
       }
       if (this.boop && hit.boop && this.body.mode !== 'gone') {
@@ -136,6 +136,7 @@ export class CombatLab extends Play {
 
   gaze(cam) {
     this.lead.combatPose = this.room.isTrial && this.body.who === 0 ? this.room.trial.action : null;
+    this.lead.prey = this.lead.combatPose?.target ? { at: this.room.trial.foePosition(this.lead.combatPose.target), r: this.lead.combatPose.target.K.r } : null;
     return super.gaze(cam);
   }
 

@@ -31,11 +31,12 @@ export function step(r,P,dt,flying,speed,f) {
   const act=r.combatPose, hop=act?.name==='Dodge' && act.age>0.012 && act.age<act.end-0.045; if (hop) flying=true;
   /* time on the ground, as a share of a round: in both videos the hind paws leave a little sooner */
   const run=clamp(0.93/max(1.5,speed)+0.01,0.13,0.36), duty=[0,1].map(h=>mix(mix(mix(0.74,0.62,slow)-0.06*h,how.stay-0.015*h,r.trot),run,g));
-  const cad=r.cad=speed<0.05 && abs(r.rate)<0.5 ? 0 : mix(mix(1.2+1.4*slow+0.10*min(6,abs(r.rate)),2.5+0.55*max(0,speed-0.9),r.trot)*how.cad,(2.9+0.27*speed)*how.pace,g)*(1+0.45*crawl*clamp(speed));
+  const cad=r.cad=speed<0.05 && abs(r.rate)<0.5 ? 0 : mix(mix(1.2+1.4*slow+0.10*min(6,abs(r.rate)),2.5+0.55*max(0,speed-0.9),r.trot)*how.cad,(2.9+0.27*speed)*how.pace,g)*(1+0.45*crawl*clamp(speed))*(1+(r.act_?.hurry||0));
   const busy=cad>0 && !flying;
   if (busy && !r.stepping && !flying) { /* from standing: a hind paw goes first and at once, there is no wait for its turn */
     const h=r.legs[2].p[0]===r.legs[3].p[0] || r.side!==1 ? 2 : 3; r.side=h===2 ? 1 : 0; r.phase=floor(r.phase)+1+DOWN[way==='gallop' ? 'trot' : way][h]+duty[1]; }
   r.stepping=busy; r.phase+=cad*dt; r.duty=duty[0]; r.duties=duty;
+  const played=hop ? null : r.act_, pushes=played?.push, hang=played?.feet && r.trunk;
   const pose=r.pose_=r.airMix(P,speed,hop), w=P.v[0]*f[0]+P.v[2]*f[1], u=P.v[0]*f[1]-P.v[2]*f[0], drive=r.loadState?.drive||0;
   /* seconds until the ground, while falling */
   let soon=9; if (flying && !hop && P.v[1]<-0.2 && P.mode!=='dash') { const h=r.room.floor(P.p[0],P.p[2],P.p[1]+0.02); if (h>-50) soon=(P.p[1]-h)/-P.v[1]; }
@@ -52,9 +53,13 @@ export function step(r,P,dt,flying,speed,f) {
       l.air=true; l.up=0; l.high=0; l.since=0;
       if (k.slide>0.5) raw=hind ? [0.035*side,0.040,-0.215,1.55] : [0.030*side,0.012,0.205,0.10];
       else {
-        const a=hind ? pose.h : pose.f; raw=[0.012*side*(hind ? 1.4 : 1),a[1]+0.012*(n%2 ? 1 : -1),a[0]*(n%2 ? 0.86 : 1.08),a[2]];
+        const a=hind ? pose.h : pose.f; raw=[0.012*side*(hind ? 1.4 : 1),a[1]+0.012*(n%2 ? 1 : -1),a[0]*(n%2 ? 0.86 : 1.08),a[2]]; if (played?.feet?.paddle) { const w=played.feet.paddle*sin(played.feet.t*34+(n%2)*PI+hind*1.6); raw[2]+=w; raw[1]+=0.5*w; }
+        /* a performance says where the paws are as seen from chest and hips */
+        if (hang) { const m=hind ? r.trunk.hips : r.trunk.chest, e=m.at, y=raw[1]-m.home[1], z=rest[1]+raw[2]-m.home[2], x=rest[0]+raw[0]-m.home[0]; raw=[e[0]*x+e[4]*y+e[8]*z+e[12]-rest[0],e[1]*x+e[5]*y+e[9]*z+e[13],e[2]*x+e[6]*y+e[10]*z+e[14]-rest[1],raw[3]+m.nose]; }
         /* the hind paws push for as long as the legs are long enough: she leaves the ground at once, they leave it last */
-        if (hind && r.air<0.05 && P.v[1]>1 && was!=='air' || l.push) { const q=put(l.p,l.y); l.push=r.air<0.05 && q[1]>-0.15; if (l.push) raw=[q[0],q[1],q[2],0.8]; }
+        if (hind && pushes && (was!=='air' || l.push)) { const q=put(l.p,l.y); l.push=q[1]>-0.36 && abs(q[2])<0.36; if (l.push) raw=[q[0],q[1],q[2],mix(last[3],1.15,smooth(0.15,1,pushes.u)**2)]; }
+        else if (played?.feet) l.push=false;
+        else if (hind && r.air<0.05 && P.v[1]>1 && was!=='air' || l.push) { const q=put(l.p,l.y); l.push=r.air<0.05 && q[1]>-0.15; if (l.push) raw=[q[0],q[1],q[2],0.8]; }
         /* and before she lands the paws look for the ground: forepaws first, as Prana does from the bed */
         if (meet>0) { const lead=clamp(0.02+0.020*speed,0,0.13), m=hind ? 0.75*meet : meet, z=hind ? 0.02+0.3*lead : 0.05+lead, p=spot(0,z), h=r.room.floor(p[0],p[1],P.p[1]+0.05); if (h>-50) { const q=put(p,h+(hind ? 0.035 : 0)); raw=[mix(raw[0],0,m),mix(raw[1],max(q[1],raw[1]-0.10),m),mix(raw[2],q[2],m),mix(raw[3],-0.12,m)]; } }
         const o=outside(r,rest[0]+raw[0],raw[1],rest[1]+raw[2]), h=r.room.floor(o[0],o[2],P.p[1]+0.10); if (h>-50 && o[1]<h) raw[1]+=(h-o[1])/S;
@@ -65,7 +70,7 @@ export function step(r,P,dt,flying,speed,f) {
         l.air=l.push=false;
         const late=hind && (speed>1.5 || r.fell<-2.2);
         if (late) { l.up=0.5; l.T=0.15; l.b0=[last[0],last[2]]; l.h0=max(0,last[1]); l.g0=l.y=r.under_(...spot(last[0],last[2])); }
-        else { l.up=-1; l.since=0; l.p=spot(clamp(last[0],-0.05,0.05),clamp(last[2],-0.16,0.19)); l.y=r.under_(...l.p); l.face=r.yaw; }
+        else { l.up=-1; l.since=0; l.p=spot(clamp(last[0],-0.05,0.05),clamp(last[2],-0.16,played && !hind ? 0.29 : 0.19)); l.y=r.under_(...l.p); l.face=r.yaw; }
       }
       const carry=busy && own<D; l.since=(l.since||0)+dt;
       if (l.up<0) {

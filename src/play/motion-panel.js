@@ -60,7 +60,7 @@ export class MotionPanel {
     save.onclick=()=>{
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,place:play.game.settings.place,
-        route:route.value,anim:t.anim,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
+        route:route.value,anim:t.anim,flair:t.flair,flairs:t.flairs,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
         lastReplay:this.trace},null,2)],{type:'application/json'}));
       a.download='corgi-'+t.motion+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     };
@@ -86,7 +86,7 @@ export class MotionPanel {
     for(const k in p.tune.powers) p.tune.powers[k]=true;
     p.panel.show();
     stage(p,r);
-    this.trace={name,mode:p.tune.motion,anim:p.tune.anim,frames:[]};
+    this.trace={name,mode:p.tune.motion,anim:p.tune.anim,flair:p.tune.flair,frames:[]};
     this.bench.paused=false; this.bench.begin(auto ? r : null); this.bench.sync();
     this.run=auto ? r : null; this.frame=this.acc=0;
     this.el.open=false;
