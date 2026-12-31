@@ -5,6 +5,8 @@ import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
 import { Glint } from '../fx/glint.js';
+import { DashFx, FX } from '../fx/dash.js';
+import { SETUPS } from './review.js';
 // The game itself, so far: Prana in her yard on an ordinary day. The controls are those of the block room (play.js), the place is the yard (yardroom.js), and Koba and Nara mind their own business.
 // Plan and storyboard: design/playable-opening.md.
 import { Play } from './play.js'; import { Brains } from '../dog/brain.js'; import { Day } from '../scene/day.js';
@@ -34,7 +36,7 @@ export class Walk extends Play {
     this.guardMagic=world.magic;
     this.tune.motion ??= motionDefaults.motion;
     /* the campaign moves its legs as the labs open: stride and weight; only the picture, the path is the same */
-    this.tune.anim ??= 'weight'; /* performances (perform.js) are not approved for the campaign yet: only with ?flair=moderate and the like in the address */ this.tune.flair ??= new URLSearchParams(globalThis.location?.search || '').get('flair') || 'off'; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
+    this.tune.anim ??= 'weight'; /* Zoomies, bite, jump and dash as the labs open them (review.js). ?flair=off and the like in the address change the performances */ const { fx: _, ...setup } = SETUPS['New · Balanced']; Object.assign(this.tune, setup); this.tune.flairs = {}; this.tune.flair = new URLSearchParams(globalThis.location?.search || '').get('flair') || setup.flair; this.tune.animDetail ??= autoDetail(world.herd.quality?.key);
     this.fixedActions = ['nip', 'boop', 'special', 'evade'];
     this.fixedCombat = (dt, hit, way) => {
       if (!this.campaignCombat || this.panel.open) return;
@@ -42,6 +44,7 @@ export class Walk extends Play {
     };
     /* made here, before the loading screen prepares every program */
     this.glint = world.glass ? new Glint(world) : null;
+    this.tune.fx = { ...FX }; if (world.glass) this.fx = new DashFx(this);
     if (typeof document !== 'undefined') {
       this.pad.tune = this.tune;
       this.prompt = new Prompt(game.ui.root);
@@ -71,7 +74,7 @@ export class Walk extends Play {
   great() {}
   again() { this.scene?.hush(); this.day?.dawn(); this.again_(); }
   /* after everybody was put somewhere else */
-  settle(a) { this.campaignCombat?.reset(); this.lead.combatPose = null; this.was = [...this.body.p]; this.view.first = true; this.view.a = a; this.view.e = 0.24; this.view.want = null; this.here(); this.hits = {}; this.acc = 0; }
+  settle(a) { this.fx?.clear(); this.campaignCombat?.reset(); this.lead.combatPose = null; this.was = [...this.body.p]; this.view.first = true; this.view.a = a; this.view.e = 0.24; this.view.want = null; this.here(); this.hits = {}; this.acc = 0; }
   again_() { const g = this.game; if (g.brains) { g.brains = this; if (g.eye) g.eye.brains = this; if (g.movie) g.movie.brains = this; } this.tick(1 / 60, { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} }); if (g.world) g.world.cut = true; }
   tick(dt, I = this.pad.read()) {
     if (this.scene?.on) return (this.far = 2); /* the cutscene has the picture */ if (I.hit.swap || I.held.swap) I = { ...I, hit: { ...I.hit, swap: false }, held: { ...I.held, swap: false } }; const home = I.hit.home; if (this.day) I = this.day.input(I); this.seen_ = I; if (home) { if (this.day?.phase === 'morning') this.day.region(); else this.again(); return this.far; }
