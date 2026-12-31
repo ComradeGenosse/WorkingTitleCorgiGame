@@ -33,6 +33,16 @@ export const blocks = {
   'Dash: again and again': {spawn:[27,0,6], n:150, axes:[[4,0,1],[46,0,-1],[76,0,1],[106,0,-1],[138,0,0]], keys:{rush:[[20,22],[50,52],[80,82],[110,112]]}},
   'Bite: on air': {spawn:[27,0,5], n:110, axes:[[70,0,0.8],[98,0,0]], keys:{nip:[[8,10],[24,26],[40,42],[80,82]]}}
 };
+// Start partway through a real windup. The standard and heavy trainers
+// have the same time left to contact, and exactly the same knockback.
+export const defenseCourses = {
+  'Spark Twist · catch':{n:84,attack:'Standard',keys:{boop:[[13,15]]}},
+  'Spark Twist · miss':{n:84,keys:{boop:[[13,15]]}},
+  'Spark Twist · counter':{n:84,attack:'Standard',keys:{boop:[[13,15]],nip:[[23,25]]}},
+  ...Object.fromEntries(['Light','Heavy'].flatMap(size=>
+    ['front','left','rear','right'].map((dir,i)=>[size+' · '+dir,
+      {n:84,attack:size==='Light'?'Standard':'Heavy',angle:i*Math.PI/2}])))
+};
 export const bouts = {
   'Run, snap, reposition': {spawn:[112,0,2.9],n:144, axes:[[5,0,1],[35,1,0],[56,-1,0],[84,0,-1],[110,0,0]],keys:{nip:[[26,28],[36,38]],evade:[[53,55]]}},
   'Pursue and finish': {n:136,keys:{special:[[8,10],[42,44]],jump:[[21,26]],nip:[[29,31],[36,38]]}},
@@ -50,6 +60,7 @@ export const bouts = {
   'Bite: one, then run': {spawn:[112,0,2.6],n:100,axes:[[0,0,0.6],[24,1,0],[86,0,0]],keys:{nip:[[8,10]]}},
   'Bite: a pounce from afar': {spawn:[112,0,3.0],n:140,keys:{nip:[[8,84]]}},
   'Bite: misses': {spawn:[110,0,3],n:92,keys:{nip:[[8,10],[18,20],[30,32]]}},
+  ...defenseCourses,
   'Cancel storm': {spawn:[112,0,2.6],n:240,axes:[[0,0,0.6],[24,1,0],[48,-1,0.2],[72,0,-1],[96,0,0],[150,-0.6,0.6],[190,0,0]],keys:{nip:[[8,10],[30,32],[54,56],[100,102],[156,158]],evade:[[14,16],[40,42],[64,66],[108,110],[166,168]],boop:[[22,24],[80,82],[118,120]],jump:[[46,58],[126,140]],crouch:[[86,94]],special:[[132,134]]}}
 };
 
@@ -84,6 +95,13 @@ export function stage(play,route) {
   body.t=0; body.who=route.dog || 0;
   body.dashAt=[-9,-9]; body.events.length=room.events.length=0;
   body.place(...start);
+  if (route.attack && room.trial) {
+    const foe=room.machines.foes[0], a=start[3]+(route.angle||0);
+    room.teach(foe,route.attack);
+    Object.assign(foe,{x:start[0]+0.86*Math.sin(a),s:-start[2]-0.86*Math.cos(a),
+      yaw:a+Math.PI,state:'windup',since:foe.K.wind-0.32});
+    play.engaged=true;
+  }
   play.view=new View(game.cam,room,tune);
   play.runners=play.runners.map((_,i)=>{
     const r=new Runner(i,play.herd.dogs[i].legs,room,start);

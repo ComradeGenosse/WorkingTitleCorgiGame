@@ -163,7 +163,8 @@ export class LabVisuals {
     }
     const trial = room.isTrial ? room.trial : null;
     const action = trial?.action;
-    this.brace.visible = action?.name === 'Parry' && (trial.phase === 'Active' || action.success && action.age < 0.23);
+    const classic = !body.tune?.twist;
+    this.brace.visible = classic && action?.name === 'Parry' && (trial.phase === 'Active' || action.success && action.age < 0.23);
     if (this.brace.visible) {
       this.brace.position.set(body.p[0], body.p[1] + 0.04, body.p[2]);
       this.brace.scale.setScalar(0.46);
@@ -172,7 +173,7 @@ export class LabVisuals {
     for (const [i, view] of this.effects.entries()) {
       const event = trial?.effects.at(-1 - i);
       const age = event ? room.t - event.t : 1;
-      const color = { parry: 0x77ffe7, counter: 0xffd36e, launch: 0xc7fff1, slam: 0xffbf79,
+      const color = event?.kind==='parry' && !classic ? null : { parry: 0x77ffe7, counter: 0xffd36e, launch: 0xc7fff1, slam: 0xffbf79,
         hit: 0xffdf99, armor: 0xddeaff, hurt: 0xff6953, stage: 0xffe9b0, full: 0xffc04d, settle: 0xaaa49b, scuff: 0xd7d4bf, evade: 0xaffff9 }[event?.kind];
       const pulse = ['parry', 'counter', 'launch', 'slam', 'evade', 'full'].includes(event?.kind);
       const duration = pulse ? 0.42 : 0.28;

@@ -124,7 +124,7 @@ export class LabRoom extends Room {
       const target = `${foe.kind} ${foe.n + 1}`;
       if (what === 'hurt') {
         if (this.immunity > 0) continue;
-        knockBack(body, event.from[0], -event.from[1], this.impact);
+        knockBack(body, event.from[0], -event.from[1], this.impact, !!event.lunge);
         this.immunity = Math.max(dt, this.impact.immunity);
         this.health = Math.max(0, this.health - this.impact.damage);
         this.record(`${target} hit for ${this.impact.damage} · ${Math.hypot(body.v[0], body.v[2]).toFixed(2)} m/s knockback`);

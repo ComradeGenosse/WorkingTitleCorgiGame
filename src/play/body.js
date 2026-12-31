@@ -12,6 +12,7 @@ export class Body {
   constructor(room, tune) { this.room = room; this.tune = tune; this.who = PRANA; this.events = []; this.falls = 0; this.canSwap = true; this.place(...room.start); }
   place(x, y, z, yaw = 0) {
     Object.assign(this, { p: [x, y, z], v: [0, 0, 0], yaw, ground: true, on: null, mode: 'free', since: 0, low: false, lowFor: 0, t: this.t || 0, left: -9, jumpAt: -9, rushAt: -9, crouchAt: -9, dashAt: this.dashAt ?? [-9, -9], swapAt: -9, airUsed: false, rising: false, full: false, dir: [sin(yaw), cos(yaw)], wall: null, gone: 0, top: y });
+    this.impact = null;
     this.redirectUntil = -9; this.intent = null; this.wallContact=false;
     this.safe = [x, y, z, yaw]; this.steady = 0;
   }

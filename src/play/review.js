@@ -2,6 +2,7 @@
 // All of it lives in play.tune. Nothing here is read outside the labs, and without these keys every part behaves as it did before.
 import {CADENCES,CHARGES} from './cadence.js';
 import {DashFx,FX,SURFACES} from '../fx/dash.js';
+import {defenseCourses} from './routes.js';
 import {levels} from './clips.js';
 
 const NEW={flair:'expressive',zoom:'leap',dashSlow:1,teeth:'drawn',cadence:'Balanced',flow:true,biteHold:'hybrid',fx:{...FX}};
@@ -42,6 +43,21 @@ export class Review {
       ${pick('speed','Speed',{1:'1×',0.5:'½×',0.25:'¼×',0.1:'⅒×'})}
       <small>F3 or D-pad right: next setup. D-pad left: slow motion. Changes count at once.</small></div>`;
     if (p.controls) { p.controls.panel.querySelector('summary').after(el); el.classList.add('in-lab'); } else panel.el.querySelector('.motion-fields').prepend(el);
+    if (p.controls) {
+      const tests=document.createElement('div');
+      tests.className='motion-fields';
+      tests.innerHTML=`<strong>Hits and Spark Twist</strong>
+        <label>Defense <select data-take>${list({'':'Pass 2',A:'A · Compact',B:'B · Redirect',C:'C · Planted paw'})}</select></label>
+        <label><input type="checkbox" checked> Transformation sparkles</label>
+        <label>Test <select data-test>${list(same(Object.keys(defenseCourses)))}</select></label>
+        <button>Replay test</button>`;
+      const take=tests.querySelector('[data-take]'), fx=tests.querySelector('input');
+      take.value=t.twist;
+      take.onchange=()=>{ t.twist=take.value; take.blur(); this.sync(); };
+      fx.onchange=()=>{ t.sparkles=fx.checked; this.sync(); };
+      tests.querySelector('button').onclick=()=>panel.start(tests.querySelector('[data-test]').value);
+      el.before(tests);
+    }
     this.line=document.createElement('div'); this.line.className='review-line'; p.game.ui.root.append(this.line);
     el.addEventListener('change',e=>{ const k=e.target.dataset.r, v=e.target.value; if (!k) return; const b=panel.bench;
       if (k==='setup') { if (v) this.use(v); return; }
@@ -62,7 +78,9 @@ export class Review {
     q('r','setup').value=this.name; for (const k of KEYS) if (q('r',k)) q('r',k).value=String(t[k]); for (const k of ['dash','bite']) q('r','flair-'+k).value=t.flairs[k]||''; q('r','surface').value=t.fx.surface; q('r','speed').value=String(this.panel.bench.speed);
     q('f','on').checked=t.fx.on; for (const k of ['blur','streaks','dust']) { const s=q('f',k); s.value=t.fx[k]; s.disabled=!t.fx.on; s.nextElementSibling.textContent=pc(t.fx[k]); }
     const v=this.panel.bench.speed; this.line.innerHTML=''; const add=(tag,s)=>{ const e=document.createElement(tag); e.textContent=s; this.line.append(e); };
-    add('b',this.name || 'My own mixture'); add('span',`Zoomies: ${WORDS.zoom[t.zoom]}, ${(t.dashTime*t.dashSlow).toFixed(2)} s, ${t.flairs.dash||t.flair} · ${t.fx.on ? `blur ${pc(t.fx.blur)}, streaks ${pc(t.fx.streaks)}, dust ${pc(t.fx.dust)}` : 'no effects'}`);
+    add('b',this.name || 'My own mixture');
+    if (this.play.controls) add('span',t.twist?'Spark Twist '+t.twist+(t.sparkles?'':' · no sparks'):'Pass 2 defense');
+     add('span',`Zoomies: ${WORDS.zoom[t.zoom]}, ${(t.dashTime*t.dashSlow).toFixed(2)} s, ${t.flairs.dash||t.flair} · ${t.fx.on ? `blur ${pc(t.fx.blur)}, streaks ${pc(t.fx.streaks)}, dust ${pc(t.fx.dust)}` : 'no effects'}`);
     add('span',`Bite: ${WORDS.teeth[t.teeth]}, ${t.cadence}, ${t.flairs.bite||t.flair} · ${t.flow ? 'continuous' : 'separate'}${this.play.room.trial ? ` · charge ${t.biteHold==='off' ? 'off' : t.biteHold==='first' ? 'first' : 'on hold'}` : ''}${v===1 ? '' : ` · ${v}× speed`}`);
   }
   remove() { removeEventListener('keydown',this.key); this.line.remove(); this.el.remove(); }

@@ -100,6 +100,7 @@ export class Herd {
   /* poses one dog. s: an acting state, exactly as the film writes them (NEUTRAL in src/dog/film/<dog>.js lists the fields). at: where she is; ground: heights under her front and back paws if she is not on the land, open: how much of the sky she sees */
   pose(i, s, at = {}) {
     const { x, z, y, yaw, tilt } = at, d = this.dogs[i], b = i * STRIDE, D = this.D, film = d.film, m = new M4(); d.place.position.set(x, y, z); d.place.quaternion.setFromEuler(new THREE.Euler(tilt?.[0] || 0, yaw, tilt?.[1] || 0, 'YXZ')); d.mouthOpen = (s.jaw || 0) > 0.03; if (d.shaped || s.settlePaws) { /* a performance moves joints apart; the next picture starts from the skeleton as it is */ d.shaped = !!s.settlePaws; for (const q of d.list) if (q.userData.rest) q.position.copy(q.userData.rest); }
+    poseDefense(d.place,s);
     const { s: full, jaw, lids } = film.poseBones(d, { ...s, x: 0, z: 0, yaw: 0 }), face = film.muscles(full); if (s.face) for (const k in s.face) face[k] = (face[k] || 0) + s.face[k]; s.settlePaws?.(d.bones); if (s.tagIn) d.tag.position.lerp(d.tag.userData.home, s.tagIn); d.place.updateMatrixWorld(true); d.state = full;
     d.list.forEach((q, k) => { m.multiplyMatrices(q.matrixWorld, d.inverse[k]); const e = m.elements; D[b + k * 3].set(e[0], e[4], e[8], e[12]); D[b + k * 3 + 1].set(e[1], e[5], e[9], e[13]); D[b + k * 3 + 2].set(e[2], e[6], e[10], e[14]); });
     const names = d.head.controls; for (let k = 0; k < 48; k++) { const v = D[b + 96 + (k >> 2)]; v.setComponent(k & 3, k < names.length ? face[names[k][0]] || 0 : 0); } const h = d.head;
@@ -151,3 +152,15 @@ export class Herd {
 }
 import { slot } from '../engine/frame.js';
 void vec3; void uvec3; void positionLocal; void normalLocal; void vertexIndex; void fx; void lib; void setRows;
+
+// Keep the camera and the collision cylinder on the ground. Only the posed rig banks.
+export function poseDefense(place,s) {
+  if (s.twist?.lift || s.tumble?.lift) {
+    const {angle,bank,yaw:cross,lift}=s.twist||s.tumble;
+    const pivot=new THREE.Vector3(0,0.226,-0.084);
+    place.position.add(pivot.clone().applyQuaternion(place.quaternion));
+    place.rotateY(cross).rotateX(angle).rotateZ(bank);
+    place.position.sub(pivot.applyQuaternion(place.quaternion));
+    place.position.y+=lift;
+  }
+}

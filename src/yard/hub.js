@@ -546,7 +546,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       if (e.what === 'hurt' && defend?.(e, body)) continue;
       events.push(e);
       if (e.what === 'hurt' && invulnerable <= 0) {
-        knockBack(body, ox + e.from[0], oz - e.from[1]); invulnerable = IMPACT.immunity; state.hearts -= IMPACT.damage;
+        knockBack(body, ox + e.from[0], oz - e.from[1], IMPACT, !!e.lunge); invulnerable = IMPACT.immunity; state.hearts -= IMPACT.damage;
         if (state.hearts <= 0) { const [x, s] = BEDS[state.bed]; body.place(ox + x, by + at(x, s), oz - s, PI); state.hearts = 3; machines.reset(); events.push({ what: 'down' }); break; }
       } else if (e.what === 'off' || e.what === 'hop') { body.v[1] = body.push(e.what === 'off' ? .4 : .3); body.ground = false; body.rising = false; }
     }

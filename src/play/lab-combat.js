@@ -256,6 +256,7 @@ export class LabCombatTrial {
       f.spent = true;
       this.timing();
       if (K.parry !== false && this.parrying(g)) {
+        this.action.caught = this.action.age;
         this.action.success = true;
         turn(f, 'stagger');
         f.counterUntil = this.time + min(this.feel.counter, this.feel.stagger);
@@ -268,7 +269,7 @@ export class LabCombatTrial {
       if (this.dodging) {
         this.effect('evade', 'Dodged', [...body.p]);
       } else if (!this.room.god && this.room.immunity === 0 && body.mode !== 'gone' && this.room.health > 0) {
-        knockBack(body, f.x, -f.s, this.room.impact);
+        knockBack(body, f.x, -f.s, this.room.impact, K.pattern === 'Heavy');
         this.room.health = max(0, this.room.health - this.room.impact.damage);
         this.room.immunity = this.room.impact.immunity;
         this.action = this.buffer = this.pursuit = null;

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Prana · Spark Twist and hit reactions</title>
+<style>
+*{box-sizing:border-box}body{background:#0c1821;color:#edf3f4;margin:0;font:17px/1.55 "Segoe UI",sans-serif}main{width:min(1280px,94%);margin:36px auto 80px}
+h1,h2,h3,p{margin:0 0 .55em}h1{font-size:clamp(28px,4vw,54px);letter-spacing:-.035em;line-height:1.13}h2{font-size:28px;margin-top:38px}h3{font-size:20px;color:#ffca83}
+p,li{max-width:84ch;color:#c7d5db}b,strong{color:white}small{letter-spacing:.13em;color:#80dec7;font-size:14px;font-weight:600}a{color:#80dec7}video,img{width:100%;display:block}video{background:#101f2a;aspect-ratio:16/7}
+.controls,.links{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:18px 0}button,select{font:inherit;padding:8px 13px;color:white;border:1px solid #47606b;border-radius:7px;background:#142835;cursor:pointer}button[aria-pressed=true],button:hover{color:#10202b;background:#80dec7}input{accent-color:#80dec7}label{padding:8px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:12px 10px;border-bottom:1px solid #304455}th{color:#80dec7;font-weight:600}td:nth-child(2),td:nth-child(3){white-space:nowrap}tr.pick{background:#163238}.scroll{overflow:auto}.columns{display:grid;grid-template-columns:1fr 1fr;gap:32px;margin-top:24px}section{border-top:1px solid #304455;margin-top:36px}figure{margin:0}figcaption{color:#c7d5db;font-size:15px;padding-top:6px}kbd{background:#243945;padding:1px 6px;border-radius:4px;color:#fff}summary{cursor:pointer;color:#80dec7}
+@media(max-width:700px){.columns{grid-template-columns:1fr}body{font-size:15px}td,th{padding:8px}main{margin-top:22px}}
+</style>
+<main>
+<small>PRANA &nbsp; / &nbsp; CHARACTER PHYSICALITY &nbsp; 03</small>
+<h1>Spark Twist and hit reactions</h1>
+<p>Start with <strong>B, the acrobatic redirect.</strong> Watch the lead paw catch the blow, then follow the nose as it rises and travels back over the hips. The bank makes the flip readable from the gameplay camera behind Prana.</p>
+<div class="controls">
+<select id="chapter" aria-label="Comparison">
+<option>01 · Before and after</option><option>02 · Trainer contact</option><option>03 · Side</option><option>04 · Front three-quarter</option><option>05 · Rear</option><option>06 · Sparkles off</option><option>07 · Miss</option><option>08 · Hit from front</option><option>09 · Hit from left</option><option>10 · Hit from rear</option><option>11 · Hit from right</option>
+</select>
+<button id="normal" aria-pressed="true">1×</button><button id="slow" aria-pressed="false">¼×</button>
+<button id="restart">Replay</button><label><input id="repeat" type="checkbox"> Loop selection</label>
+</div>
+<video controls playsinline muted preload="metadata" id="film" src="Real-time.mp4"></video>
+<p>Each real-time shot plays twice. Quarter speed shows every captured frame once. The gold mark indicates contact. The trainer is hidden in the isolated views. The videos are silent.</p>
+<div class="scroll"><table>
+<tr><th>Take</th><th>Catch</th><th>Miss</th><th>What to look for</th></tr>
+<tr><td>A · Compact</td><td>533 ms</td><td>517 ms</td><td>Both paws rise together. A tight tuck gives the fastest recovery.</td></tr>
+<tr class="pick"><td>B · Redirect</td><td>617 ms</td><td>617 ms</td><td>One paw sweeps across the attack. The shoulders bank as the hind legs push off.</td></tr>
+<tr><td>C · Planted paw</td><td>667 ms</td><td>650 ms</td><td>The opposite forepaw supports a deeper twist. The catch runs one frame over the 650 ms target.</td></tr>
+</table></div>
+<p>Times run from the press sample to the first frame without the pose at 60 Hz. A catch includes the existing hit-stop. A buffered counter can take over before the flip starts.</p>
+<section><h2>Compare the poses</h2>
+<div class="links" id="gallery"></div>
+<a href="Parry-comparison.jpg" id="full"><img id="sheet" src="Parry-comparison.jpg" alt="Matched parry poses from the side"></a>
+<p>Open a sheet at full size by selecting the image. Attack directions are relative to Prana. The light reaction lasts up to 260 ms and the heavy reaction up to 680 ms in simulation time.</p>
+</section>
+<section><h2>Try it in Combat Lab</h2>
+<div class="columns"><div>
+<h3>Replay the same contact</h3>
+<p>Extract the entire Windows ZIP and run <b>Working Title Corgi Game.exe</b>. Choose <b>Combat Lab</b>. Open the Combat Lab panel, then use <b>Hits and Spark Twist</b> to choose Pass 2, A, B or C, toggle transformation sparkles, pick a test and select <b>Replay test</b>.</p>
+<p>Use D-pad left for slow motion or choose Speed under Zoomies and bite. <kbd>F8</kbd> pauses, <kbd>F9</kbd> steps back and <kbd>F10</kbd> advances.</p>
+</div><div><h3>Fight the trainer</h3>
+<p>Reset the encounter and enable Trainer attacks. Face the trainer and press <kbd>B</kbd> or <kbd>F</kbd> on its timing glint. Counter with <kbd>X</kbd> or <kbd>J</kbd>. Pick the Heavy pattern for the larger hit. Region 1A uses B and treats vacuum lunges as heavy hits.</p>
+<p>The 400 ms hold signal is provisional. The press still starts parrying immediately. Holding never heals or spends resources.</p></div></div>
+</section>
+<section><h2>In Region 1A</h2><div class="columns"><figure><img loading="lazy" src="Region-before.jpg" alt="Baseline parry with the vacuum staggered"><figcaption>Pass 2 · 900 ms into the vacuum test</figcaption></figure>
+<figure><img loading="lazy" src="Region-after.jpg" alt="Prana inverted after redirecting the same lunge"><figcaption>B · Same lunge, frame and gameplay camera</figcaption></figure></div>
+</section>
+<section><h2>Timing and limits</h2>
+<p>Parry still starts on the press, with 45 ms of startup and a 136.5 ms active window. The timed trainer connects 104.2 ms after the action starts. The flip adds no movement, immunity or recovery lock. Both hits keep the existing knockback and 340 ms minimum grounded recovery rule.</p>
+<p>Across 20 simulated press phases at 60 Hz, the brace event took 8.7 ms on average and at most 16.7 ms. This excludes physical controller and display latency. The 20 automated suites passed, including the new Pass 3 comparisons. The existing garden shortcut to the potting corner is still reported by the gate tests.</p>
+<p>The review used the written brief. The referenced concept image was absent. Automated inputs and GPU captures cover representative cases. A physical controller, sound, every terrain transition and all possible enemy overlaps remain unverified.</p>
+<p><a href="Pass-3-notes.md">Implementation and test notes</a> &nbsp; · &nbsp; <a href="Real-time.mp4">Real-time video</a> &nbsp; · &nbsp; <a href="Quarter-speed.mp4">Quarter-speed video</a></p>
+</section>
+</main>
+<script>
+const el=id=>document.getElementById(id),film=el('film'),chapter=el('chapter');
+let slow=false;
+const length=()=>slow?5.6:2.8;
+function jump(){film.currentTime=chapter.selectedIndex*length();film.play().catch(()=>{});}
+chapter.onchange=jump;el('restart').onclick=jump;
+function speed(value){if(value===slow)return;slow=value;el('slow').setAttribute('aria-pressed',slow);el('normal').setAttribute('aria-pressed',!slow);film.src=slow?'Quarter-speed.mp4':'Real-time.mp4';film.onloadedmetadata=()=>{film.onloadedmetadata=null;jump()}}
+el('slow').onclick=()=>speed(true);el('normal').onclick=()=>speed(false);
+film.ontimeupdate=()=>{const i=Math.floor(film.currentTime/length());if(el('repeat').checked){if(!film.seeking && i>chapter.selectedIndex)jump()}else chapter.selectedIndex=Math.min(10,i)};
+film.onended=()=>{if(el('repeat').checked)jump()};
+for(const [name,path] of Object.entries({'All parries':'Parry-comparison','A · Compact':'Twist-A','B · Redirect':'Twist-B','C · Planted paw':'Twist-C','Light hits':'Hits-Light','Heavy hits':'Hits-Heavy'})){
+ const btn=document.createElement('button');btn.textContent=name;btn.setAttribute('aria-pressed',path==='Parry-comparison');
+ btn.onclick=()=>{for(const b of el('gallery').children)b.setAttribute('aria-pressed',b===btn);el('full').href=el('sheet').src=path+'.jpg';el('sheet').alt=name+' keyframes'};
+ el('gallery').append(btn)
+}
+</script>
+</html>

@@ -18,7 +18,7 @@ export class CampaignCombat extends LabCombatTrial {
         if (stop > 0.04) walk.pad.shake(camera * 0.8, camera, 65);
         if (at && ['slam', 'scuff'].includes(kind)) walk.world.blocks.puff(at, kind === 'slam' ? 10 : 4, 0.55);
         if (volume) walk.sound.play('trial-' + kind, volume);
-        if (kind === 'parry') walk.glint?.burst([at[0], at[1] + 0.2, at[2]]);
+        if (kind === 'parry' && !walk.tune?.twist) walk.glint?.burst([at[0], at[1] + 0.2, at[2]]);
         const cue = { parry: 'Parry · press Snap to counter', launch: 'Launched · jump to pursue', counter: 'Counter confirmed' }[kind];
         if (cue) walk.toast(cue);
       }
@@ -66,6 +66,7 @@ export class CampaignCombat extends LabCombatTrial {
       return true;
     }
     if (!lunge || !this.parrying(this.gap(body, foe))) return false;
+    this.action.caught = this.action.age;
     this.action.success = true;
     Object.assign(foe, { state: 'stagger', since: 0, staggerFor: this.feel.stagger,
       counterUntil: this.time + min(this.feel.counter, this.feel.stagger) });

@@ -1,5 +1,6 @@
 // How a dog looks while somebody plays her. body.js decides where she is, at once and to the millimetre; here her legs, back, head, ears and tail follow as fast as a real dog's would.
 // Paws that carry her stay where they were put down, also at a gallop. Lengths inside a pose are in the measure of the films (metres / SCALE); +z is ahead, +x her left.
+import { defendPose, takes } from './defense.js';
 import { support } from './contact.js';
 import { active } from './motion.js';
 import { fine, step, feet } from './stride.js'; import { plant } from './limbs.js'; import { land, leap, weigh, strike } from './weight.js'; import { cadence } from './cadence.js'; import { act, bites, express, flair, forget, perform } from './perform.js';
@@ -19,7 +20,7 @@ export class Runner extends Dog {
   /* the ground under a place. Where there is none within reach, a paw hangs level with the others */
   under_(x, z) { const y = this.floorY ?? 0; if (!this.room || this.carried) return y; if (this.room.paw) return this.room.paw(x, z, y); const slope = fine(this.tune) && this.P?.earth ? 0.20 : 0, h = this.room.floor(x, z, y + 0.13 + slope); return h < y - 0.10 - slope ? y : h; }
   // puts her somewhere else at once
-  jumpTo(x, y, z, yaw) { forget(this); this.nipping = null; this.loadState = this.release = this.delta = this.lastAction = this.mass = null; this.stepping = false; this.jumps = (this.jumps || 0) + 1; this.vis = { x, y, z, yaw, hidden: false }; this.floorY = this.y = y; this.x = x; this.z = z; this.yaw = yaw; this.off = [0, 0, 0]; this.v = 0; this.rate = 0; this.squash = [0, 0]; for (const l of this.legs) { l.p = l.from = l.to = this.under(l.rest); l.up = -1; l.high = 0; l.o = [0, 0, 0, 0]; } this.fresh = true; }
+  jumpTo(x, y, z, yaw) { this.guard=null; forget(this); this.nipping = null; this.loadState = this.release = this.delta = this.lastAction = this.mass = null; this.stepping = false; this.jumps = (this.jumps || 0) + 1; this.vis = { x, y, z, yaw, hidden: false }; this.floorY = this.y = y; this.x = x; this.z = z; this.yaw = yaw; this.off = [0, 0, 0]; this.v = 0; this.rate = 0; this.squash = [0, 0]; for (const l of this.legs) { l.p = l.from = l.to = this.under(l.rest); l.up = -1; l.high = 0; l.o = [0, 0, 0, 0]; } this.fresh = true; }
   /* takes over from another dog in the middle of whatever he does: same place, same stride */
   like(o) { const v = o.vis; this.jumpTo(v.x, v.y, v.z, o.yaw); Object.assign(this.k, o.k); for (const q of ['phase', 'way', 'v', 'trot', 'air', 'v0', 'fell', 'wasGround', 'lastY', 'still', 'rate', 'duty', 'cad', 'floorY', 'puffed']) if (o[q] !== undefined) this[q] = o[q]; this.squash = [...o.squash]; this.nose = [...o.nose]; this.off = [...o.off]; this.legs.forEach((l, n) => { const q = o.legs[n], a = this.under(l.rest), b = o.under(q.rest); for (const w of ['off', 'up', 'T', 'h0', 'air', 'high', 'since', 'own', 'set']) l[w] = q[w]; l.set = 0; l.p = [a[0] + q.p[0] - b[0], a[1] + q.p[1] - b[1]]; l.o = [...(q.o || [0, 0, 0, 0])]; if (q.b0) l.b0 = [...q.b0]; if (fine(this.tune)) { l.jump = this.jumps; for (const w of ['tag', 'y', 'face', 'g0', 'g1', 'bump', 'push', 'twist']) l[w] = q[w]; l.res = [...(q.res || [0, 0, 0, 0])]; } }); }
   /* P: how body.js sees her: { p, v, yaw, ground, mode, since, low, lowFor, dir }; back: seconds since the last picture */
@@ -91,7 +92,10 @@ export class Runner extends Dog {
       if (l.up < 0) { if (load) l.groundY=this.under_(...l.p); const q = here(l.p), push = busy ? clamp((own / duty - 0.45) / 0.55) : 0; l.high = 0; l.o = [q[0], 0, q[1], push * push * mix(0.35, 0.85, g) * clamp(speed / 2)]; if (l.set > 0) { l.set -= dt; const e = clamp(l.set / 0.045); for (let i = 0; i < 4; i++) l.o[i] = mix(l.o[i], l.from4[i], e * e); } }
     });
   }
-  airMix(P, speed, hop) { const F = this.act_?.feet; if (F && !hop) return { ...F, pitch: 0, arch: 0 }; return hop ? blend([['fly', 1], ['dash', 0.4]]) : blend(this.airPose(P, speed)); }
+  airMix(P, speed, hop) {
+    if (P.mode==='bonk' && P.impact && takes[this.tune?.twist] && !this.i)
+      return {f:[0.026,0.052,0.26],h:[-0.026,0.034,0.36],pitch:-0.048,arch:0.035};
+    const F = this.act_?.feet; if (F && !hop) return { ...F, pitch: 0, arch: 0 }; return hop ? blend([['fly', 1], ['dash', 0.4]]) : blend(this.airPose(P, speed)); }
   airPose(P, speed) { // which mixture of poses fits this moment
     if (P.mode === 'dash') return [['dash', 1]]; if (P.mode === 'bonk') return [['hit', 1]]; const vy = P.v[1], r = clamp(vy / this.v0, -1, 1), run = sstep(1, 3.8, speed), off = sstep(0.35, 0.95, r), down = sstep(-0.15, -0.75, r), mid = max(0, 1 - off - down), far = P.p[1] - this.room.floor(P.p[0], P.p[2], P.p[1] + 0.02), hang = P.full ? 1 : 0; void far;
     return [['off', off * (1 - hang)], ['spring', off * hang], ['top', mid * (1 - 0.8 * run)], ['fly', mid * 0.8 * run + down * 0.25 * run], ['down', down]];
@@ -102,7 +106,7 @@ export class Runner extends Dog {
   /* a short thing done with the head. what: 'boop' the nose goes out and touches, 'nip' a quick snap */
   gesture(what, meets = false, wind = 0.065) { const C = cadence(this.tune); if (what === 'nip' && C && !meets && flair(this.tune, 'bite')) { /* the lab without a fight: the same bites, on air */ if (this.nipping?.link) { this.nipNext = true; return; } const n = this.t - (this.nipAt ?? -9) < C.grace ? (this.nipN % 3) + 1 : 1; this.nipping = { name: `Snap ${n}`, ...C.moves[`Snap ${n}`], age: 0, chain: n > 1, meets, contact: false }; this.nipN = n; this.nipAt = this.t + this.nipping.end; return; } if (what === 'nip' && flair(this.tune, 'bite')) { const n = this.t - (this.nipAt ?? -9) < 0.5 ? ((this.nipN || 0) % 3) + 1 : 1; this.nipN = n; this.nipAt = this.t; const end = n === 3 ? 0.355 : 0.255, w = n === 3 && wind === 0.065 ? 0.105 : wind; this.nipping = { name: `Snap ${n}`, age: 0, wind: w, active: 0.045, end, meets, contact: false }; return; } this.doing = { what, t: 0, T: what === 'nip' ? 0.26 : 0.55 }; }
 
-  act(dt) { const s = super.act(dt); express(this, s); return s; }
+  act(dt) { const s = super.act(dt); express(this, s); defendPose(this,s,dt); return s; }
 
   /* back, neck, tail: added to what the dog does anyway (brain.js calls this from act) */
   also(s, dt) {
@@ -130,7 +134,7 @@ export class Runner extends Dog {
       s.headYaw+=0.10*side*strength;
     }
     // the head rides quietly on all of that: it looks where she goes
-    const chest = s.arch + 0.2 * s.pitch, fast = max(g, A), stretch = g * 0.30 + k.dash * 0.62 + sl * 0.92 + k.head * 0.62; s.neckPitch += -chest * mix(0.55, 0.85, fast) + stretch + low * (1 - sl) * (i === 1 ? 0.42 : 0.86) - (1 - k.dash) * A * 0.05; s.headPitch += -stretch * 0.86 - low * (1 - sl) * (i === 1 ? 0.30 : 0.74) - 0.12 * s.pitch * fast + g * 0.03 * sin(TAU * (ph - 0.2)); s.headYaw *= 1 - 0.6 * k.dash; s.headRoll *= 1 - 0.7 * fast; if (P.mode === 'bonk') s.headRoll += 0.32 * sin(P.since * 34) * exp(-P.since * 5);
+    const chest = s.arch + 0.2 * s.pitch, fast = max(g, A), stretch = g * 0.30 + k.dash * 0.62 + sl * 0.92 + k.head * 0.62; s.neckPitch += -chest * mix(0.55, 0.85, fast) + stretch + low * (1 - sl) * (i === 1 ? 0.42 : 0.86) - (1 - k.dash) * A * 0.05; s.headPitch += -stretch * 0.86 - low * (1 - sl) * (i === 1 ? 0.30 : 0.74) - 0.12 * s.pitch * fast + g * 0.03 * sin(TAU * (ph - 0.2)); s.headYaw *= 1 - 0.6 * k.dash; s.headRoll *= 1 - 0.7 * fast; if (P.mode === 'bonk' && !(P.impact && takes[this.tune?.twist] && !this.i)) s.headRoll += 0.32 * sin(P.since * 34) * exp(-P.since * 5);
     // wind in the face
     k.stream = near(k.stream, clamp((k.speed - 2) / 5) * 0.55 + k.dash * 0.6 + sl * 0.25 + 0.35 * low + 0.35 * k.head, 14, dt); this.want.ear = (this.want.ear || 0); s.squint = max(s.squint, 0.30 * k.dash + 0.15 * k.stream); s.shift *= 1 - fast; s.breath *= 1 - 0.6 * fast;
     if (i === 1) { const st = k.stream * (1 - k.coil); s.tailUp = mix(s.tailUp, 0.30 - 0.5 * A * clamp(P.v[1] / 5, -1, 1), clamp(st + 0.6 * A)); s.tailCurl = mix(s.tailCurl, 0.15 + 0.35 * sin(TAU * ph) * g, clamp(st * 1.1)); if (k.coil > 0.02) { s.tailUp = mix(s.tailUp, 0.75, k.coil); s.tailCurl = mix(s.tailCurl, 1.5, k.coil); } if (P.full && A > 0.2) { const u = clamp(P.v[1] / 6, 0, 1); s.tailUp = mix(s.tailUp, -1, u * A); s.tailCurl = mix(s.tailCurl, -0.9, u * A); } }
@@ -169,6 +173,7 @@ export class Runner extends Dog {
     });
   }
   poseCombat(s, A) {
+    if (!this.i && takes[this.tune?.twist] && A.name==='Parry') return;
     if (this.tune?.anim === 'weight') return strike(s, A);
     const { name, age, wind, active, end } = A;
     if (name === 'Charge') { const k = sstep(0, 0.3, age); s.bob -= 0.05 * k; s.arch += 0.2 * k; s.jaw = max(s.jaw, 0.4 * k); return; }
