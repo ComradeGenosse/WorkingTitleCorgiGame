@@ -1,3 +1,4 @@
+import { defaults as motionDefaults } from './motion.js';
 import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
@@ -24,7 +25,14 @@ class Friends extends Brains {
 }
 
 export class Walk extends Play {
-  constructor(game, world, room) { super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room); this.prompt = typeof document === 'undefined' ? null : new Prompt(game.ui.root); }
+  constructor(game, world, room) {
+    super(game, { herd: world.herd, magic: null, blocks: dust(world.yard), yard: world.yard, land: world.land }, room);
+    this.tune.motion ??= motionDefaults.motion;
+    if (typeof document !== 'undefined') {
+      this.pad.tune = this.tune;
+      this.prompt = new Prompt(game.ui.root);
+    } else this.prompt = null;
+  }
   company() { this.friends = new Friends(this.world, this.room, this.runners[0]); this.dogs = this.friends.dogs; }
   /* the day around her (src/scene/day.js). scene: the cutscene */
   begin(scene) { this.scene = scene; this.day = new Day(this, scene); this.again_(); const direct = this.game.settings?.place === 'region1a';

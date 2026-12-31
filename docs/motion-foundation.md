@@ -1,6 +1,6 @@
 # Corgi motion research build
 
-**Recommendation for controller testing** — Start on **Pivot** in the two labs. Keep the campaign on **Baseline** until someone plays the routes by hand. This is a candidate for review. No campaign layout, encounter design, unlock condition, dog asset or saved progression was changed.
+**Motion default** — Pivot is the starting mode in the campaign and both labs. The campaign Pause menu also offers Baseline. No campaign layout, encounter design, unlock condition, dog asset or saved progression was changed.
 
 The starting point is public main `765d8cf062e55eeb4f52923f89fbc628aede57b2`, including Combat Prototype Pass 1 (`c3a9997`). The original checkout had separate local garage and machine edits. This build starts from the committed game and excludes those local edits.
 
@@ -70,7 +70,7 @@ Two reasons to watch slow footage carefully are Koba's spring recovery and Prana
 2. Tested Arc and Pivot on the same course. Kept the original free drive for straight motion, neutral braking and long-jump overspeed. Retained both experiments for comparison.
 3. Bounded visual yaw, redirected swing targets and added acceleration response. Initial reversal slip rose to 12.73 mm per sample. A shorter support reach on hard turns and a bounded residual correction after IK brought it to 6.27. Height blending on the swing lowered the first kerb maximum from 175 to 143 mm.
 4. The first camera fix cleared the obstruction test but left the dog filling the screen. Anticipating the orbit and lifting the boom reduced short-boom frames. In the launch capture, the trainer and dog overlapped. A mild lateral orbit now reveals the pursuit when the player leaves camera control idle.
-5. Forced Pivot through the existing campaign tests. Redirecting velocity under an unchanged stick created nine reachable samples behind the garden gate before the slide unlock. The revised steering requires a heading change, expires after 150 ms and clears after wall contact. A separate mailbox run opened the gate but missed its bone. The authored trail now uses its original ordinary turns, airborne drive and camera clearance, with experimental ground reversal only beyond 120°. The unchanged gate and mailbox assertions pass. The campaign opens on Baseline, optionally toggling this conservative Pivot from Pause. Arc remains in the labs.
+5. Forced Pivot through the existing campaign tests. Redirecting velocity under an unchanged stick created nine reachable samples behind the garden gate before the slide unlock. The revised steering requires a heading change, expires after 150 ms and clears after wall contact. A separate mailbox run opened the gate but missed its bone. The authored trail now uses its original ordinary turns, airborne drive and camera clearance, with experimental ground reversal only beyond 120°. The unchanged gate and mailbox assertions pass. The campaign now opens with this conservative Pivot. Baseline is available from Pause, and Arc remains in the labs.
 
 ## Authority and implementation
 
@@ -110,6 +110,6 @@ To regenerate, use a stock Electron executable with `scripts/motion-record.cjs r
 2. Repeat the precision gaps with taps and holds. Chain Slide → dash → jump. Try to break the chain by changing dogs in the air. Compare Koba's front and rear contacts at spring landing and on the return down the kerbs.
 3. Run into a snap and turn away. Compare a late jump with a deliberately early launcher pursuit. Pull sideways in flight, return to neutral, then finish. Check whether retaining more speed makes a bite overshoot or makes it easier to exit.
 4. Test defense next to the wall. Try L3 while aiming, a missed parry, a successful counter and a slide under a low beam. Note any unintended dodge, unwanted camera lift, lost view of the trainer or feeling of being steered.
-5. Leave the campaign default unchanged pending review. The authored trail should be played again at mailbox, potting corner and hedge gap. The automated camera still reports brief occlusion, including about 8.6% of the hedge-gap route. The scripted runner cannot judge readability, fatigue, impact, character appeal or comfort.
+5. Play the authored trail again at mailbox, potting corner and hedge gap. The automated camera still reports brief occlusion, including about 8.6% of the hedge-gap route. The scripted runner cannot judge readability, fatigue, impact, character appeal or comfort.
 
 See [Reference notes](motion-references.md) for the evidence behind these choices.
