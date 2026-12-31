@@ -1,11 +1,11 @@
 // The launch screen and the pause menu. While either is up, the game stands still: no time passes and no sound plays.
 // Keys: arrows choose, Enter takes, Escape goes back. Controller: cross or left stick, A takes, B goes back, Start shares the Escape action.
-import { desktopSteam } from '../play/pad.js';
+import { desktopSteam, STEAM_START_BUTTON } from '../play/pad.js';
 import {modes,defaults} from '../play/motion.js';
 const { abs } = Math;
 /* developer and measuring addresses go straight in, as before */
 const DIRECT = ['place', 'at', 'opening', 'shot', 'bench', 'diag', 'w'];
-const STEAM = { a: 0x1, b: 0x2, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, start: 0x4000 }, STANDARD = { a: 0, b: 1, start: 9, up: 12, down: 13, left: 14, right: 15 };
+const STEAM = { a: 0x1, b: 0x2, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, start: STEAM_START_BUTTON }, STANDARD = { a: 0, b: 1, start: 9, up: 12, down: 13, left: 14, right: 15 };
 
 export class Menus {
   constructor(game) {

@@ -8,8 +8,9 @@ const STANDARD = { jump: [0], rush: [7, 5], crouch: [6, 4], nip: [2], boop: [1],
 const KEYS = { Space: 'jump', Enter: 'jump', ShiftLeft: 'rush', ShiftRight: 'rush', KeyC: 'crouch', KeyX: 'crouch', KeyE: 'swap', KeyF: 'boop', KeyQ: 'behind', KeyT: 'menu', Backspace: 'home', ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
 
 /* the Steam Controller of 2026, straight from the USB stick or cable (WebHID; Chrome and Edge). Without Steam it only plays mouse and keyboard; asked to stop that every two seconds, it tells everything. Layout of its messages: SDL, controller_structs.h (zlib licence) */
-const VALVE = 0x28de, MODELS = [0x1304, 0x1302, 0x1303, 0x1305], BIT = { a: 0x1, b: 0x2, x: 0x4, y: 0x8, r3: 0x20, view: 0x40, r4: 0x80, r5: 0x100, r: 0x200, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, menu: 0x4000, l3: 0x8000, l4: 0x20000, l5: 0x40000, l: 0x80000, padR: 0x200000, padRclick: 0x400000, rt: 0x800000, lt: 0x8000000 };
-const STEAM = { jump: BIT.a | BIT.r4, rush: BIT.r | BIT.r5, crouch: BIT.l | BIT.l4, nip: BIT.x, boop: BIT.b, swap: BIT.y | BIT.l5, behind: BIT.r3 | BIT.padRclick, menu: BIT.menu, home: BIT.view, up: BIT.up, down: BIT.down, left: BIT.left, right: BIT.right };
+export const STEAM_START_BUTTON = 0x40;
+const VALVE = 0x28de, MODELS = [0x1304, 0x1302, 0x1303, 0x1305], BIT = { a: 0x1, b: 0x2, x: 0x4, y: 0x8, r3: 0x20, select: 0x4000, r4: 0x80, r5: 0x100, r: 0x200, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, l3: 0x8000, l4: 0x20000, l5: 0x40000, l: 0x80000, padR: 0x200000, padRclick: 0x400000, rt: 0x800000, lt: 0x8000000 };
+const STEAM = { jump: BIT.a | BIT.r4, rush: BIT.r | BIT.r5, crouch: BIT.l | BIT.l4, nip: BIT.x, boop: BIT.b, swap: BIT.y | BIT.l5, behind: BIT.r3 | BIT.padRclick, menu: STEAM_START_BUTTON, home: BIT.select, up: BIT.up, down: BIT.down, left: BIT.left, right: BIT.right };
 export class Steam {
   constructor() { this.devices = new Map(); this.at = -Infinity; this.b = 0; this.hits = 0; this.stick = [0, 0]; this.look = [0, 0]; this.swipe = [0, 0]; this.lt = this.rt = 0; this.touch = null; this.count = 0; }
   get on() { return performance.now() - this.at < 1500; }
