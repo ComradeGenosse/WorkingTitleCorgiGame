@@ -1,6 +1,7 @@
 import { LabCombatTrial } from './lab-combat.js';
+import { CONTACT } from './combat.js';
 
-const { min, max, sin, cos, round } = Math;
+const { min, max, sin, cos, round, sqrt, abs } = Math;
 
 export class CampaignCombat extends LabCombatTrial {
   constructor(walk, hub) {
@@ -11,12 +12,13 @@ export class CampaignCombat extends LabCombatTrial {
       immunity: 0,
       feel: (...args) => room.feel(...args),
       record() {},
-      onTrialEffect({ kind, at, stop, camera }) {
+      onTrialEffect({ kind, at, stop, camera, volume }) {
         walk.freeze = max(walk.freeze, stop);
         if (camera) walk.view.bump(camera);
         if (stop > 0.04) walk.pad.shake(camera * 0.8, camera, 65);
         if (at && ['slam', 'scuff'].includes(kind)) walk.world.blocks.puff(at, kind === 'slam' ? 10 : 4, 0.55);
-        walk.sound.play('trial-' + kind);
+        if (volume) walk.sound.play('trial-' + kind, volume);
+        if (kind === 'parry') walk.glint?.burst([at[0], at[1] + 0.2, at[2]]);
         const cue = { parry: 'Parry · press Snap to counter', launch: 'Launched · jump to pursue', counter: 'Counter confirmed' }[kind];
         if (cue) walk.toast(cue);
       }
@@ -35,6 +37,24 @@ export class CampaignCombat extends LabCombatTrial {
   foePosition(foe) {
     const [x, y, z] = this.hub.origin;
     return [x + foe.x, y + foe.h, z - foe.s];
+  }
+
+  foeForward(foe) { return [sin(foe.yaw), -cos(foe.yaw)]; }
+
+  /* only the lunge of a vacuum can be parried; touching it before is not a blow, and a sprinkler has none */
+  impactIn(foe, gap) {
+    const { K, state } = foe, reach = K.r + CONTACT.padding;
+    if (foe.kind !== 'vacuum' || (state !== 'wind' && state !== 'lunge')) return null;
+    if (-gap.height <= -CONTACT.below || -gap.height >= K.top + CONTACT.above) return null;
+    let far = gap.d - reach, wait = max(0, K.wind - foe.since), left = K.lungeFor;
+    if (state === 'wind' && far <= 0) return null;
+    if (state === 'lunge') {
+      const [x, s] = foe.dir, along = -gap.dx * x + gap.dz * s, side = abs(gap.dx * s + gap.dz * x);
+      if (side >= reach || along < 0) return null;
+      far = max(0, along - sqrt(reach * reach - side * side)); wait = 0; left -= foe.since;
+    }
+    const impact = wait + far / K.lunge;
+    return far / K.lunge > left || impact < (this.hub.invulnerable || 0) ? null : impact;
   }
 
   defend(body, { foe, lunge }) {

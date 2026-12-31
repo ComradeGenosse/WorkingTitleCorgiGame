@@ -111,6 +111,7 @@ export class Sound {
       'trial-hit': () => { this.tone(178 * r, 62, 0.095, 0.25, 'triangle'); this.air(3200, 470, 0.09, 0.23); },
       'trial-armor': () => { this.tone(680 * r, 345, 0.07, 0.19, 'triangle'); this.air(3950, 1150, 0.06, 0.14, 1.5); },
       'trial-warning': () => { this.tone(176, 268, 0.26, 0.14, 'triangle'); this.air(450, 1700, 0.20, 0.11); },
+      /* the parry glint: thin, high and short, far above the warning growl and the clang of a parry */ 'trial-cue': () => { this.tone(2790, 2730, 0.085, 0.055 * v); this.tone(4180, 4120, 0.05, 0.022 * v); },
       'trial-swing': () => this.air(550, 3800, 0.15, 0.21, 1.55),
       'trial-brace': () => { this.air(1670, 430, 0.085, 0.15); this.tone(135, 89, 0.065, 0.12, 'triangle'); },
       'trial-miss': () => this.tone(335, 175, 0.10, 0.085, 'triangle'),

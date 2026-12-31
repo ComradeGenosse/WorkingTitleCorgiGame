@@ -3,7 +3,10 @@ import { Play } from './play.js';
 import { Dog } from '../dog/brain.js';
 import { LabVisuals } from './lab-visuals.js';
 import { MAX_FOES, PRESETS, STATIONS } from './lab-room.js';
-import { BASE_FEEL, FEEL_PRESETS } from './lab-combat.js';
+import { BASE_FEEL, FEEL_PRESETS, PATTERNS } from './lab-combat.js';
+import { pressWindow } from './telegraph.js';
+import { Glint } from '../fx/glint.js';
+import { get, set } from '../engine/frame.js';
 
 const IDLE = { x: 0, z: 0, look: [0, 0], swipe: [0, 0], held: {}, hit: {} };
 
@@ -11,6 +14,7 @@ export class CombatLab extends Play {
   constructor(game, world, room) {
     super(game, world, room);
     this.visuals = new LabVisuals(world.glass, world.scene);
+    this.glint = new Glint(world);
     Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
     this.rate = 1;
     this.nip = this.boop = true;
@@ -79,7 +83,23 @@ export class CombatLab extends Play {
     this.refresh();
   }
 
+  /* night, to see whether everything still reads: the numbers of the yard's own night (scene/opening.js) */
+  night(on) {
+    const { world } = this, sun = get('sunCol'), sky = Array.from({ length: 9 }, (_, k) => get('sh' + k));
+    if (this.daylight) {
+      if (sun.x === this.nightlight.x) { sun.copy(this.daylight.sun); sky.forEach((v, k) => v.copy(this.daylight.sky[k])); } /* else somebody has chosen another sun meanwhile */
+      set('spare0', 0); world.post.G.z = 1; this.daylight = null;
+    }
+    if (on) {
+      this.daylight = { sun: sun.clone(), sky: sky.map((v) => v.clone()) };
+      const b = sun.z; sun.set(0.026 * b, 0.036 * b, 0.056 * b, sun.w); sky.forEach((v) => v.set(v.x * 0.036, v.y * 0.05, v.z * 0.085, v.w));
+      this.nightlight = sun.clone(); set('spare0', 0, 1, 0, 1); world.post.G.z = 3;
+    }
+    world.sky.mirror(); world.cut = true;
+  }
+
   tick(dt, input = this.pad.read()) {
+    if (this.daylight && get('sunCol').x !== this.nightlight.x) this.night(true);
     const { hit, held } = input;
     if (hit.home) { this.again(); return this.far; }
     if ((!this.rate || this.downed) && hit.menu) {
@@ -119,20 +139,23 @@ export class CombatLab extends Play {
     return super.gaze(cam);
   }
 
-  feedback({ kind, at, stop, camera }) {
+  feedback({ kind, at, stop, camera, volume = 1 }) {
     this.freeze = Math.max(this.freeze, stop);
     if (camera) this.view.bump(camera);
     if (stop > 0.04) this.pad.shake(camera * 0.8, camera, 65);
     if (at && ['slam', 'settle', 'scuff'].includes(kind)) this.world.blocks.puff(at, kind === 'slam' ? 10 : 4, 0.55);
-    this.sound.play(`trial-${kind}`);
+    if (volume) this.sound.play(`trial-${kind}`, volume);
   }
 
   refresh() {
     this.visuals.update(this.room, this.body, this.controls.boxes.checked);
+    this.glint.update(0, this.room.isTrial ? this.room.trial.telegraph.cues : [], (q) => this.visuals.cuePoint(q));
     this.controls.update();
   }
 
   stop() {
+    if (this.daylight) this.night(false);
+    this.glint.remove();
     this.controls.remove();
     this.visuals.remove();
     this.room.onTrialEffect = null;
@@ -164,6 +187,7 @@ const trialFields = [
   ['Defense cancel timing (×)', 'cancel', 0.50, 1, 0.01],
   ['Parry startup (s)', 'parryStart', 0.02, 0.15, 0.001],
   ['Parry window (s)', 'parryWindow', 0.035, 0.20, 0.001],
+  ['Parry window, times (1 = before)', 'parryScale', 0.7, 2, 0.01],
   ['Missed parry recovery (s)', 'parryEnd', 0.15, 0.55, 0.01],
   ['Parried stagger (s)', 'stagger', 0.45, 1.5, 0.01],
   ['Counter window (s)', 'counter', 0.25, 1.2, 0.01],
@@ -182,6 +206,17 @@ const trialFields = [
   ['Launch speed (m/s)', 'launchSpeed', 4.5, 8.5, 0.1],
   ['Forced descent after (s)', 'airLimit', 0.7, 1.3, 0.01],
   ['Dive speed (m/s)', 'diveSpeed', 5, 11, 0.1],
+];
+const cueFields = [
+  ['Glint: seconds of warning', 'lead', 0, 0.40, 0.01],
+  ['Glint: earlier (+) or later (s)', 'shift', -0.10, 0.10, 0.005],
+  ['Glint: size (m)', 'size', 0.08, 0.8, 0.01],
+  ['Glint: smallest (px)', 'smallest', 0, 60, 1],
+  ['Glint: brightness (×)', 'light', 0, 3, 0.05],
+  ['Glint: dark behind it', 'shade', 0, 0.9, 0.02],
+  ['Glint: gold', 'gold', 0, 1, 0.05],
+  ['Glint: fade (s)', 'fade', 0, 0.12, 0.005],
+  ['Glint: sound (×)', 'volume', 0, 3, 0.05],
 ];
 const trainerFields = [
   ['Trainer health on reset', 'hp', 1, 100, 1],
@@ -208,6 +243,8 @@ class LabControls {
         <label>Dog<select data-key="dog">${options(['Prana', 'Koba'])}</select></label>
         <label>Progression preset<select data-key="preset"><option value="">Custom</option>${options(Object.keys(PRESETS))}</select></label>
         <label data-key="feelRow">Combat preset<select data-key="feel">${options(Object.keys(FEEL_PRESETS))}<option value="" disabled>Custom</option></select></label>
+        <label data-key="patternRow">Trainer attack<select data-key="pattern">${options([...Object.keys(PATTERNS), 'Mixed'])}</select></label>
+        <label data-key="scaleRow">Parry window<select data-key="scale"><option value="1.3">Now, 1.30×</option><option value="1">Before, 1.00×</option><option value="" disabled>Custom</option></select></label>
         <label>Spawn<select data-key="spawn"></select></label>
         <button data-key="add">Spawn enemy</button>
         <button data-key="reset">Reset encounter</button>
@@ -221,6 +258,8 @@ class LabControls {
         <label><input data-key="ai" type="checkbox" checked> AI states</label>
         <label><input data-key="nip" type="checkbox" checked> <span data-key="nipText">Nip</span></label>
         <label><input data-key="boop" type="checkbox" checked> <span data-key="boopText">Boop</span></label>
+        <label><input data-key="night" type="checkbox"> Night</label>
+        <label data-key="cueRow"><input data-key="cue" type="checkbox" checked> Parry glint</label>
         <label data-key="autoRow"><input data-key="auto" type="checkbox" checked> Trainer attacks</label>
       </div>
       <details data-key="trialParams"><summary>Prana trial parameters</summary><div class="lab-controls" data-key="trialFields"></div></details>
@@ -254,7 +293,9 @@ class LabControls {
     this.add = get('add');
     this.spawn = get('spawn');
     this.feelFields = [];
-    this.trialRows = ['feelRow', 'autoRow', 'trialParams'].map(get);
+    this.scale = get('scale');
+    this.patternRow = get('patternRow');
+    this.trialRows = ['feelRow', 'autoRow', 'trialParams', 'scaleRow', 'cueRow'].map(get);
     this.help = get('help');
     this.paramsTitle = get('paramsTitle');
     this.nipText = get('nipText');
@@ -263,9 +304,14 @@ class LabControls {
     bind('dog', (el) => lab.character(el.selectedIndex), 'change');
     bind('preset', (el) => { if (el.value) { lab.preset(el.value); lab.again(); } }, 'change');
     bind('feel', (el) => {
-      Object.assign(room.trial.feel, BASE_FEEL, FEEL_PRESETS[el.value]);
+      const { parryScale } = room.trial.feel;
+      Object.assign(room.trial.feel, BASE_FEEL, FEEL_PRESETS[el.value], { parryScale });
       for (const [key, input] of this.feelFields) input.value = room.trial.feel[key];
     }, 'change');
+    bind('pattern', (el) => { room.pattern = el.value; lab.again(); }, 'change');
+    bind('scale', (el) => { room.trial.feel.parryScale = +el.value; for (const [key, input] of this.feelFields) if (key === 'parryScale') input.value = el.value; }, 'change');
+    bind('night', (el) => lab.night(el.checked), 'change');
+    bind('cue', (el) => { room.trial.telegraph.tuning.on = el.checked ? 1 : 0; }, 'change');
     bind('auto', (el) => { room.kinds.trainer.auto = el.checked; }, 'change');
     bind('time', (el) => { lab.rate = +el.value; lab.steps = 0; get('step').disabled = lab.rate !== 0; }, 'change');
     bind('add', () => room.spawn(get('spawn').value));
@@ -285,7 +331,7 @@ class LabControls {
       input.addEventListener('change', () => {
         if (input.validity.valid && input.value !== '' && values[key] !== input.valueAsNumber) {
           values[key] = input.valueAsNumber;
-          if (custom) get('feel').value = '';
+          if (custom && key !== 'parryScale') get('feel').value = '';
         }
         input.value = values[key];
         room.health = Math.min(room.maxHealth, room.health);
@@ -301,6 +347,7 @@ class LabControls {
       if (group !== 'impact' && group !== 'room') input.parentNode.classList.add('lab-legacy');
     }
     for (const row of trialFields) this.feelFields.push([row[1], field('trialFields', room.trial.feel, row, true)]);
+    for (const row of cueFields) field('trialFields', room.trial.telegraph.tuning, row);
     for (const row of trainerFields) field('trialFields', room.kinds.trainer, row);
     panel.addEventListener('keydown', (event) => {
       if (event.target.matches('select, input, button, summary') && /^(Arrow|Space)/.test(event.code)) event.stopPropagation();
@@ -337,22 +384,27 @@ class LabControls {
         'Click the arena to capture the mouse. Esc releases it. Left click or J nips, F boops, Backspace resets.';
     }
     this.hud.hidden = !room.isTrial;
+    this.patternRow.hidden = !room.isTrial || !!room.machines.foes[0]?.own;
     if (room.isTrial) {
-      const { hint, action } = room.trial, trainer = room.machines.foes[0];
-      this.health.textContent = `PRANA  ${room.health}/${room.maxHealth} HP   ·   TRAINER  ${trainer.hp}/${trainer.maxHp} HP`;
+      const { hint, action } = room.trial, { foes } = room.machines, far = (f) => Math.hypot(f.x - body.p[0], f.s + body.p[2]);
+      const live = foes.filter((f) => f.state !== 'off'), trainer = (live.length ? live : foes).reduce((a, b) => (far(b) < far(a) ? b : a));
+      this.scale.value = String(room.trial.feel.parryScale); if (this.scale.selectedIndex < 0) this.scale.value = '';
+      const named = trainer.K.pattern === 'Standard' ? 'TRAINER' : trainer.K.pattern.toUpperCase(), never = trainer.K.parry === false;
+      this.health.textContent = `PRANA  ${room.health}/${room.maxHealth} HP   ·   ${named}  ${trainer.hp}/${trainer.maxHp} HP`;
       const color = trainer.state === 'windup' ? 'warning' : trainer.state === 'active' ? 'danger' : trainer.state === 'stagger' ? 'parry' : '';
       this.cue.dataset.tone = color;
       this.cue.textContent = this.lab.downed ? 'Prana down · Backspace to retry' : body.who ? 'Select Prana for the combat trial' :
         trainer.state === 'off' ? 'Trainer down · Backspace to retry' : !this.lab.engaged ? 'Move or attack to start' :
         hint && room.t - hint.t < 0.69 ? hint.text : action ? action.name :
-        trainer.state === 'windup' ? 'Windup' : trainer.state === 'active' ? 'Swing' : trainer.state === 'recover' ? 'Trainer recovery' : '';
+        never && ['windup', 'active'].includes(trainer.state) ? 'Cannot be parried · dodge' : trainer.state === 'windup' ? 'Windup' : trainer.state === 'active' ? 'Swing' : trainer.state === 'recover' ? 'Trainer recovery' : '';
       this.keys.textContent = this.lab.pad.kind === 'keys' ?
         'Click / J  Snap   ·   F  Parry   ·   L  Dodge   ·   K  Launch / dive   ·   Space  Jump / pursue' :
         'X  Snap   ·   B  Parry   ·   L3  Dodge   ·   D-pad ↓  Launch / dive   ·   A  Jump / pursue';
     }
     this.add.disabled = room.machines.foes.length >= MAX_FOES;
     const rush = Math.max(0, body.dashAt[body.who] + (body.who ? 0.35 : tune.dashTime + tune.dashWait) - body.t);
-    const combat = room.isTrial ? `${room.trial.action?.name || 'Ready'} · ${room.trial.phase} · ${(room.trial.action?.age || 0).toFixed(3)} s` :
+    const { open, close } = pressWindow(room.trial.feel), combat = room.isTrial ? `Parry works ${(open * 1000).toFixed(0)}–${(close * 1000).toFixed(0)} ms before impact
+${room.trial.action?.name || 'Ready'} · ${room.trial.phase} · ${(room.trial.action?.age || 0).toFixed(3)} s` :
       `Nip cooldown ${room.recovery.toFixed(2)} s`;
     this.metrics.textContent = `HP ${room.health}/${room.maxHealth}  ·  ${room.t.toFixed(2)} s  ·  ${body.mode}
 ${combat}  ·  Rush CD ${rush.toFixed(2)} s

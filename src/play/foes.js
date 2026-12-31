@@ -5,8 +5,8 @@ import { NIP, JET, CONTACT } from './combat.js';
 const { hypot, sin, cos, atan2, abs, min, max, PI } = Math, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
 export const KINDS = {
-  vacuum: { r: 0.34, top: 0.2, see: 3.8, leash: 6.5, patrol: 0.6, chase: 2.1, wind: 0.55, lunge: 5.2, lungeFor: 0.3, tired: 1.0, hp: 3, dizzy: 4.5 },
-  sprinkler: { r: 0.2, top: 0.46, reach: 3.0, jet: [0.30, 0.42], sweep: 1.25, period: 3.8, hp: 3, dizzy: 5 }
+  vacuum: { r: 0.34, top: 0.2, see: 3.8, leash: 6.5, patrol: 0.6, chase: 2.1, wind: 0.55, lunge: 5.2, lungeFor: 0.3, tired: 1.0, hp: 3, dizzy: 4.5, cue: { at: [0, 0.16, 0.34], scale: 0.95 } },
+  sprinkler: { r: 0.2, top: 0.46, reach: 3.0, jet: [0.30, 0.42], sweep: 1.25, period: 3.8, hp: 3, dizzy: 5, parry: false }
 };
 
 export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {

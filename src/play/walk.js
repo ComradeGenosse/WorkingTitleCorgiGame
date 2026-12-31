@@ -4,6 +4,7 @@ import { CampaignCombat } from './campaign-combat.js';
 import { prepareTrail } from '../yard/trail.js';
 import { rest, stretch, ease } from '../scene/rest.js';
 import { GAP } from '../yard/plan.js';
+import { Glint } from '../fx/glint.js';
 // The game itself, so far: Prana in her yard on an ordinary day. The controls are those of the block room (play.js), the place is the yard (yardroom.js), and Koba and Nara mind their own business.
 // Plan and storyboard: design/playable-opening.md.
 import { Play } from './play.js'; import { Brains } from '../dog/brain.js'; import { Day } from '../scene/day.js';
@@ -37,6 +38,8 @@ export class Walk extends Play {
       if (!this.campaignCombat || this.panel.open) return;
       return trialMotion(this.campaignCombat, dt, this.body, hit, way);
     };
+    /* made here, before the loading screen prepares every program */
+    this.glint = world.glass ? new Glint(world) : null;
     if (typeof document !== 'undefined') {
       this.pad.tune = this.tune;
       this.prompt = new Prompt(game.ui.root);
@@ -47,7 +50,7 @@ export class Walk extends Play {
     if (this.pad.extraKeys) Object.assign(this.pad.extraKeys, { KeyJ: 'nip', KeyK: 'special', KeyL: 'evade' });
   }
   endRegionCombat() {
-    this.campaignCombat = null;
+    this.campaignCombat = null; this.glint?.update(0, []);
     if (this.pad.extraKeys) {
       delete this.pad.extraKeys.KeyJ;
       delete this.pad.extraKeys.KeyK;
@@ -60,7 +63,7 @@ export class Walk extends Play {
     const legacy = new URLSearchParams(globalThis.location?.search || '').get('at') === 'morning';
     if (scene && this.game.world?.yard?.makeProp && (direct || !legacy)) scene.trail = prepareTrail(this.game.world);
     if (direct || legacy) this.day.region(); }
-  stop() { this.day?.stop(); super.stop(); this.prompt?.remove(); }
+  stop() { this.day?.stop(); this.glint?.remove(); super.stop(); this.prompt?.remove(); }
   /* she is alone here: nobody to change into yet */
   great() {}
   again() { this.scene?.hush(); this.day?.dawn(); this.again_(); }
@@ -94,7 +97,7 @@ export class Walk extends Play {
   }
   gaze(cam) { this.lead.combatPose = this.campaignCombat?.action || null; if (this.day?.phase === 'night') return [this.day.hole[0], 0.05, this.day.hole[2]]; let best = null, most = 3.2; for (const d of this.dogs.slice(1)) { const l = hypot(d.x - this.lead.x, d.z - this.lead.z); if (l < most) { most = l; best = d; } } return best && Math.floor(this.time / 5) % 3 ? best.headAt() : [cam.x, cam.y, cam.z]; }
   watch(dt) { this.friends.step(dt, this.game.cam.position); this.bump(dt); if (this.day?.phase !== 'night' && this.day?.phase !== 'touch') this.world.yard.puffs.step(dt); }
-  after(dt, P) { this.day?.step(dt, P, this.seen_); }
+  after(dt, P) { this.day?.step(dt, P, this.seen_); const fight = this.campaignCombat; this.glint?.update(dt, fight ? fight.telegraph.cues : [], (q) => fight.cuePoint(q)); }
   /* dogs are soft: she slides past them instead of through them */
   bump(dt) {
     const b = this.body; for (const d of this.dogs.slice(1)) { if (b.p[1] > d.y + 0.40) continue; for (const u of [0.24, 0.05, -0.12, -0.28]) { const dx = b.p[0] - d.x - sin(d.yaw) * u, dz = b.p[2] - d.z - cos(d.yaw) * u, l = hypot(dx, dz) || 1e-3, over = 0.30 - l; if (over <= 0) continue; const nx = dx / l, nz = dz / l, into = b.v[0] * nx + b.v[2] * nz, k = min(over, 3.5 * dt); if (into < 0) { b.v[0] -= nx * into * 0.8; b.v[2] -= nz * into * 0.8; } b.moveXZ(nx * k, nz * k); } }

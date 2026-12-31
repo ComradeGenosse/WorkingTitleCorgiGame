@@ -67,6 +67,8 @@ Seven golden bones: the presses (Zoomies), the vacuums, the low way (Prana), the
 
 ## Combat Lab
 
+For parrying, choose the station **Parry timing**: five trainers that keep to their places (fast, slow, delayed, boss-sized, and one that cannot be parried). **Parry window** switches between the timing before and now, **Night** turns the lights off. How the glint works: [docs/parry-telegraph.md](docs/parry-telegraph.md).
+
 Open **Combat Lab** in the Place menu, or append `?place=combatlab` to the play URL. It opens on **Prana combat trial**. Use **J** or left click for snaps, **F** to parry, **L** to dodge in the direction of movement, **K** to launch or dive, and **Space** to jump after a launch. On a controller use X, B, left stick click, D-pad down, and A. **Backspace** or **Reset encounter** restores the lineup, health and cooldowns. Your selected dog and tuning carry across resets.
 
 Open the **Combat Lab** panel for the **Balanced**, **Responsiveness**, **Impact**, and **Deliberate timing** combat presets. **Prana trial parameters** adjusts the moves and trainer live. Pause, slow down, step one frame at a time, or toggle **Collision display** to see reach and strike bounds. The event log tracks connected attacks, parry timing and damage. See the [Pass 1 review and recordings](review/combat/pass-1/README.md).

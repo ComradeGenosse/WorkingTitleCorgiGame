@@ -1,7 +1,7 @@
 import { Room } from './room.js';
 import { KINDS, makeFoes } from './foes.js';
 import { IMPACT, NIP, knockBack, machineRider, machineYaw } from './combat.js';
-import { LabCombatTrial, TRAINER } from './lab-combat.js';
+import { LabCombatTrial, MIXED, PATTERNS, TRAINER, patterned } from './lab-combat.js';
 
 export const MAX_FOES = 16;
 export const PRESETS = {
@@ -14,15 +14,18 @@ export const PRESETS = {
   'End of Region 2': ['crouch', 'charge', 'spring', 'dash', 'airDash'],
 };
 
-export const TRIAL_STATION = 'Prana combat trial';
+export const TRIAL_STATION = 'Prana combat trial', PARRY_STATION = 'Parry timing';
 export const STATIONS = {
-  [TRIAL_STATION]: { x: 112, startZ: 1.15, foes: [['trainer', 0, -0.28, Math.PI]] },
+  [TRIAL_STATION]: { x: 112, startZ: 1.15, trial: true, foes: [['trainer', 0, -0.28, Math.PI]] },
   'Training dummies': { x: 0, foes: [['dummy', 0, -0.8], ['dummy', -2, 1], ['dummy', 2, 1]] },
   'Vacuum bay': { x: 16, foes: [['vacuum', 0, 0]] },
   'Sprinkler bay': { x: 32, foes: [['sprinkler', 0, 0, Math.PI]] },
   'Mixed encounter': { x: 48, foes: [['vacuum', -2, 0], ['vacuum', 2, 1], ['sprinkler', 0, 2, Math.PI]] },
   'Steps and obstacles': { x: 64, foes: [['vacuum', 2, -0.5], ['sprinkler', 0, 1, Math.PI]] },
   'Boss arena': { x: 88, half: 11, foes: [] },
+  /* five trainers that keep to their places, one way of attacking each: walk up to one */
+  [PARRY_STATION]: { x: 130, half: 8, startZ: 4.2, trial: true, post: 1.9, foes: [['trainer', -6, 0, 0, 'Fast'], ['trainer', -3, 0, 0, 'Slow'],
+    ['trainer', 0, 0, 0, 'Delayed'], ['trainer', 3, 0, 0, 'Heavy'], ['trainer', 6, 0, 0, 'Unparryable']] },
 };
 
 function layout() {
@@ -51,6 +54,7 @@ export class LabRoom extends Room {
     this.attack = { ...NIP };
     this.impact = { ...IMPACT };
     this.kinds = { vacuum: { ...KINDS.vacuum }, sprinkler: { ...KINDS.sprinkler }, dummy: { r: 0.29, top: 0.48, hp: 30 }, trainer: { ...TRAINER } };
+    this.pattern = 'Standard';
     this.maxHealth = 3;
     this.station = TRIAL_STATION;
     this.trial = new LabCombatTrial(this);
@@ -71,6 +75,21 @@ export class LabRoom extends Room {
     this.trial.reset();
     this.machines = makeFoes(station.foes.map(([kind, x, s, yaw]) => [kind, station.x + x, s, yaw]),
       (x, s) => this.floor(x, -s, Infinity), undefined, this.kinds);
+    this.machines.foes.forEach((f, n) => { if (f.kind === 'trainer') this.teach(f, station.foes[n][4], station.post); });
+  }
+
+  /* gives a trainer its way of attacking: its own, or the one chosen for the station */
+  teach(f, own, post) {
+    f.own = own;
+    f.post = post;
+    f.turnNo = 0;
+    f.K = patterned(this.kinds.trainer, own || (this.pattern === 'Mixed' ? MIXED[0] : this.pattern));
+    f.hp = f.maxHp = f.K.hp;
+  }
+
+  /* Mixed: another way each time, always in the same order */
+  nextPattern(f) {
+    if (!f.own && this.pattern === 'Mixed') f.K = patterned(this.kinds.trainer, MIXED[++f.turnNo % MIXED.length]);
   }
 
   spawn(kind) {
@@ -79,11 +98,12 @@ export class LabRoom extends Room {
     const n = foes.length;
     const { x } = STATIONS[this.station];
     const s = Math.floor(n / 5) * 1.05 + 1.2;
-    this.machines.spawn(kind, x + (n % 5 - 2) * 1.45, s, Math.PI);
+    const foe = this.machines.spawn(kind, x + (n % 5 - 2) * 1.45, s, Math.PI);
+    if (kind === 'trainer') this.teach(foe);
     return true;
   }
 
-  get isTrial() { return this.station === TRIAL_STATION; }
+  get isTrial() { return !!STATIONS[this.station].trial; }
 
   combat(dt, body, nip) {
     this.immunity = Math.max(0, this.immunity - dt);

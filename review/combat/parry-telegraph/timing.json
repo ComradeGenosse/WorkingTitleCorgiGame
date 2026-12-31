@@ -1,0 +1,114 @@
+{
+ "stepMs": 4.166666666666667,
+ "scale": 1.3,
+ "presets": {
+  "Balanced": {
+   "beforeMs": 104.2,
+   "nowMs": 137.5,
+   "ratio": 1.32
+  },
+  "Responsiveness": {
+   "beforeMs": 104.2,
+   "nowMs": 137.5,
+   "ratio": 1.32
+  },
+  "Impact": {
+   "beforeMs": 104.2,
+   "nowMs": 137.5,
+   "ratio": 1.32
+  },
+  "Deliberate timing": {
+   "beforeMs": 75,
+   "nowMs": 95.8,
+   "ratio": 1.278
+  }
+ },
+ "patterns": {
+  "Standard": {
+   "windupMs": 530,
+   "glintBeginsMs": 358,
+   "firstPressMs": 179,
+   "lastPressMs": 46,
+   "windowMs": 137.5
+  },
+  "Fast": {
+   "windupMs": 400,
+   "glintBeginsMs": 363,
+   "firstPressMs": 179,
+   "lastPressMs": 46,
+   "windowMs": 137.5
+  },
+  "Slow": {
+   "windupMs": 1050,
+   "glintBeginsMs": 363,
+   "firstPressMs": 179,
+   "lastPressMs": 46,
+   "windowMs": 137.5
+  },
+  "Delayed": {
+   "windupMs": 1000,
+   "glintBeginsMs": 363,
+   "firstPressMs": 179,
+   "lastPressMs": 46,
+   "windowMs": 137.5
+  },
+  "Heavy": {
+   "windupMs": 1050,
+   "glintBeginsMs": 363,
+   "firstPressMs": 179,
+   "lastPressMs": 46,
+   "windowMs": 137.5
+  }
+ },
+ "reactions": {
+  "Fast": [
+   200,
+   230,
+   260,
+   300
+  ],
+  "Standard": [
+   180,
+   200,
+   230,
+   260,
+   300
+  ],
+  "Delayed": [
+   200,
+   230,
+   260,
+   300
+  ],
+  "Slow": [
+   200,
+   230,
+   260,
+   300
+  ],
+  "Heavy": [
+   200,
+   230,
+   260,
+   300
+  ]
+ },
+ "controller": {
+  "30": {
+   "meanMs": 15.8,
+   "worstMs": 31.7
+  },
+  "60": {
+   "meanMs": 8.7,
+   "worstMs": 16.7
+  },
+  "120": {
+   "meanMs": 4.4,
+   "worstMs": 8.3
+  },
+  "240": {
+   "meanMs": 2.2,
+   "worstMs": 4.2
+  }
+ }
+}

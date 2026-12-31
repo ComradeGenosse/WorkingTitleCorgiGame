@@ -1,14 +1,19 @@
 import {active as refined} from './motion.js';
+import { STEP } from './body.js';
 import { knockBack } from './combat.js';
+import { ParryTelegraph, guard, pressWindow } from './telegraph.js';
 
 const { abs, atan2, cos, hypot, min, max, sin, PI } = Math;
 const clamp = (x, lo, hi) => max(lo, min(hi, x));
 const wrap = (x) => x - 2 * PI * Math.round(x / (2 * PI));
 const direction = (yaw) => [sin(yaw), cos(yaw)];
+/* the fight moves in steps, so whatever takes time takes a whole number of them */
+const whole = (seconds) => max(0, Math.ceil(seconds / STEP - 1e-6)) * STEP;
 const turn = (foe, state) => { foe.state = state; foe.since = 0; };
 
+/* parryScale: how much wider every preset's parry window is than parryWindow says. 1 is the timing before 31 December 2026 */
 export const BASE_FEEL = {
-  tempo: 1, buffer: 0.15, cancel: 0.72, parryStart: 0.045, parryWindow: 0.105, parryEnd: 0.27,
+  tempo: 1, buffer: 0.15, cancel: 0.72, parryStart: 0.045, parryWindow: 0.105, parryScale: 1.3, parryEnd: 0.27,
   stagger: 0.94, counter: 0.67, dodgeTime: 0.24, dodgeSpeed: 6.4, dodgeIFrames: 0.12,
   assistRange: 1.38, assistCone: 53, assistTurn: 24, reach: 1, damage: 1, push: 1,
   stop: 1, camera: 1, pursuit: 0.36, launchSpeed: 6.7, airLimit: 1.05, diveSpeed: 8.5,
@@ -24,6 +29,21 @@ export const TRAINER = {
   r: 0.32, top: 0.49, hp: 36, wind: 0.53, active: 0.17, recovery: 0.56,
   speed: 1.55, lunge: 3.5, reach: 0.65, interval: 0.60, flinch: 0.17, armor: 0.65, auto: true,
 };
+
+/* other ways to attack, for Combat Lab. What is not named here comes live from the trainer's own numbers.
+   tell: the part of the windup in which it draws back; after that it only waits. parry false: cannot be parried, and so never shows a glint.
+   cue: see telegraph.js */
+const slow = { wind: 1.05, active: 0.20, recovery: 0.75, interval: 0.85, lunge: 3.0, cue: { part: 'right', at: [0.30, 0.30, 0.30] } };
+export const PATTERNS = {
+  Standard: {},
+  Fast: { wind: 0.40, active: 0.14, recovery: 0.46, interval: 0.55, lunge: 4.2, cue: { part: 'left', at: [-0.30, 0.30, 0.30], scale: 0.9 } },
+  Slow: slow,
+  Delayed: { wind: 1.00, tell: 0.32, active: 0.15, recovery: 0.60, lunge: 4.4, cue: { part: 'right', at: [0.30, 0.30, 0.30] } },
+  Heavy: { ...slow, r: 0.44, top: 0.67, hp: 60, reach: 0.72, cue: { at: [0, 0.67, 0.22], scale: 1.6 } },
+  Unparryable: { wind: 0.80, active: 0.18, recovery: 0.75, parry: false },
+};
+export const MIXED = ['Standard', 'Fast', 'Delayed', 'Unparryable', 'Slow', 'Fast'];
+export const patterned = (K, name) => Object.assign(Object.create(K), PATTERNS[name], { pattern: name });
 
 const strike = (wind, active, link, end, reach, damage, push, stop, camera) =>
   ({ wind, active, link, end, reach, damage, push, stop, camera });
@@ -42,6 +62,7 @@ export class LabCombatTrial {
   constructor(room) {
     this.room = room;
     this.feel = { ...BASE_FEEL };
+    this.telegraph = new ParryTelegraph();
     this.reset();
   }
 
@@ -50,14 +71,16 @@ export class LabCombatTrial {
     this.action = this.buffer = this.launched = this.pursuit = this.hint = null;
     this.airSwings = 0;
     this.dodgeReady = 0;
+    this.pressed = -9;
+    this.telegraph.reset();
     this.effects = [];
   }
 
   get time() { return this.room.t; }
   get foes() { return this.room.machines.foes; }
 
-  effect(kind, text, at, stop = 0, camera = 0) {
-    const event = { kind, at, t: this.time, stop: stop * this.feel.stop, camera: camera * this.feel.camera };
+  effect(kind, text, at, stop = 0, camera = 0, volume = 1) {
+    const event = { kind, at, volume, t: this.time, stop: stop * this.feel.stop, camera: camera * this.feel.camera };
     if (at) this.effects.push(event);
     if (text) {
       this.room.record(text);
@@ -78,6 +101,43 @@ export class LabCombatTrial {
     const A = this.action;
     return A?.name === 'Parry' && !A.success && A.age >= A.wind && A.age < A.wind + A.active &&
       abs(wrap(g.yaw - A.yaw)) < 0.95;
+  }
+
+  /* which way it looks, on the ground of the world */
+  foeForward(f) { return direction(f.yaw); }
+
+  /* where a cue sits when nobody knows the model better */
+  cuePoint({ foe, C }) {
+    const [x, y, z] = this.foePosition(foe), [u, v] = this.foeForward(foe), [right, up, ahead] = C.at;
+    return [x + u * ahead - v * right, y + up, z + v * ahead + u * right];
+  }
+
+  /* seconds until a blow that is already on its way touches her where she stands now. null: it will not */
+  impactIn(f, g) {
+    const K = f.K;
+    if (abs(g.height) >= 0.5 || (f.state !== 'windup' && (f.state !== 'active' || f.spent))) return null;
+    const [x, z] = direction(f.yaw), wait = f.state === 'windup' ? whole(K.wind - f.since) + STEP : 0; /* the swing begins one step after the windup ends */
+    const locked = f.state === 'active' || f.since >= K.wind * 0.67;
+    const along = locked ? -g.dx * x - g.dz * z : g.d, side = locked ? abs(g.dx * z - g.dz * x) : 0;
+    const travel = max(0, along - K.reach - K.r) / K.lunge;
+    if (side >= K.r + 0.13 || along <= -0.13 || travel > K.active - (f.state === 'active' ? f.since : 0)) return null;
+    return wait + whole(travel);
+  }
+
+  warn(body) {
+    const threats = [];
+    for (const foe of this.foes) {
+      if (foe.K.parry === false) continue;
+      const impact = this.impactIn(foe, this.gap(body, foe));
+      if (impact !== null) threats.push({ foe, impact, cue: foe.K.cue });
+    }
+    this.telegraph.step(threats, this.feel, ({ volume }) => this.effect('cue', null, null, 0, 0, volume));
+  }
+
+  /* for the lab's list of events: how long before the blow she pressed */
+  timing() {
+    const ms = (this.time - this.pressed) * 1000, { open, close } = pressWindow(this.feel);
+    if (ms < 700) this.room.record(`Pressed ${ms.toFixed(0)} ms before impact · works from ${(open * 1000).toFixed(0)} to ${(close * 1000).toFixed(0)}`);
   }
 
   get dodging() {
@@ -153,16 +213,17 @@ export class LabCombatTrial {
     if (f.state === 'stagger' || f.state === 'flinch' || f.state === 'recover') {
       const duration = f.state === 'stagger' ? this.feel.stagger : f.state === 'flinch' ? K.flinch : K.recovery;
       if (f.since >= duration) {
-        if (f.state !== 'flinch') f.nextAttack = this.time + K.interval;
+        if (f.state !== 'flinch') { f.nextAttack = this.time + K.interval; this.room.nextPattern?.(f); }
         turn(f, 'ready');
       }
       return;
     }
     if (f.state === 'ready') {
-      if (!K.auto || !near || g.d > 4.8) return;
+      if (!K.auto || !near || g.d > (f.post ?? 4.8)) return;
       f.nextAttack ??= this.time + K.interval;
       f.yaw = g.yaw + PI;
       if (g.d > K.reach + 0.43) {
+        if (f.post && hypot(f.x - f.home[0], f.s - f.home[1]) > 0.9 && (f.x - f.home[0]) * g.dx - (f.s - f.home[1]) * g.dz < 0) return; /* it keeps to its place */
         this.moveFoe(f, -g.dx / g.d * K.speed * dt, -g.dz / g.d * K.speed * dt);
       } else if (this.time >= f.nextAttack && this.clear(body, f, g)) {
         turn(f, 'windup');
@@ -188,7 +249,8 @@ export class LabCombatTrial {
     if (!f.spent && near && along > -0.13 && along < K.reach + K.r &&
         side < K.r + 0.13 && this.clear(body, f, g)) {
       f.spent = true;
-      if (this.parrying(g)) {
+      this.timing();
+      if (K.parry !== false && this.parrying(g)) {
         this.action.success = true;
         turn(f, 'stagger');
         f.counterUntil = this.time + min(this.feel.counter, this.feel.stagger);
@@ -227,7 +289,8 @@ export class LabCombatTrial {
       if (name.startsWith('Air snap')) this.airSwings++;
       this.effect(name === 'Launcher' ? 'lift' : name === 'Dive' ? 'drop' : 'bite');
     } else if (name === 'Parry') {
-      Object.assign(A, { wind: P.parryStart, active: P.parryWindow, end: P.parryStart + P.parryWindow + P.parryEnd });
+      Object.assign(A, { wind: P.parryStart, active: guard(P), end: P.parryStart + guard(P) + P.parryEnd });
+      this.pressed = this.time;
       this.effect('brace');
     } else {
       A.end = P.dodgeTime;
@@ -387,6 +450,7 @@ export class LabCombatTrial {
     for (const f of this.foes) {
       if (f.kind === 'trainer') this.foeStep(dt, body, f, enabled && engaged && !this.room.aiPaused);
     }
+    if (enabled && body.mode !== 'gone' && this.room.health > 0) this.warn(body); else this.telegraph.reset();
     A = this.action;
     if (A?.name === 'Dodge') {
       const speed = P.dodgeSpeed * (1 - 0.52 * A.age / A.end);

@@ -611,6 +611,6 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   const flags = () => ({ slide: state.slide, gate: !latched(), plank: downed(bridges[0]), stem: downed(bridges[1]), lift: state.lift, ...state.seen });
   /* what a knot or the pod opens, as the walls of each: the tests and scripts/map/travel.mjs open and shut them without playing there */
   const ways = { snags: snags.flatMap((g) => g.solids), gate: gate.solids, plank: bridges[0].solids, stem: bridges[1].solids };
-  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, ways, quiet: false, origin };
+  const api = { state, update, reset, step, nip, events, lacks, lift, machines, entities, ground, flags, ways, quiet: false, origin, get invulnerable() { return invulnerable; } };
   return api;
 }

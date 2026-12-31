@@ -48,14 +48,15 @@ export class LabVisuals {
       part(bevel, tire, 0, 0.405, 0, 0.22, 0.13, 0.22);
       part(cube, lens, 0, 0.312, 0.28, 0.25, 0.062, 0.035);
       part(bevel, lens, 0, 0.472, 0, 0.132, 0.045, 0.132);
+      const arms = {};
       for (const side of [-1, 1]) {
         part(cube, tire, side * 0.265, 0.195, 0.065, 0.11, 0.115, 0.35);
-        part(cube, shell, side * 0.295, 0.21, 0.18, 0.063, 0.08, 0.12);
+        arms[side < 0 ? 'left' : 'right'] = part(cube, shell, side * 0.295, 0.21, 0.18, 0.063, 0.08, 0.12);
       }
       const aura = material(0x51d4cd);
       aura.transparent = true;
       aura.depthWrite = false;
-      return { body, trainer, lens, footprint: mesh(ring, aura), hurt: mesh(cylinder, target), attack: mesh(cylinder, danger),
+      return { body, trainer, arms, lens, footprint: mesh(ring, aura), hurt: mesh(cylinder, target), attack: mesh(cylinder, danger),
         danger: mesh(cube, danger), jet: mesh(cube, water), jetBounds: mesh(cube, danger) };
     });
     this.effects = Array.from({ length: 12 }, () => {
@@ -86,6 +87,14 @@ export class LabVisuals {
     return () => hidden.forEach((m) => { m.visible = false; });
   }
 
+  /* where a cue sits on the model as it stands now: a named arm, else a point on the body */
+  cuePoint({ foe, C }) {
+    const { trainer, arms } = this.foes[foe.n], arm = arms[C.part], v = (this.v ||= new THREE.Vector3());
+    /* on the arm's upper edge: the trainer's plain paint is darkened by post.js, and so is whatever is drawn over it */
+    if (arm) v.copy(arm.position).add({ x: 0, y: 0.075, z: 0.06 }); else v.set(...C.at).divideScalar(trainer.scale.x);
+    return trainer.localToWorld(v).toArray();
+  }
+
   update(room, body, enabled) {
     const place = (mesh, x, y, z, width, height, depth = width) => {
       mesh.position.set(x, y + height / 2, z);
@@ -108,17 +117,24 @@ export class LabVisuals {
       const { x, s, h, K } = f;
       if (training) {
         const warm = f.state === 'windup', active = f.state === 'active', stagger = f.state === 'stagger';
-        const u = warm ? Math.min(1, f.since / K.wind) : 0;
+        const u = warm ? Math.min(1, f.since / (K.wind * (K.tell ?? 1))) : 0, big = K.r / 0.32;
         const tilt = f.state === 'airborne' ? 0.54 + f.since * 1.2 : stagger ? 0.18 * Math.cos(f.since * 23) : warm ? -0.25 * u : active ? 0.2 : 0;
-        const color = active ? 0xff613b : warm ? 0xffb751 : stagger ? 0x7affdf : f.state === 'recover' ? 0x709096 : 0x55bdc4;
+        const color = K.parry === false && (warm || active) ? 0xff1f4b : active ? 0xff613b : warm ? 0xffb751 : stagger ? 0x7affdf : f.state === 'recover' ? 0x709096 : 0x55bdc4;
         view.trainer.position.set(x, h, -s);
         view.trainer.rotation.set(0, f.yaw, 0);
         view.trainer.rotateX(tilt);
+        view.trainer.scale.setScalar(big);
+        for (const [name, arm] of Object.entries(view.arms)) { /* the arm that strikes is drawn back and up, then thrust out */
+          const on = K.cue?.part === name;
+          arm.position.y = 0.21 + (on ? warm ? 0.17 * u : active ? 0.07 : 0 : 0);
+          arm.position.z = 0.18 + (on ? warm ? -0.12 * u : active ? 0.20 : 0 : 0);
+        }
+        view.trainer.updateMatrixWorld(true);
         view.lens.color.set(f.flash > 0.06 && !stagger ? 0xfff8e1 : color);
         const floor = room.floor(x, -s, h + 0.1);
         const size = warm ? 0.45 + 0.22 * u : active ? 0.72 : 0.43;
         view.footprint.position.set(x, floor + 0.013, -s);
-        view.footprint.scale.setScalar(size);
+        view.footprint.scale.setScalar(size * big);
         view.footprint.material.color.set(color);
         view.footprint.material.opacity = warm || active || stagger ? 0.8 : 0.30;
         if (view.danger.visible) {
