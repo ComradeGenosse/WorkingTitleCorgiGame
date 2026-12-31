@@ -19,6 +19,8 @@ export class Body {
   /* a place can withhold powers she does not have there yet */
   get powers() { const no = this.room.lacks; return no ? { ...this.tune.powers, ...no } : this.tune.powers; }
   get stepUp() { return this.room.stepUp ?? STEP_UP; }
+  /* dashSlow: the same distance in more time, to try out in the labs */
+  get dashTime() { return this.tune.dashTime * (this.tune.dashSlow || 1); }
   get speed() { return hypot(this.v[0], this.v[2]); }
   say(what, more = {}) { this.events.push({ what, who: this.who, at: [...this.p], ...more }); }
   // gravity on the way up, and the push that ends exactly at height h
@@ -39,10 +41,10 @@ export class Body {
     if (this.mode === 'bonk') { this.v[0] *= 1 - 3.5 * dt; this.v[2] *= 1 - 3.5 * dt; if (this.since > 0.34 && this.ground) this.turnTo('free'); }
     else if (this.mode === 'windup') { this.brake(dt); if (want) this.dir = this.steer(want, 14 * dt); if (this.since >= T.windup) { this.turnTo('charge'); this.say('charge'); } }
     else if (this.mode === 'dash' || this.mode === 'charge') {
-      const dash = this.mode === 'dash', v = dash ? T.dashFar / T.dashTime : T.charge; if (!dash && want) this.dir = this.steer(want, 1.3 * dt);
+      const dash = this.mode === 'dash', v = dash ? T.dashFar / this.dashTime : T.charge; if (!dash && want) this.dir = this.steer(want, 1.3 * dt);
       this.v[0] = this.dir[0] * v; this.v[2] = this.dir[1] * v; if (dash) this.v[1] = 0;
       if (jumpNow && canJump && !this.under()) { const s = T.run * (dash ? T.dashJump : max(1, T.dashJump * 0.92)); this.v[0] = this.dir[0] * s; this.v[2] = this.dir[1] * s; this.turnTo('free'); this.jump(T.high); this.say('longjump'); }
-      else if (this.since >= (dash ? T.dashTime : T.chargeFar / T.charge) - dt * 0.5 || (!dash && !this.ground && t - this.left > T.coyote)) { const s = T.run; this.v[0] = this.dir[0] * s; this.v[2] = this.dir[1] * s; this.turnTo('free'); if (dash && !this.ground) this.left = -9; }
+      else if (this.since >= (dash ? this.dashTime : T.chargeFar / T.charge) - dt * 0.5 || (!dash && !this.ground && t - this.left > T.coyote)) { const s = T.run; this.v[0] = this.dir[0] * s; this.v[2] = this.dir[1] * s; this.turnTo('free'); if (dash && !this.ground) this.left = -9; }
     } else if (this.mode === 'slide') {
       const v0 = T.run * 1.25, long = T.slide / (v0 * (2 / 3)), u = this.since / long; if (want) this.dir = this.steer(want, 1.8 * dt); const v = v0 * max(0, 1 - u * u); this.v[0] = this.dir[0] * v; this.v[2] = this.dir[1] * v;
       if (jumpNow && canJump && !this.under()) { this.turnTo('free'); this.low = false; this.jump(T.high); } else if (v < T.crawl || !this.ground) { this.turnTo('free'); this.low = this.ground; }
@@ -105,7 +107,7 @@ export class Body {
   jump(h, full = false) { this.v[1] = this.push(h); this.ground = false; this.on = null; this.left = -9; this.jumpAt = -9; this.rising = true; this.full = full; this.top = this.p[1]; }
   rush(want) {
     const T = this.tune, P = this.powers, t = this.t; if (want) this.dir = want; else this.dir = [sin(this.yaw), cos(this.yaw)];
-    if (this.who === PRANA) { if (!P.dash || t - this.dashAt[0] < T.dashWait + T.dashTime) return false; if (!this.ground && t - this.left > T.coyote) { if (!P.airDash || this.airUsed) return false; this.airUsed = true; } this.dashAt[0] = t; this.rushAt = -9; this.turnTo('dash'); this.rising = false; this.say('dash'); return true; }
+    if (this.who === PRANA) { if (!P.dash || t - this.dashAt[0] < T.dashWait + this.dashTime) return false; if (!this.ground && t - this.left > T.coyote) { if (!P.airDash || this.airUsed) return false; this.airUsed = true; } this.dashAt[0] = t; this.rushAt = -9; this.turnTo('dash'); this.rising = false; this.say('dash'); return true; }
     if (!P.charge || !this.ground || this.low || t - this.dashAt[1] < 0.35) return false; this.dashAt[1] = t; this.rushAt = -9; this.turnTo('windup'); this.say('windup'); return true;
   }
   swap() { // any time, also in the air. Only where the other one does not fit it does not work

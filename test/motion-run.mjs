@@ -19,7 +19,7 @@ export function replay(name,motion,each=()=>{},options={}) {
 
     p.refresh=()=>{};
     p.fixedActions=['nip','boop','special','evade'];
-    p.fixedCombat=(dt,h,w)=>trialMotion(room.trial,dt,p.body,h,w,p.body.who===0,p.engaged);
+    p.fixedCombat=(dt,h,w)=>(room.trial.holding=!!p.last?.held?.nip,0)||trialMotion(room.trial,dt,p.body,h,w,p.body.who===0,p.engaged);
     room.onTrialEffect=e=>p.feedback(e);
   }
   const route=bouts[name] || blocks[name];

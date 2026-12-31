@@ -14,7 +14,7 @@ function record(world, cam) {
   } finally { Object.assign(r, own); }
   /* and what only now and then happens: photographs, the star, the change of dogs, things in flight */
   for (const i of [0, 1]) { pass(post.p.taa[i], post.cam, post.old[i]); pass(post.p.mean[i], post.cam, post.old[i]); pass(post.p.half[i], post.cam, post.half); pass(post.p.focus[i], post.cam, post.sharp); pass(post.p.focus[i], post.cam, post.plain); }
-  pass(post.p.magic, post.cam, post.sharp); pass(herd.flying, post.cam, post.sharp); if (air) pass(air.dust, post.cam, post.sharp); pass(post.p.final, post.cam, null);
+  pass(post.p.magic, post.cam, post.sharp); if (post.p.rush) pass(post.p.rush, post.cam, post.sharp); pass(herd.flying, post.cam, post.sharp); if (air) pass(air.dust, post.cam, post.sharp); pass(post.p.final, post.cam, null);
   kernel([...herd.moveKernels(), herd.k.count, herd.k.fit, herd.k.reset, herd.k.short, herd.k.long, herd.k.fur, herd.k.strays, herd.k.limit, post.meter]);
   return { passes: [...passes.values()], kernels: [...kernels] };
 }

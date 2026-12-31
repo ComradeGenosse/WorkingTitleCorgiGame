@@ -29,6 +29,8 @@ export const blocks = {
   'Dash: standing': {spawn:[27,0,6], n:80, axes:[[10,0,1],[24,0,0]], keys:{rush:[[10,12]]}},
   'Dash: into a run': {spawn:[27,0,6], n:96, axes:[[4,0,1],[82,0,0]], keys:{rush:[[30,32]]}},
   'Dash: jump, air dash, land': {spawn:[27,0,6], n:124, axes:[[4,0,1],[104,0,0]], keys:{rush:[[24,26],[62,64]],jump:[[31,56]]}},
+  'Dash: and stop': {spawn:[27,0,6], n:90, axes:[[4,0,1],[34,0,0]], keys:{rush:[[24,26]]}},
+  'Dash: again and again': {spawn:[27,0,6], n:150, axes:[[4,0,1],[46,0,-1],[76,0,1],[106,0,-1],[138,0,0]], keys:{rush:[[20,22],[50,52],[80,82],[110,112]]}},
   'Bite: on air': {spawn:[27,0,5], n:110, axes:[[70,0,0.8],[98,0,0]], keys:{nip:[[8,10],[24,26],[40,42],[80,82]]}}
 };
 export const bouts = {
@@ -42,6 +44,11 @@ export const bouts = {
   'Everything at once': {spawn:[112,0,3.4],n:300,auto:true,axes:[[6,0,1],[34,0,0],[60,-1,0],[74,1,0],[92,0,0.4],[110,0,0],[214,0,-1],[236,1,0],[260,0,0]],keys:{crouch:[[20,29]],nip:[[31,33],[41,43],[51,53],[128,130],[140,142],[152,154],[228,230]],evade:[[62,64],[76,78],[238,240]],boop:[[96,98]],special:[[112,114],[158,160]],jump:[[122,130],[196,212]]}},
   'Bite: one snap': {n:54,keys:{nip:[[8,10]]}},
   'Bite: snap, snap, chomp': {n:92,keys:{nip:[[8,10],[18,20],[30,32]]}},
+  'Bite: pressed all the time': {n:190,keys:{nip:Array.from({length:16},(_,i)=>[8+i*9,10+i*9])}},
+  'Bite: held': {n:150,keys:{nip:[[8,88]]}},
+  'Bite: held for a moment': {n:120,keys:{nip:[[8,58]]}},
+  'Bite: one, then run': {spawn:[112,0,2.6],n:100,axes:[[0,0,0.6],[24,1,0],[86,0,0]],keys:{nip:[[8,10]]}},
+  'Bite: a pounce from afar': {spawn:[112,0,3.0],n:140,keys:{nip:[[8,84]]}},
   'Bite: misses': {spawn:[110,0,3],n:92,keys:{nip:[[8,10],[18,20],[30,32]]}},
   'Cancel storm': {spawn:[112,0,2.6],n:240,axes:[[0,0,0.6],[24,1,0],[48,-1,0.2],[72,0,-1],[96,0,0],[150,-0.6,0.6],[190,0,0]],keys:{nip:[[8,10],[30,32],[54,56],[100,102],[156,158]],evade:[[14,16],[40,42],[64,66],[108,110],[166,168]],boop:[[22,24],[80,82],[118,120]],jump:[[46,58],[126,140]],crouch:[[86,94]],special:[[132,134]]}}
 };

@@ -1,6 +1,7 @@
 import {blocks,bouts,stage,sample} from './routes.js';
 import {defaults,modes} from './motion.js';
 import {Inspector} from './inspector.js';
+import {Review} from './review.js';
 
 const ranges=[
   ['dead','Stick dead zone',0.05,0.30],
@@ -56,11 +57,11 @@ export class MotionPanel {
     practice.onclick=()=>this.start(route.value,false);
     replay.onclick=()=>this.start(route.value,true);
     stop.onclick=()=>{this.run=null;};
-    reset.onclick=()=>{Object.assign(t,defaults);this.select(t.motion);};
+    reset.onclick=()=>{Object.assign(t,defaults);this.select(t.motion);this.review.use(this.review.start);};
     save.onclick=()=>{
       const a=document.createElement('a');
       a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,place:play.game.settings.place,
-        route:route.value,anim:t.anim,flair:t.flair,flairs:t.flairs,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
+        route:route.value,setup:this.review.name,anim:t.anim,flair:t.flair,flairs:t.flairs,tune:t,combat:play.room.trial?.feel,trainer:play.room.kinds?.trainer,
         lastReplay:this.trace},null,2)],{type:'application/json'}));
       a.download='corgi-'+t.motion+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
     };
@@ -68,6 +69,7 @@ export class MotionPanel {
     this.readout=el.querySelector('pre');
     this.frame=0;
     this.bench=new Inspector(this,query);
+    this.review=new Review(this,query);
     sync();
   }
   select(mode) {
@@ -122,5 +124,5 @@ export class MotionPanel {
       action:p.room.trial?.action?.name,pitch:p.states[b.who].pitch,yaw:p.lead.yaw});
     if(this.frame===this.run.n) this.run=null;
   }
-  remove() {this.bench.remove();window.removeEventListener('keydown',this.key);this.el.remove();}
+  remove() {this.review.remove();this.bench.remove();window.removeEventListener('keydown',this.key);this.el.remove();}
 }

@@ -1,6 +1,7 @@
 import {active as refined} from './motion.js';
 import { STEP } from './body.js';
 import { knockBack } from './combat.js';
+import { CHARGE, CHARGED, cadence } from './cadence.js';
 import { ParryTelegraph, guard, pressWindow } from './telegraph.js';
 
 const { abs, atan2, cos, hypot, min, max, sin, PI } = Math;
@@ -55,6 +56,7 @@ const MOVES = {
   Launcher: strike(0.117, 0.055, 0.187, 0.36, 0.70, 3, 0.50, 0.053, 0.22),
   'Air snap 1': strike(0.045, 0.095, 0.145, 0.25, 0.74, 2, 0.03, 0.026, 0.09),
   'Air snap 2': strike(0.062, 0.095, 0.16, 0.26, 0.79, 2, 0.12, 0.036, 0.14),
+  'Charged bite': CHARGED[0],
   Dive: strike(0.085, Infinity, Infinity, Infinity, 0.73, 5, 0.65, 0.073, 0.32),
 };
 
@@ -69,6 +71,9 @@ export class LabCombatTrial {
   reset() {
     this.pendingStrike = this.pendingMove = null;
     this.action = this.buffer = this.launched = this.pursuit = this.hint = null;
+    this.combo = null;
+    this.holding = false; /* the attack button is down now. The lab says so before every step */
+    this.holdAt = null;
     this.airSwings = 0;
     this.dodgeReady = 0;
     this.pressed = -9;
@@ -274,20 +279,33 @@ export class LabCombatTrial {
     else if (g.d > f.K.r + 0.20 || along < 0) this.moveFoe(f, x * K.lunge * dt, z * K.lunge * dt);
   }
 
-  begin(name, body, yaw, way, target = null) {
-    const P = this.feel;
-    const move = MOVES[name];
+  begin(name, body, yaw, way, target = null, level = 0) {
+    const P = this.feel, C = cadence(body.tune), before = this.combo;
+    const move = name === 'Charged bite' ? CHARGED[level - 1] : C?.moves[name] || MOVES[name];
+    this.combo = null;
     const A = { name, yaw, age: 0, contact: false, target: target?.f };
     if (move) {
       Object.assign(A, move, { wind: move.wind * P.tempo, active: move.active * P.tempo,
         end: move.end * P.tempo, link: move.link * P.tempo });
+      if (move.free) Object.assign(A, { free: move.free * P.tempo, cut: move.cut * P.tempo });
+      if (level) A.level = level;
+      const n = C && body.tune.flow !== false && name.startsWith('Snap') ? +name.at(-1) : 0;
+      if (n) {
+        A.chain = n > 1; /* it grows out of the bite before it */
+        A.flow = n < 3;
+        if (n < 3) this.combo = { n, until: this.time + A.end + C.grace };
+      }
       if (target && name !== 'Dive') {
         const correction = P.assistTurn * PI / 180;
         A.yaw += clamp(target.angle, -correction, correction);
         A.stepIn = target.d > 0.62 && target.d < move.reach * P.reach + target.f.K.r + 0.17;
       }
       if (name.startsWith('Air snap')) this.airSwings++;
-      this.effect(name === 'Launcher' ? 'lift' : name === 'Dive' ? 'drop' : 'bite');
+      this.effect(name === 'Launcher' ? 'lift' : name === 'Dive' ? 'drop' : level ? 'lunge' : move.free ? 'breath' : 'bite');
+    } else if (name === 'Charge') {
+      Object.assign(A, { link: 0, end: Infinity, level: 0 });
+      this.combo = before;
+      this.effect('draw');
     } else if (name === 'Parry') {
       Object.assign(A, { wind: P.parryStart, active: guard(P), end: P.parryStart + guard(P) + P.parryEnd });
       this.pressed = this.time;
@@ -372,7 +390,9 @@ export class LabCombatTrial {
     this.room.immunity = max(0, this.room.immunity - dt);
     this.effects = this.effects.filter((event) => this.time - event.t < 0.65);
     const canAct = enabled && body.mode === 'free' && !body.low && this.room.health > 0;
-    if (!canAct || hit.swap) this.action = this.buffer = this.pursuit = null;
+    if (this.action?.name === 'Charge' && !body.ground) this.action = this.holdAt = null; /* a jump lets go of it, and so does an edge */
+    if (!canAct || hit.swap) this.action = this.buffer = this.pursuit = this.combo = this.holdAt = null;
+    const C = cadence(body.tune), charge = C && body.tune.biteHold !== 'off' ? body.tune.biteHold : null;
     if (body.ground) this.airSwings = 0;
     let A = this.action;
     if (A) {
@@ -388,7 +408,9 @@ export class LabCombatTrial {
     }
     if (canAct && !hit.swap) {
       const want = hit.evade ? 'evade' : hit.boop ? 'parry' : hit.special ? 'special' : hit.nip ? 'attack' : null;
-      if (want) this.buffer = { want, until: this.time + P.buffer };
+      if (want) this.buffer = { want, until: this.time + (want === 'attack' && C ? max(P.buffer, C.buffer) : P.buffer) };
+      if (want) this.holdAt = want === 'attack' && this.holding ? this.time : null;
+      if (!this.holding) this.holdAt = null;
       if (this.buffer && this.time > this.buffer.until) this.buffer = null;
       const stick = hypot(...way) > 0.15;
       const yaw = stick ? atan2(...way) : body.yaw;
@@ -410,14 +432,17 @@ export class LabCombatTrial {
       const key = this.buffer?.want;
       const committed = A && A.age < A.end;
       const strike = A && MOVES[A.name];
-      const canCancel = !committed || (strike && A.name !== 'Dive' && A.age >= max(A.wind + A.active, A.link * P.cancel))
+      const canCancel = !committed || (strike && A.name !== 'Dive' && A.age >= max(A.wind + A.active, A.cut ? A.cut * P.cancel / BASE_FEEL.cancel : A.link * P.cancel))
+        || A.name === 'Charge'
         || (A?.name === 'Parry' && A.success && A.age >= A.wind + 0.035);
       if (key === 'evade' && canCancel && body.ground && this.time >= this.dodgeReady) {
         this.begin('Dodge', body, body.yaw, way);
       } else if (key === 'parry' && canCancel && body.ground && A?.name !== 'Parry') {
         this.begin('Parry', body, yaw, way);
+      } else if (A?.name === 'Charge' && key !== 'special') {
+        this.gather(dt, body, stick ? yaw : A.yaw, way, charge);
       } else if (key === 'special' || key === 'attack') {
-        const ready = !committed || (strike && A.age >= A.link) || (A?.name === 'Parry' && A.success && canCancel);
+        const ready = !committed || A.name === 'Charge' || (strike && A.age >= A.link) || (A?.name === 'Parry' && A.success && canCancel);
         if (ready) {
           const facing = this.pursuit?.until >= this.time && !stick ? this.pursuit.yaw : yaw;
           const target = this.aim(body, facing);
@@ -427,12 +452,19 @@ export class LabCombatTrial {
             if (this.airSwings < 2) name = `Air snap ${this.airSwings + 1}`;
           } else if (target?.f.state === 'stagger' && this.time < target.f.counterUntil) name = 'Counter';
           else if (A?.name === 'Snap 1' || A?.name === 'Snap 2') name = A.name === 'Snap 1' ? 'Snap 2' : 'Snap 3';
-          else if (!A) name = 'Snap 1';
+          else if (!A) name = this.combo?.until >= this.time ? `Snap ${this.combo.n + 1}` : 'Snap 1';
+          if (name?.startsWith('Snap') && charge === 'first' && this.holding) { this.next = name; name = 'Charge'; }
           if (name) this.begin(name, body, facing, way, target);
         }
+      } else if (charge && this.holding && this.holdAt !== null && body.ground && (A ? strike && A.age >= A.link : this.time - this.holdAt > 0.2)) {
+        this.next = null;
+        this.begin('Charge', body, stick ? yaw : A?.yaw ?? body.yaw, way);
       }
       A = this.action;
       if (A) {
+        /* a slower bite is heard when she throws herself forward, and her teeth when they meet nothing */
+        if (A.free && !A.level && !A.voiced && A.age >= A.wind * 0.45) { A.voiced = true; this.effect('bite'); }
+        if (A.free && !A.contact && !A.missed && A.age >= A.wind + A.active) { A.missed = true; this.effect('clack'); }
         // A successful parry only guards the contact that triggered it.
         if (A.name === 'Parry' && !A.success && A.age >= A.wind + A.active && !A.miss) {
           A.miss = true;
@@ -443,7 +475,7 @@ export class LabCombatTrial {
           if (A.name === 'Dive' && A.contact && !body.ground) A.hitInAir = true;
         }
         if (!refined(body.tune) && A.name === 'Dive' && A.age >= A.wind) body.v[1] = -max(P.diveSpeed, -body.v[1]);
-        const lock = !MOVES[A.name] || A.age < A.link;
+        const lock = A.name !== 'Charge' && (!MOVES[A.name] || A.age < (A.free ?? A.link));
         if (lock) hit.jump = hit.rush = hit.crouch = false;
       }
     }
@@ -456,6 +488,12 @@ export class LabCombatTrial {
       const speed = P.dodgeSpeed * (1 - 0.52 * A.age / A.end);
       return { yaw: A.dodge, velocity: direction(A.dodge).map((x) => x * speed) };
     }
+    if (A?.name === 'Charge') return { yaw: A.yaw, steer: CHARGE.walk };
+    if (A?.lunge && body.ground && !A.contact && A.age >= A.wind * 0.45 && A.age < A.wind + A.active * 0.6) {
+      const speed = max(A.lunge, A.stepIn ? 1.9 : 0), [x, z] = direction(A.yaw);
+      const meets = this.foes.some((f) => f.state !== 'off' && f.state !== 'airborne' && (([g]) => g.d < f.K.r + 0.30 && abs(wrap(g.yaw - A.yaw)) < 0.82)([this.gap(body, f)]));
+      if (!meets && body.v[0] * x + body.v[2] * z < speed) return { yaw: A.yaw, velocity: [x * speed, z * speed], grip: A.level ? 130 : 60 };
+    }
     if (A?.stepIn && !A.contact && A.age < A.wind + 0.03) {
       const g = this.gap(body, A.target);
       if (g.d > 0.62 && abs(wrap(g.yaw - A.yaw)) < 0.72) {
@@ -466,14 +504,36 @@ export class LabCombatTrial {
       const g = this.gap(body, this.pursuit.f), yaw = this.pursuit.yaw;
       if (g.d > 0.55 && abs(wrap(g.yaw - yaw)) < 0.7) return { yaw: A?.yaw ?? yaw, velocity: direction(yaw).map((x) => x * 1.8) };
     }
-    if (A) return { yaw: A.age < A.link || !A.link ? A.yaw : undefined,
+    if (A) return { yaw: A.age < (A.free ?? A.link) || !A.link ? A.yaw : undefined,
       steer: A.name === 'Dive' ? 0.55 : A.age < A.wind + A.active || !A.wind ? 0.32 : 0.87 };
     return undefined;
+  }
+
+  /* holding on: she turns with the stick, and a stage is a promise that shows. Letting go bites */
+  gather(dt, body, yaw, way, charge) {
+    const A = this.action, stage = CHARGE.stages.filter((t) => A.age >= t - 1e-6).length;
+    A.yaw += clamp(wrap(yaw - A.yaw), -CHARGE.turn * dt, CHARGE.turn * dt);
+    if (stage > A.level) {
+      A.level = stage;
+      this.effect(stage > 1 ? 'full' : 'stage', stage > 1 ? 'Fully charged' : null, [body.p[0] + sin(A.yaw) * 0.34, body.p[1] + 0.27, body.p[2] + cos(A.yaw) * 0.34]);
+    }
+    if (this.holding && charge) return;
+    const target = this.aim(body, A.yaw);
+    if (A.level) this.begin('Charged bite', body, A.yaw, way, target, A.level);
+    else if (this.next) {
+      const drawn = min(A.age, 0.10);
+      this.begin(this.next, body, A.yaw, way, target);
+      /* she has drawn back already: what is left is the lunge */
+      const B = this.action, less = min(drawn, B.wind * (1 - CHARGE.quick));
+      for (const k of ['wind', 'free', 'cut', 'link', 'end']) B[k] -= less;
+      B.drawn = true;
+    } else this.action = null;
   }
 
   get phase() {
     const A = this.action;
     if (!A) return 'Ready';
+    if (A.name === 'Charge') return ['Drawing back', 'Charged', 'Fully charged'][A.level];
     if (A.name === 'Dodge') return 'Dodge';
     if (A.success) return 'Parry connected';
     if (A.age < A.wind) return 'Startup';

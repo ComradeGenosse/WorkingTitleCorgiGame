@@ -79,7 +79,7 @@ export function trialMotion(trial,dt,b,hit,way,enabled=true,engaged=true) {
   const a=trial.action;
   if (b.mode==='bonk') {trial.pendingMove=trial.pendingStrike=trial.launched=null; return;}
   const pursuing=before!==trial.pursuit && trial.pursuit;
-  const locked=a && (a.link==null || a.age<a.link);
+  const locked=a && (a.link==null || a.age<(a.free ?? a.link));
   if (pursuing || attack || (a && a.age===0 && a.name!=='Landing')) trial.pendingMove=null;
   if (pursuing) hit.rush=hit.crouch=false;
   if (locked) {
@@ -109,7 +109,7 @@ export function trialMotion(trial,dt,b,hit,way,enabled=true,engaged=true) {
     // Target assist supplies a closing impulse, bounded so it cannot teleport or
     // erase running momentum on entry. The collision solver still has final say.
     const dx=plan.velocity[0]-b.v[0], dz=plan.velocity[1]-b.v[2];
-    const k=min(1,dt*36/max(1e-6,hypot(dx,dz)));
+    const k=min(1,dt*(plan.grip||36)/max(1e-6,hypot(dx,dz)));
     plan.velocity=[b.v[0]+k*dx,b.v[2]+k*dz];
   } else if (a?.name.startsWith('Snap') || a?.name.startsWith('Air snap')) {
     const k=clamp((a.age-a.wind)/a.active,0,1);

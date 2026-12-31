@@ -18,7 +18,7 @@ export class Inspector {
     const p=this.play=panel.play, t=p.tune; this.panel=panel;
     this.speed=1; this.paused=false; this.steps=0; this.past=[]; this.rigs={}; this.was={};
     t.anim=anims.includes(query.get('anim')) ? query.get('anim') : 'weight';
-    t.flair=levels.includes(query.get('flair')) ? query.get('flair') : 'moderate'; t.flairs={};
+    t.flair=levels.includes(query.get('flair')) ? query.get('flair') : 'expressive'; t.flairs={};
     this.detail=query.get('detail') || 'auto';
     const box=this.box=document.createElement('div'); box.className='motion-fields bench';
     const list=(a,b=a)=>a.map((x,i)=>`<option value="${x}">${b[i]}</option>`).join('');
@@ -36,7 +36,7 @@ export class Inspector {
       <label><input type="checkbox" data-k="beside"> Comparison stands beside</label>
       <label><input type="checkbox" data-k="nara"> Nara stands in (lab only)</label>
       <pre></pre>
-      <small>F4 or D-pad right: next performance · D-pad left: slow motion · F7 animation · F8 pause · F9 back · F10 next. The dog's path is the same in every animation. Nara borrows the size and moves of the dog in play.</small>`;
+      <small>F3 or D-pad right: next setup · D-pad left: slow motion · F4: next performance · F7 animation · F8 pause · F9 back · F10 next. The dog's path is the same in every animation. Nara borrows the size and moves of the dog in play.</small>`;
     panel.el.append(box);
     this.q=k=>box.querySelector(`[data-k="${k}"]`);
     this.canvas=document.createElement('canvas'); this.canvas.className='bench-lines'; p.game.ui.root.append(this.canvas); this.c=this.canvas.getContext('2d');
@@ -44,7 +44,7 @@ export class Inspector {
     this.q('flair').onchange=e=>this.perform(e.target.value);
     for (const k of PARTS) this.q('flair-'+k).onchange=e=>{ if (e.target.value) t.flairs[k]=e.target.value; else delete t.flairs[k]; this.again(); };
     this.q('detail').onchange=e=>{this.detail=e.target.value;this.sync();};
-    this.q('speed').onchange=e=>{this.speed=+e.target.value;};
+    this.q('speed').onchange=e=>{this.speed=+e.target.value;this.sync();};
     this.q('seek').oninput=e=>this.seek(+e.target.value);
     for (const k of ['bones','paws','beside','ghost','nara']) this.q(k).onchange=()=>{ this[k]=k==='ghost' ? (this.q(k).value==='none' ? null : this.q(k).value) : this.q(k).checked; this.shade=null; if (k==='nara') this.stand(); this.draw(); };
     box.addEventListener('click',e=>{const b=e.target.dataset?.b; if (b) this[b]();});
@@ -58,7 +58,7 @@ export class Inspector {
   perform(name) { const t=this.play.tune; t.flair=name || levels[(levels.indexOf(t.flair)+1)%levels.length]; t.flairs={}; this.again(); this.play.toast('Performance · '+t.flair); }
   again() { this.sync(); if (this.route && this.panel.frame && this.paused) this.seek(this.panel.frame); }
   slower() { const v=[1,0.5,0.25,0.1]; this.speed=v[(v.indexOf(this.speed)+1)%v.length]; this.sync(); this.play.toast('Speed · '+this.speed+'×'); }
-  sync() { const t=this.play.tune; this.q('flair').value=t.flair; for (const k of PARTS) this.q('flair-'+k).value=t.flairs[k]||''; this.q('speed').value=String(this.speed); t.animDetail=this.detail==='auto' ? autoDetail(this.play.herd.quality?.key) : +this.detail; this.q('anim').value=t.anim; this.q('detail').value=this.detail; this.box.querySelector('[data-b=pause]').textContent=this.paused ? 'Play' : 'Pause'; }
+  sync() { const t=this.play.tune; this.panel.review?.sync(); this.q('flair').value=t.flair; for (const k of PARTS) this.q('flair-'+k).value=t.flairs[k]||''; this.q('speed').value=String(this.speed); t.animDetail=this.detail==='auto' ? autoDetail(this.play.herd.quality?.key) : +this.detail; this.q('anim').value=t.anim; this.q('detail').value=this.detail; this.box.querySelector('[data-b=pause]').textContent=this.paused ? 'Play' : 'Pause'; }
   use(name) { const p=this.play; p.tune.anim=name; for (const r of p.runners) { r.loadState=r.delta=r.release=null; r.jumpTo(r.x,r.floorY,r.z,r.yaw); } this.was={}; this.stand(); this.sync(); p.toast('Animation · '+name); if (this.route && this.panel.frame && this.paused) this.seek(this.panel.frame); }
   pause() { this.paused=!this.paused; this.sync(); }
   next() { this.paused=true; this.steps++; this.sync(); }

@@ -35,6 +35,7 @@ export function weigh(r,s,dt,W) {
 /* the fight, done with the whole dog. Same moments as lab-combat.js: a blow lands when the fight says so, the body only gets there differently */
 export function strike(s,A) {
   const {name,age,wind,active,end}=A;
+  if (name==='Charge') { const k=smooth(0,0.3,age); s.push=(s.push||0)-0.05*k; s.bob-=0.05*k; s.arch+=0.2*k; s.jaw=max(s.jaw,0.4*k); return; }
   if (name==='Landing') return;                 /* the springs do it */
   if (name==='Dodge') { const u=clamp(age/end), up=sin(PI*clamp((u-0.06)/0.80)); s.bob+=0.055*up-0.045*(smooth(0,0.05,u)*(1-smooth(0.05,0.22,u)))-0.040*smooth(0.80,0.90,u)*(1-smooth(0.90,1,u)); s.pitch+=mix(-0.16,0.17,smooth(0.15,0.85,u))*up; s.arch+=0.20*sin(2*PI*clamp(u*1.05))*-0.8; s.roll+=0.07*up; return; }
   if (name==='Parry') {

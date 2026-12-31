@@ -30,3 +30,19 @@ The legs and the back are measured, and poses are fitted to them. Temperament is
 ## Tuning
 
 Labs: F4 or D-pad right changes the level, D-pad left the speed (1, ½, ¼, ⅒). The Motion panel sets the three moves separately. Pictures: `scripts/perform-record.cjs` and `scripts/perform-video.py`. The campaign can be tried with `?flair=moderate` in the address.
+
+## The second pass (31 December 2026, a draft, labs only)
+
+What it is and how to try it: `review/animation/physicality-pass-2/README.md`. Everything is a key of `play.tune`; a key that is not there means the first pass, so the campaign does not change. `src/play/review.js` holds the setups and the panel, `test/physicality.mjs` checks it.
+
+| Key | Values | Where |
+|---|---|---|
+| `zoom` | `first`, `leap`, `bounds` | poses `CLIPS2` in `clips.js`; `GLIDE` says how long her paws stay up |
+| `dashSlow` | 1, 1.25, 1.5 | `body.dashTime`. Changes play |
+| `teeth` | `first`, `drawn` | `drawn()` in `perform.js` |
+| `cadence` | `Original`, `Fast`, `Balanced`, `Heavy` | `cadence.js`. Changes play |
+| `flow` | true, false | whether a bite ends where the next begins, and a late press still continues the combo |
+| `biteHold` | `off`, `hybrid`, `first` | `CHARGE`, `CHARGED` in `cadence.js`. Not `charge`: that is Koba's speed |
+| `fx` | `on`, `blur`, `dust`, `streaks`, `surface` | `src/fx/dash.js`; the smear is `RUSH` in `src/engine/post.js` |
+
+In `CLIPS2` one smooth curve runs through all keys and each part of her has a clock of its own (`LATE`): hips lead, ears come last. A bite's clip counts 0 pressed, 1 the jaws shut, 2 the next may begin, 3 herself again, so one drawing fits every pace.

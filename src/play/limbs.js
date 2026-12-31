@@ -5,6 +5,7 @@
 // No bone is scaled and the resting skeleton is never touched. Lengths are those of the films (metres / SCALE).
 import {Matrix4,Quaternion,Vector3,Euler} from 'three/webgpu';
 import {shape} from './perform.js';
+import {SCALE} from '../dog/size.js';
 const {min,max,hypot,atan2,acos,abs,sin,cos,sqrt}=Math;
 const clamp=(x,a=0,b=1)=>min(b,max(a,x)), smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 export const UNDER=[0,0.055,0];            /* Koba's hind paws rest this much further ahead than his LEG table says */
@@ -60,6 +61,7 @@ export function plant(r,b,s) {
     for (const k of ['hips','chest']) { T[k].at=[...chain[k].elements]; v.set(0,0,1).applyQuaternion(turn[k]); T[k].nose=atan2(-v.y,v.z); } } else r.trunk=null;
   const time=r.act_ ? r.t-(r.swungAt??r.t) : 0; if (time>0 || !r.act_) for (const o of seen) o.from=r.act_ ? o.now : null; r.swungAt=r.t;
   /* 2. and 3. */
+  const firm=!!r.act_ && r.P?.ground && r.tune?.zoom && r.tune.zoom!=='first'; /* the second physicality pass: a paw in the air folds away from the ground instead of into it */
   for (let i=0;i<4;i++) {
     const l=legs[i], far=i>1, K=l.k[1], leg=far ? r.rig.hind : r.rig.front, f=F[l.k], own=length(leg);
     let L=own, all=L[0]+L[1], most=all*0.997, long=1; const yaw=l.twist||0, stands=l.up<0 && !l.air;
@@ -77,7 +79,7 @@ export function plant(r,b,s) {
     const o=seen[i]; o.reach=wrist.distanceTo(base)/all; o.roll=q-f[3]; o.glide=glide;
     local.copy(up).invert(); b0.position.copy(base).applyMatrix4(local);
     w.copy(wrist).applyMatrix4(local).sub(b0.position);
-    { const d=w.length(), least=0.40*all; if (d<least) w.y-=(least-d)*(stands ? 0.5 : 1); } /* a leg folds only so far: closer than that, direction means nothing */
+    { const d=w.length(), least=0.40*all; if (d<least) { if (firm && !stands) { w.z+=(least-d)*(far ? -0.6 : 0.6); w.y-=(least-d)*0.4; } else w.y-=(least-d)*(stands ? 0.5 : 1); } } /* a leg folds only so far: closer than that, direction means nothing */
     /* a paw beside or above its own shoulder must not turn the leg over */
     const phi=atan2(w.x,max(-w.y,0.075)), r2=w.x*sin(phi)-w.y*cos(phi), d=clamp(hypot(r2,w.z),abs(L[0]-L[1])+4e-3,all*0.999), knee=far ? 1 : -1;
     const ad=atan2(w.z,r2), A=acos(clamp((L[0]*L[0]+d*d-L[1]*L[1])/(2*L[0]*d),-1,1)), B=acos(clamp((L[1]*L[1]+d*d-L[0]*L[0])/(2*L[1]*d),-1,1));
@@ -88,9 +90,9 @@ export function plant(r,b,s) {
     for (const q of [b1,b2]) if (q.userData.rest) q.position.copy(q.userData.rest).multiplyScalar(long);
     b['ht'+K]?.quaternion.identity();
     /* a performance may ask a leg in the air for the other end of its reach at once: it swings there as fast as a leg can, and no faster */
-    if (r.act_) { const js=[b0,b1,b2]; if (o.from && time<0.1 && (l.air || l.push)) { const want=js.map(j=>j.quaternion.clone()), step=SWING*max(time,1/240), low=min(goal.y,o.low??goal.y)-(l.push ? 0.04 : 0.006);
+    if (r.act_) { const js=[b0,b1,b2]; if (o.from && time<0.1 && (l.air || l.push)) { const want=js.map(j=>j.quaternion.clone()), step=SWING*max(time,1/240), low=max(min(goal.y,o.low??goal.y)-(l.push ? 0.04 : 0.006),firm ? (r.P.p[1]-r.y)/SCALE-0.02 : -9);
       /* on the way it stays above the lower end of the swing, so that it never goes through the floor */
-      for (let k=1;k<=(l.push ? 2 : 5);k++) { js.forEach((j,n)=>{ j.quaternion.copy(o.from[n]).rotateTowards(want[n],step); if (k>1) j.quaternion.slerp(want[n],(k-1)/4); }); o.low=tip(up,b0,b1,b2,leg); if (o.low>=low) break; } }
+      for (let k=1;k<=(l.push && !firm ? 2 : 5);k++) { js.forEach((j,n)=>{ j.quaternion.copy(o.from[n]).rotateTowards(want[n],step); if (k>1) j.quaternion.slerp(want[n],(k-1)/4); }); o.low=tip(up,b0,b1,b2,leg); if (o.low>=low) break; } }
       else o.low=goal.y; o.now=js.map(j=>j.quaternion.clone()); }
   }
 }

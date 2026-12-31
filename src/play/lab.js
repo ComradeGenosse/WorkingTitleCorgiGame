@@ -22,6 +22,7 @@ export class CombatLab extends Play {
     this.fixedActions = ['nip', 'boop', 'special', 'evade'];
     this.fixedCombat = (dt, hit, way) => {
       if (room.isTrial) {
+        room.trial.holding = !!this.last.held?.nip;
         return trialMotion(room.trial,dt, this.body, hit, way, this.body.who === 0, this.engaged);
       }
       if (room.combat(dt, this.body, this.nip && hit.nip)) {
@@ -41,7 +42,7 @@ export class CombatLab extends Play {
       this.pad.shake(0.7, 0.3, 140);
     };
     this.controls = new LabControls(game.ui.root, this);
-    this.preset(Object.keys(PRESETS)[0]);
+    this.preset(Object.keys(PRESETS).at(-1)); /* everything she can do: a dash belongs into a fight as well */
     this.again();
   }
 
@@ -143,7 +144,7 @@ export class CombatLab extends Play {
   feedback({ kind, at, stop, camera, volume = 1 }) {
     this.freeze = Math.max(this.freeze, stop);
     if (camera) this.view.bump(camera);
-    if (stop > 0.04) this.pad.shake(camera * 0.8, camera, 65);
+    if (stop > 0.04) this.pad.shake(camera * 0.8, camera, 65); if (kind === 'stage' || kind === 'full') this.pad.shake(0, kind === 'full' ? 0.6 : 0.3, 60);
     if (at && ['slam', 'settle', 'scuff'].includes(kind)) this.world.blocks.puff(at, kind === 'slam' ? 10 : 4, 0.55);
     if (volume) this.sound.play(`trial-${kind}`, volume);
   }
@@ -290,7 +291,7 @@ class LabControls {
     this.log = get('log');
     this.dog = get('dog');
     this.preset = get('preset');
-    this.preset.selectedIndex = 1;
+    this.preset.selectedIndex = Object.keys(PRESETS).length;
     this.add = get('add');
     this.spawn = get('spawn');
     this.feelFields = [];
@@ -396,14 +397,14 @@ class LabControls {
       this.cue.dataset.tone = color;
       this.cue.textContent = this.lab.downed ? 'Prana down · Backspace to retry' : body.who ? 'Select Prana for the combat trial' :
         trainer.state === 'off' ? 'Trainer down · Backspace to retry' : !this.lab.engaged ? 'Move or attack to start' :
-        hint && room.t - hint.t < 0.69 ? hint.text : action ? action.name :
+        hint && room.t - hint.t < 0.69 ? hint.text : action?.name === 'Charge' ? room.trial.phase : action ? action.name :
         never && ['windup', 'active'].includes(trainer.state) ? 'Cannot be parried · dodge' : trainer.state === 'windup' ? 'Windup' : trainer.state === 'active' ? 'Swing' : trainer.state === 'recover' ? 'Trainer recovery' : '';
       this.keys.textContent = this.lab.pad.kind === 'keys' ?
-        'Click / J  Snap   ·   F  Parry   ·   L  Dodge   ·   K  Launch / dive   ·   Space  Jump / pursue' :
-        'X  Snap   ·   B  Parry   ·   L3  Dodge   ·   D-pad ↓  Launch / dive   ·   A  Jump / pursue';
+        'Click / J  Snap (hold: charge)   ·   F  Parry   ·   L  Dodge   ·   K  Launch / dive   ·   Space  Jump / pursue' :
+        'X  Snap (hold: charge)   ·   B  Parry   ·   L3  Dodge   ·   D-pad ↓  Launch / dive   ·   A  Jump / pursue';
     }
     this.add.disabled = room.machines.foes.length >= MAX_FOES;
-    const rush = Math.max(0, body.dashAt[body.who] + (body.who ? 0.35 : tune.dashTime + tune.dashWait) - body.t);
+    const rush = Math.max(0, body.dashAt[body.who] + (body.who ? 0.35 : body.dashTime + tune.dashWait) - body.t);
     const { open, close } = pressWindow(room.trial.feel), combat = room.isTrial ? `Parry works ${(open * 1000).toFixed(0)}–${(close * 1000).toFixed(0)} ms before impact
 ${room.trial.action?.name || 'Ready'} · ${room.trial.phase} · ${(room.trial.action?.age || 0).toFixed(3)} s` :
       `Nip cooldown ${room.recovery.toFixed(2)} s`;

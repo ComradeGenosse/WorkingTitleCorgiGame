@@ -17,6 +17,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | Region 1A, pass 6 | three shortcuts cut and the summit drop closed. On main since 30 December 2026 at the owner's request, so it is the current yard. He has not said that it is approved |
 | Parrying | `docs/parry-telegraph.md`: the window is 1.3 times as wide (`parryScale` in `src/play/lab-combat.js`), and a white-gold glint shows when a press works, in Combat Lab and Region 1A. 31 December 2026, a draft he has not approved: `review/combat/parry-telegraph/README.md` |
 | Prana's bite, jump and dash | performances in three strengths, `docs/performance.md`: on in the labs, off in the campaign. 31 December 2026, a draft he has not approved, on the branch `character-physicality`: `review/animation/physicality/README.md` |
+| Zoomies and bite, second pass | a dash one can see, dust and blur, slower drawn bites, a flowing combo, a charged bite; only in the labs. 31 December 2026, a draft he has not approved, on the branch `character-physicality-pass-2`: `review/animation/physicality-pass-2/README.md` |
 | The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`) is **approved** (29 December 2026): `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 

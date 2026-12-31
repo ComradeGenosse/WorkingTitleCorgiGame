@@ -173,8 +173,8 @@ export class LabVisuals {
       const event = trial?.effects.at(-1 - i);
       const age = event ? room.t - event.t : 1;
       const color = { parry: 0x77ffe7, counter: 0xffd36e, launch: 0xc7fff1, slam: 0xffbf79,
-        hit: 0xffdf99, armor: 0xddeaff, hurt: 0xff6953, settle: 0xaaa49b, scuff: 0xd7d4bf, evade: 0xaffff9 }[event?.kind];
-      const pulse = ['parry', 'counter', 'launch', 'slam', 'evade'].includes(event?.kind);
+        hit: 0xffdf99, armor: 0xddeaff, hurt: 0xff6953, stage: 0xffe9b0, full: 0xffc04d, settle: 0xaaa49b, scuff: 0xd7d4bf, evade: 0xaffff9 }[event?.kind];
+      const pulse = ['parry', 'counter', 'launch', 'slam', 'evade', 'full'].includes(event?.kind);
       const duration = pulse ? 0.42 : 0.28;
       const u = age / duration;
       view.wave.visible = Boolean(color) && pulse && u < 1;

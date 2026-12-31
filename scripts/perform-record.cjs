@@ -1,6 +1,6 @@
 // Records the three performances (src/play/perform.js) frame by frame on this PC's graphics card: the same course at every level, from any side.
 //   electron scripts/perform-record.cjs jobs.json out-folder
-// A job: {name, place:'room'|'combatlab', course, flair, flairs, view:'side'|'three'|'front'|'game', far, fov, up, from, to, every, bones, size:[960,540]}
+// A job: {name, setup (src/play/review.js; instead of flair), tune, fx, place:'room'|'combatlab', course, flair, flairs, view:'side'|'three'|'front'|'game', far, fov, up, from, to, every, bones, size:[960,540]}
 // Frames go to out-folder/name/0000.jpg, what the game says about each of them to name.json.
 const {app,BrowserWindow,protocol,net}=require('electron');
 const fs=require('node:fs'),path=require('node:path'),{pathToFileURL}=require('node:url');
@@ -21,7 +21,7 @@ app.whenReady().then(async()=>{
       log(await js(`GH.game.on=false;window.p=GH.game.play;window.lab=p.motionLab;window.snap=document.createElement('canvas');snap.width=${W};snap.height=${H};window.ctx=snap.getContext('2d');JSON.stringify([GH.r.adapterInfo.vendor,GH.r.adapterInfo.architecture])`));
     }
     const folder=path.join(dir,j.name); fs.rmSync(folder,{recursive:true,force:true}); fs.mkdirSync(folder,{recursive:true});
-    const n=await js(`(()=>{const J=window.J=${JSON.stringify(j)},b=lab.bench;b.bones=!!J.bones;b.perform(J.flair||'moderate');Object.assign(p.tune.flairs,J.flairs||{});lab.select('pivot');b.use('weight');b.sync();lab.start(J.course);
+    const n=await js(`(()=>{const J=window.J=${JSON.stringify(j)},b=lab.bench;b.bones=!!J.bones;b.perform(J.flair||'moderate');Object.assign(p.tune.flairs,J.flairs||{});if(J.setup){lab.review.use(J.setup);Object.assign(p.tune,J.tune||{});Object.assign(p.tune.fx,J.fx||{});}lab.select('pivot');b.use('weight');b.sync();lab.start(J.course);
       window.eye=[...p.body.p];window.base=p.body.p[1];return lab.run.n;})()`);
     const stats=[]; let k=0;
     for (let f=0;f<Math.min(n,j.to??n);f++) {
