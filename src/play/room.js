@@ -43,6 +43,11 @@ function course() {
   /* 5  Koba's corner: a wall that only gives way to a charge, and ledges twice as high as a jump */
   B.push(deck(-13.4, -5.6, 6.0, 9.0)); B.push(deck(-5.6, -1.6, 6.9, 8.1)); B.push(box(-9.4, -9.0, 0, 1.7, 6.0, 9.0, 'crack')); B.push(box(-9.4, -9.0, 1.7, 2.3, 6.0, 9.0, 'block')); B.push(box(-13.4, -13.0, 0, 2.3, 6.0, 9.0, 'block')); B.push(box(-13.0, -9.4, 0, 2.3, 8.7, 9.0, 'block')); B.push(box(-13.0, -9.4, 0, 2.3, 6.0, 6.3, 'block')); for (let x = -13.4; x < -9.1; x += 0.5) B.push(box(x, x + 0.3, 2.3, 2.46, 6.0, 9.0, 'block')); /* beams for a roof, so that nobody drops in from the ledges */ bone(-12.2, 0, 7.4, 'wall');
   B.push(box(-7.4, -5.9, 0, 1.4, 8.99, 10.4, 'floor')); B.push(box(-9.4, -7.6, 0, 2.8, 9.2, 10.8, 'floor')); B.push(box(-12.2, -10.2, 0, 4.2, 9.2, 10.9, 'floor')); bone(-11.2, 4.2, 10.05, 'tower');
+  // Separate practice island. The campaign does not use this layout.
+  B.push(deck(22,36,-6,6));
+  for (let i=0;i<7;i++) B.push(box(23,25,0,0.055*(4-Math.abs(i-3)),2.5-i*0.64,3.14-i*0.64));
+  B.push(box(31,31.2,0,2.3,-3,3),box(31,34,0,2.3,-3.2,-3));
+  B.push(deck(26,29,-8,-6),deck(27.1,27.9,-10.25,-9.35,0.14),deck(26.8,28.2,-13.5,-11.9,0.27));
   return { boxes: B, robots: R, bones: G, sides: S };
 }
 

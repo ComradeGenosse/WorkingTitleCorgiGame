@@ -11,7 +11,7 @@ export class Play {
   }
   /* who else is there: Nara on her bed */
   company() { const L = this.herd.dogs.map((d) => d.legs), { room } = this; const bed = room.boxes.find((b) => b.kind === 'bed'), nx = (bed.x0 + bed.x1) / 2, nz = (bed.z0 + bed.z1) / 2 + 0.06; this.nara = new Dog(2, L[2], { height: () => bed.y1 }, [nx, nz, -2.45]); this.nara.c.sit = [1, 0]; this.nara.want = { sit: 1 }; this.dogs = [...this.runners, this.nara]; }
-  stop() { this.pad.stop(); this.sound.stop(); this.panel.remove(); }
+  stop() { this.motionLab?.remove(); this.pad.stop(); this.sound.stop(); this.panel.remove(); }
   toast(t) { this.game.ui.toast(t); }
   get lead() { return this.runners[this.body.who]; } get other() { return this.runners[1 - this.body.who]; }
   again() { this.room.reset(); this.body.place(...this.room.start); this.was = [...this.body.p]; this.view.first = true; this.view.a = PI; this.here(); this.toast('Once more'); }
@@ -32,7 +32,7 @@ export class Play {
     this.afterPop = max(0, this.afterPop - real);
     const k = this.acc / STEP, p = hypot(body.p[0] - this.was[0], body.p[1] - this.was[1], body.p[2] - this.was[2]) > 0.6 ? [...body.p] : body.p.map((x, i) => mix(this.was[i], x, k)), P = (this.P = { p, v: [...body.v], yaw: body.yaw, ground: body.ground, mode: body.mode, since: body.since, low: body.low, lowFor: body.lowFor, dir: [...body.dir], full: body.full, riding: body.mode === 'ride' || !!body.on?.path || !!(body.on?.earth && this.onEarth), earth: !!body.on?.earth, speed: body.speed }); this.onEarth = P.earth;
     if (P.mode === 'gone' && magic?.run) { magic.clear(); this.grand = false; } const cam = this.game.cam.position, look = this.gaze(cam), shown = magic?.shows(1 - body.who); this.states[body.who] = this.lead.play(P, dt, look); if (shown) this.states[1 - body.who] = this.other.play({ ...P, mode: 'free', full: false }, dt, look); /* the one who leaves keeps running while she does */ this.watch(dt); this.runners.forEach((r, i) => { if (i === body.who || shown) for (const u of r.puffs) this.world.blocks.puff(u.at, u.n, u.v); r.puffs.length = 0; }); magic?.step(real);
-    this.trail(dt, P); view.pulse = magic?.pulse || 0; const far = view.update(dt, I, { ...P, dir: P.dir }, this.lead, this.grand ? real : 0); this.after(dt, P); return far;
+    this.trail(dt, P); view.committed = !!this.lead.combatPose; view.pulse = magic?.pulse || 0; const far = view.update(dt, I, { ...P, dir: P.dir }, this.lead, this.grand ? real : 0); this.after(dt, P); return far;
   }
   /* what a dog who stands still looks at */
   gaze(cam) { return [cam.x, cam.y, cam.z]; }
@@ -98,7 +98,7 @@ export class Play {
   watch(dt) { const n = this.nara, p = this.lead.headAt(), h = n.headAt(), far = hypot(p[0] - h[0], p[2] - h[2]), t = n.t, cam = this.game.cam.position, who = far < 9 && sin(t * 0.37) > -0.75 ? p : [cam.x, cam.y, cam.z], turn = wrap(atan2(who[0] - h[0], who[2] - h[2]) - n.yaw); n.vWant = 0; n.yawWant = n.yaw; n.want = { sit: 1, turn: clamp(turn, -1.2, 1.2), nod: clamp(-atan2(who[1] - h[1], max(0.3, far)) * 0.9, -0.5, 0.4), happy: 0.55 + 0.45 * sin(t * 0.21), wag: 0.4, brow: 0.5, ear: 0, smile: n.who.smile + 0.1, quick: 7 }; n.move(dt); this.states[2] = n.act(dt); }
 
   /* hands the poses to the graphics card */
-  show() { const seen = this.dogs.map((d, i) => this.shows(i)); this.magic?.write(); this.dogs.forEach((d, i) => { const hid = !seen[i], a = [sin(d.yaw), cos(d.yaw)], g = i < 2 ? [d.under_(d.x + a[0] * 0.13, d.z + a[1] * 0.13), d.under_(d.x - a[0] * 0.31, d.z - a[1] * 0.31)] : [d.y, d.y]; if (d.fresh || (seen[i] && !this.seen?.[i])) { this.herd.dogs[i].fresh = true; d.fresh = false; } this.herd.pose(i, this.states[i], { x: d.x, z: d.z, y: hid ? -60 : d.y, yaw: d.yaw, tilt: d.tilt_ || [0, 0], ground: hid ? [-99, -99] : g, open: (d.open = d.open == null ? 1 : mix(d.open, this.sky(d), 0.15)) }); }); this.seen = seen; this.herd.after(); }
+  show() { const seen = this.dogs.map((d, i) => this.shows(i)); this.magic?.write(); this.dogs.forEach((d, i) => { const hid = !seen[i], a = [sin(d.yaw), cos(d.yaw)], g = i < 2 ? [d.under_(d.x + a[0] * 0.13, d.z + a[1] * 0.13), d.under_(d.x - a[0] * 0.31, d.z - a[1] * 0.31)] : [d.y, d.y]; if (d.fresh || (seen[i] && !this.seen?.[i])) { this.herd.dogs[i].fresh = true; d.fresh = false; } this.herd.pose(i, this.states[i], { x: d.x, z: d.z, y: hid ? -60 : d.y, yaw: d.yaw, tilt: d.loadState ? d.tilt : d.tilt_ || [0, 0], ground: hid ? [-99, -99] : g, open: (d.open = d.open == null ? 1 : mix(d.open, this.sky(d), 0.15)) }); }); this.seen = seen; this.herd.after(); }
   sky(d) { let n = 0; for (const [x, y, z] of RAYS) if (this.room.feel([d.x, d.y + 0.16, d.z], [x, y, z], 6, 0.02) > 5.9) n++; return 0.30 + 0.70 * (n / RAYS.length); }
   /* what the free camera and the rest of the game ask for */
   step() { return this.states; } get cam() { return this.game.cam.position; } middle(o = new V3()) { const d = this.lead; return o.set(d.x, d.y, d.z); } call() { this.sound.play('bone'); }

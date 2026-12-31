@@ -1,0 +1,1691 @@
+{
+  "defaults": {
+    "motion": "pivot",
+    "dead": 0.14,
+    "curve": 0.38,
+    "brakeGain": 1.65,
+    "carry": 0.65,
+    "weightGain": 1
+  },
+  "latency": {
+    "baseline": [
+      {
+        "pollHz": 30,
+        "samples": 1200,
+        "medianMs": 16.833333333333336,
+        "p95Ms": 31.833333333333336
+      },
+      {
+        "pollHz": 60,
+        "samples": 1200,
+        "medianMs": 8.416666666666668,
+        "p95Ms": 15.916666666666668
+      },
+      {
+        "pollHz": 120,
+        "samples": 1200,
+        "medianMs": 5.041666666666667,
+        "p95Ms": 14.208333333333336
+      },
+      {
+        "pollHz": 144,
+        "samples": 1200,
+        "medianMs": 6.979166666666665,
+        "p95Ms": 13.229166666666666
+      },
+      {
+        "pollHz": 240,
+        "samples": 1200,
+        "medianMs": 6.6875,
+        "p95Ms": 11.270833333333334
+      }
+    ],
+    "arc": [
+      {
+        "pollHz": 30,
+        "samples": 1200,
+        "medianMs": 16.833333333333336,
+        "p95Ms": 31.833333333333336
+      },
+      {
+        "pollHz": 60,
+        "samples": 1200,
+        "medianMs": 8.416666666666668,
+        "p95Ms": 15.916666666666668
+      },
+      {
+        "pollHz": 120,
+        "samples": 1200,
+        "medianMs": 5.041666666666667,
+        "p95Ms": 14.208333333333336
+      },
+      {
+        "pollHz": 144,
+        "samples": 1200,
+        "medianMs": 6.979166666666665,
+        "p95Ms": 13.229166666666666
+      },
+      {
+        "pollHz": 240,
+        "samples": 1200,
+        "medianMs": 6.6875,
+        "p95Ms": 11.270833333333334
+      }
+    ],
+    "pivot": [
+      {
+        "pollHz": 30,
+        "samples": 1200,
+        "medianMs": 16.833333333333336,
+        "p95Ms": 31.833333333333336
+      },
+      {
+        "pollHz": 60,
+        "samples": 1200,
+        "medianMs": 8.416666666666668,
+        "p95Ms": 15.916666666666668
+      },
+      {
+        "pollHz": 120,
+        "samples": 1200,
+        "medianMs": 5.041666666666667,
+        "p95Ms": 14.208333333333336
+      },
+      {
+        "pollHz": 144,
+        "samples": 1200,
+        "medianMs": 6.979166666666665,
+        "p95Ms": 13.229166666666666
+      },
+      {
+        "pollHz": 240,
+        "samples": 1200,
+        "medianMs": 6.6875,
+        "p95Ms": 11.270833333333334
+      }
+    ]
+  },
+  "probes": {
+    "baseline": {
+      "pivotMs": 154.16666666666669,
+      "driftCm": 14.492063492063778,
+      "sideCm": 0,
+      "incoming": 4.4,
+      "entry": 4.1380952380952385,
+      "atContact": 1.4080000000000001,
+      "interrupted": true,
+      "jumpOut": false,
+      "slideOut": "slide"
+    },
+    "arc": {
+      "pivotMs": 112.5,
+      "driftCm": 17.420341808673356,
+      "sideCm": 36.65837926139761,
+      "incoming": 4.4,
+      "entry": 4.1380952380952385,
+      "atContact": 2.8600000000000003,
+      "interrupted": false,
+      "jumpOut": true,
+      "slideOut": "Snap 1"
+    },
+    "pivot": {
+      "pivotMs": 120.83333333333333,
+      "driftCm": 8.430059523810485,
+      "sideCm": 0,
+      "incoming": 4.4,
+      "entry": 4.1380952380952385,
+      "atContact": 2.8600000000000003,
+      "interrupted": false,
+      "jumpOut": true,
+      "slideOut": "Snap 1"
+    }
+  },
+  "routes": {
+    "baseline": {
+      "Reverse and cut": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          26.868386794442745,
+          0,
+          -0.6180631362552474
+        ],
+        "pitch": 0.04808767504926812,
+        "yaw": 0.8527112705883306,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.14453154761904755
+      },
+      "Twin precision gaps": {
+        "events": [
+          "0 free",
+          "22 air",
+          "58 free",
+          "63 air",
+          "99 free"
+        ],
+        "lands": [
+          [
+            27.5,
+            0.14,
+            -9.698
+          ],
+          [
+            27.5,
+            0.27,
+            -12.704
+          ]
+        ],
+        "top": 0.9900001924453881,
+        "end": [
+          27.5,
+          0.27,
+          -12.849318783068627
+        ],
+        "pitch": 0.0860746133139744,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.11501865671641807
+      },
+      "Seven kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.024546548075481102,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.10719777777777735
+      },
+      "Slide to dash jump": {
+        "events": [
+          "0 free",
+          "26 slide",
+          "42 dash",
+          "49 air",
+          "86 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            -2.941
+          ]
+        ],
+        "top": 0.8500001924453882,
+        "end": [
+          27,
+          0,
+          -4.772522944894739
+        ],
+        "pitch": 0.14893905543640168,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.10389130434782601
+      },
+      "Koba spring and charge": {
+        "events": [
+          "0 free",
+          "23 air",
+          "73 free",
+          "82 windup",
+          "93 charge",
+          "129 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            2.085
+          ]
+        ],
+        "top": 1.6997919413680334,
+        "end": [
+          27,
+          0,
+          -3.3881746031746394
+        ],
+        "pitch": 0.14641771561114625,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.08824642857142878
+      },
+      "Inside corner orbit": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          33.20252947778121,
+          0,
+          -0.48757425222826617
+        ],
+        "pitch": 0.04946234203526192,
+        "yaw": 0.48109544755301537,
+        "high": 0,
+        "wallFrames": 19,
+        "closeFrames": 93,
+        "hitWall": 19,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.11169639175257769
+      },
+      "Koba on kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.02754418758680612,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04986333333333353
+      },
+      "Stick sweep": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          28.024532747143866,
+          0,
+          -0.7778278560595484
+        ],
+        "pitch": 0.04780072005379043,
+        "yaw": 0.21317781764708288,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.05856420454545421
+      },
+      "Run, snap, reposition": {
+        "events": [
+          "0 free",
+          "26 Snap 1",
+          "36 Snap 2",
+          "52 free",
+          "53 Dodge",
+          "67 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112.6380172959709,
+          0,
+          2.8514364937723733
+        ],
+        "hp": 36,
+        "health": 3,
+        "log": [],
+        "pitch": 0.07704740635347612,
+        "yaw": 0.8021176859929271,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.1619249999999997
+      },
+      "Pursue and finish": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "29 Air snap 1",
+          "39 Air snap 2",
+          "52 Dive",
+          "68 Landing",
+          "78 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.678
+          ]
+        ],
+        "top": 1.2573487948302489,
+        "end": [
+          112,
+          0,
+          0.6775789241622591
+        ],
+        "hp": 24,
+        "health": 3,
+        "log": [
+          "0.81 s  Dive finisher · 5 damage",
+          "0.62 s  Air snap 2 · 2 damage",
+          "0.46 s  Air snap 1 · 2 damage",
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.9473943555152261,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.08156102941176488
+      },
+      "Parry and counter": {
+        "events": [
+          "0 free",
+          "6 Parry",
+          "31 free",
+          "68 Parry",
+          "82 Counter",
+          "104 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112,
+          0,
+          0.9747222222222236
+        ],
+        "hp": 31,
+        "health": 3,
+        "log": [
+          "1.36 s  Counter confirmed · 5 damage",
+          "1.25 s  Parry · counter open",
+          "1.24 s  Trainer swing",
+          "0.71 s  Trainer windup",
+          "0.25 s  Parry missed · window closed"
+        ],
+        "pitch": 0.2940642315104895,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07619365079365108
+      },
+      "Belly Slide to snap": {
+        "events": [
+          "0 free",
+          "21 slide",
+          "49 free",
+          "58 Dodge",
+          "72 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          110.01370683985826,
+          0,
+          0.46994614104724075
+        ],
+        "hp": 36,
+        "health": 3,
+        "log": [],
+        "pitch": 0.07937057154385867,
+        "yaw": 0.4263556352941653,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.05264420289855163
+      },
+      "Jump out of recovery": {
+        "events": [
+          "0 free",
+          "6 Snap 1",
+          "24 free",
+          "25 Snap 1",
+          "43 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112,
+          0,
+          0.8627777777777788
+        ],
+        "hp": 32,
+        "health": 3,
+        "log": [
+          "0.44 s  Snap 1 · armored · 2 damage",
+          "0.17 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.06463015594056426,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.05356730769230904
+      },
+      "Early pursuit": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "34 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112,
+          0,
+          0.8955555555555568
+        ],
+        "hp": 33,
+        "health": 3,
+        "log": [
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.15684247931739978,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04283214285714264
+      },
+      "Pursuit breakaway": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "58 free"
+        ],
+        "lands": [
+          [
+            113.786,
+            0,
+            0.961
+          ]
+        ],
+        "top": 1.2577581779482463,
+        "end": [
+          113.78657943790309,
+          0,
+          0.9609601413535807
+        ],
+        "hp": 33,
+        "health": 3,
+        "log": [
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.4531709733986863,
+        "yaw": 0.4263556352941653,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.03897304347826083
+      }
+    },
+    "arc": {
+      "Reverse and cut": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          27.571700322836136,
+          0,
+          -1.0874900709551547
+        ],
+        "pitch": 0.06659863600355981,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.11411904761904777
+      },
+      "Twin precision gaps": {
+        "events": [
+          "0 free",
+          "22 air",
+          "58 free",
+          "63 air",
+          "99 free"
+        ],
+        "lands": [
+          [
+            27.5,
+            0.14,
+            -9.698
+          ],
+          [
+            27.5,
+            0.27,
+            -12.704
+          ]
+        ],
+        "top": 0.9900001924453881,
+        "end": [
+          27.5,
+          0.27,
+          -12.849318783068627
+        ],
+        "pitch": 0.05852448005643307,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.0758686567164184
+      },
+      "Seven kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.03738494222042259,
+        "yaw": 0,
+        "high": 0.1027794490550283,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06023555555555554
+      },
+      "Slide to dash jump": {
+        "events": [
+          "0 free",
+          "26 slide",
+          "42 dash",
+          "49 air",
+          "86 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            -2.941
+          ]
+        ],
+        "top": 0.8500001924453882,
+        "end": [
+          27,
+          0,
+          -4.772522944894739
+        ],
+        "pitch": 0.14893903751305906,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07583550724637732
+      },
+      "Koba spring and charge": {
+        "events": [
+          "0 free",
+          "23 air",
+          "73 free",
+          "82 windup",
+          "93 charge",
+          "129 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            2.085
+          ]
+        ],
+        "top": 1.6997919413680334,
+        "end": [
+          27,
+          0,
+          -3.3881746031746394
+        ],
+        "pitch": 0.14641771561114625,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07659999999999952
+      },
+      "Inside corner orbit": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          33.201225074235836,
+          0,
+          -0.48628669774158717
+        ],
+        "pitch": 0.07847927041560745,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 19,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.1066840206185577
+      },
+      "Koba on kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.033539633928578144,
+        "yaw": 0,
+        "high": 0.10989060623506626,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07695055555555477
+      },
+      "Stick sweep": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          28.06152223727392,
+          0,
+          -0.45615677693417833
+        ],
+        "pitch": 0.06328716314701846,
+        "yaw": 0.21317781764708288,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06665056818181886
+      },
+      "Run, snap, reposition": {
+        "events": [
+          "0 free",
+          "26 Snap 1",
+          "37 Snap 2",
+          "53 Dodge",
+          "67 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          113.45317334865953,
+          0,
+          2.8009083329672513
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.55 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.08021209852909708,
+        "yaw": 0.4263556352941653,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06472013888888897
+      },
+      "Pursue and finish": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "29 Air snap 1",
+          "39 Air snap 2",
+          "52 Dive",
+          "68 Landing",
+          "78 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.667
+          ]
+        ],
+        "top": 1.2573487948302489,
+        "end": [
+          112,
+          0,
+          0.6666463844797189
+        ],
+        "hp": 24,
+        "health": 3,
+        "log": [
+          "0.81 s  Dive finisher · 5 damage",
+          "0.62 s  Air snap 2 · 2 damage",
+          "0.46 s  Air snap 1 · 2 damage",
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.3858654281261491,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.0687227941176482
+      },
+      "Parry and counter": {
+        "events": [
+          "0 free",
+          "6 Parry",
+          "31 free",
+          "68 Parry",
+          "82 Counter",
+          "104 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112,
+          0,
+          1.0209722222222228
+        ],
+        "hp": 31,
+        "health": 3,
+        "log": [
+          "1.36 s  Counter confirmed · 5 damage",
+          "1.25 s  Parry · counter open",
+          "1.24 s  Trainer swing",
+          "0.71 s  Trainer windup",
+          "0.25 s  Parry missed · window closed"
+        ],
+        "pitch": 0.2065524376341763,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06067539682539648
+      },
+      "Belly Slide to snap": {
+        "events": [
+          "0 free",
+          "21 slide",
+          "31 Snap 1",
+          "49 free",
+          "58 Dodge",
+          "72 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          109.98637902131273,
+          0,
+          1.201301752224154
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.59 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.07370517091020237,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.056805072463767516
+      },
+      "Jump out of recovery": {
+        "events": [
+          "0 free",
+          "6 Snap 1",
+          "17 air",
+          "25 Air snap 1",
+          "40 air",
+          "55 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.821
+          ]
+        ],
+        "top": 0.8499919054867451,
+        "end": [
+          112,
+          0,
+          0.8205462962962967
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.17 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.10282053362848376,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.048007692307692196
+      },
+      "Early pursuit": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "20 air",
+          "25 Air snap 1",
+          "42 air",
+          "59 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.673
+          ]
+        ],
+        "top": 1.2577581779482463,
+        "end": [
+          112,
+          0,
+          0.6727674162257511
+        ],
+        "hp": 31,
+        "health": 3,
+        "log": [
+          "0.39 s  Air snap 1 · 2 damage",
+          "0.26 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.14815633996335809,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04778303571428515
+      },
+      "Pursuit breakaway": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "58 free"
+        ],
+        "lands": [
+          [
+            113.83,
+            0,
+            0.957
+          ]
+        ],
+        "top": 1.2577581779482463,
+        "end": [
+          113.83016685965089,
+          0,
+          0.9574283115184364
+        ],
+        "hp": 33,
+        "health": 3,
+        "log": [
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.14815633996335809,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04216869565217443
+      }
+    },
+    "pivot": {
+      "Reverse and cut": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          26.863057799363798,
+          0,
+          -0.591259497119445
+        ],
+        "pitch": 0.07790939684548485,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.083438095238096
+      },
+      "Twin precision gaps": {
+        "events": [
+          "0 free",
+          "22 air",
+          "58 free",
+          "63 air",
+          "99 free"
+        ],
+        "lands": [
+          [
+            27.5,
+            0.14,
+            -9.698
+          ],
+          [
+            27.5,
+            0.27,
+            -12.704
+          ]
+        ],
+        "top": 0.9900001924453881,
+        "end": [
+          27.5,
+          0.27,
+          -12.849318783068627
+        ],
+        "pitch": 0.05852448005643307,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06269104477611896
+      },
+      "Seven kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.03738494222042259,
+        "yaw": 0,
+        "high": 0.1027794490550283,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06746111111111128
+      },
+      "Slide to dash jump": {
+        "events": [
+          "0 free",
+          "26 slide",
+          "42 dash",
+          "49 air",
+          "86 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            -2.941
+          ]
+        ],
+        "top": 0.8500001924453882,
+        "end": [
+          27,
+          0,
+          -4.772522944894739
+        ],
+        "pitch": 0.14893903751305906,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.058372463768117326
+      },
+      "Koba spring and charge": {
+        "events": [
+          "0 free",
+          "23 air",
+          "73 free",
+          "82 windup",
+          "93 charge",
+          "129 free"
+        ],
+        "lands": [
+          [
+            27,
+            0,
+            2.085
+          ]
+        ],
+        "top": 1.6997919413680334,
+        "end": [
+          27,
+          0,
+          -3.3881746031746394
+        ],
+        "pitch": 0.14641771561114625,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.05573857142857313
+      },
+      "Inside corner orbit": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          33.20122473180035,
+          0,
+          -0.48628646256967745
+        ],
+        "pitch": 0.07847927324714976,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 19,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.1009726804123724
+      },
+      "Koba on kerbs": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0.22,
+        "end": [
+          24,
+          0,
+          -2.007729894179887
+        ],
+        "pitch": 0.033539633928578144,
+        "yaw": 0,
+        "high": 0.10989060623506626,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.06530055555555615
+      },
+      "Stick sweep": {
+        "events": [
+          "0 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          28.048763336965525,
+          0,
+          -0.471884342579584
+        ],
+        "pitch": 0.06352012798172738,
+        "yaw": 0.21317781764708288,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07092954545454559
+      },
+      "Run, snap, reposition": {
+        "events": [
+          "0 free",
+          "26 Snap 1",
+          "37 Snap 2",
+          "53 Dodge",
+          "67 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          113.34933181617782,
+          0,
+          3.178579201464295
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.55 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.07897801597175688,
+        "yaw": 0.4263556352941653,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.05038749999999936
+      },
+      "Pursue and finish": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "29 Air snap 1",
+          "39 Air snap 2",
+          "52 Dive",
+          "68 Landing",
+          "78 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.667
+          ]
+        ],
+        "top": 1.2573487948302489,
+        "end": [
+          112,
+          0,
+          0.6666463844797189
+        ],
+        "hp": 24,
+        "health": 3,
+        "log": [
+          "0.81 s  Dive finisher · 5 damage",
+          "0.62 s  Air snap 2 · 2 damage",
+          "0.46 s  Air snap 1 · 2 damage",
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.3858654281261491,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07003823529411794
+      },
+      "Parry and counter": {
+        "events": [
+          "0 free",
+          "6 Parry",
+          "31 free",
+          "68 Parry",
+          "82 Counter",
+          "104 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          112,
+          0,
+          1.0209722222222228
+        ],
+        "hp": 31,
+        "health": 3,
+        "log": [
+          "1.36 s  Counter confirmed · 5 damage",
+          "1.25 s  Parry · counter open",
+          "1.24 s  Trainer swing",
+          "0.71 s  Trainer windup",
+          "0.25 s  Parry missed · window closed"
+        ],
+        "pitch": 0.2065524376341763,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.07001190476190487
+      },
+      "Belly Slide to snap": {
+        "events": [
+          "0 free",
+          "21 slide",
+          "31 Snap 1",
+          "49 free",
+          "58 Dodge",
+          "72 free"
+        ],
+        "lands": [],
+        "top": 0,
+        "end": [
+          109.98638482551118,
+          0,
+          1.2013003146171324
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.59 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.07370517091020237,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04267318840579653
+      },
+      "Jump out of recovery": {
+        "events": [
+          "0 free",
+          "6 Snap 1",
+          "17 air",
+          "25 Air snap 1",
+          "40 air",
+          "55 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.821
+          ]
+        ],
+        "top": 0.8499919054867451,
+        "end": [
+          112,
+          0,
+          0.8205462962962967
+        ],
+        "hp": 34,
+        "health": 3,
+        "log": [
+          "0.17 s  Snap 1 · 2 damage"
+        ],
+        "pitch": 0.10282053362848376,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.03864711538461471
+      },
+      "Early pursuit": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "20 air",
+          "25 Air snap 1",
+          "42 air",
+          "59 free"
+        ],
+        "lands": [
+          [
+            112,
+            0,
+            0.673
+          ]
+        ],
+        "top": 1.2577581779482463,
+        "end": [
+          112,
+          0,
+          0.6727674162257511
+        ],
+        "hp": 31,
+        "health": 3,
+        "log": [
+          "0.39 s  Air snap 1 · 2 damage",
+          "0.26 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.14815633996335809,
+        "yaw": 0,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.04852142857142537
+      },
+      "Pursuit breakaway": {
+        "events": [
+          "0 free",
+          "8 Launcher",
+          "21 air",
+          "58 free"
+        ],
+        "lands": [
+          [
+            113.801,
+            0,
+            1.084
+          ]
+        ],
+        "top": 1.2577581779482463,
+        "end": [
+          113.80155455361502,
+          0,
+          1.0839688982519882
+        ],
+        "hp": 33,
+        "health": 3,
+        "log": [
+          "0.28 s  Aerial pursuit",
+          "0.26 s  Launched · jump to pursue · 3 damage"
+        ],
+        "pitch": 0.14815633996335809,
+        "yaw": 0.3500000000000001,
+        "high": 0,
+        "wallFrames": 0,
+        "closeFrames": 0,
+        "hitWall": 0,
+        "conflicts": 0,
+        "falls": 0,
+        "ms": 0.03867304347826101
+      }
+    }
+  },
+  "rig": {
+    "baseline": {
+      "Reverse and cut": {
+        "pairs": 105,
+        "slipMm": 10.265656506229677,
+        "p95Mm": 32.69156343299074,
+        "gapMm": 8.302053446624681,
+        "maxTravelMm": 354.4207344123087
+      },
+      "Seven kerbs": {
+        "pairs": 165,
+        "slipMm": 2.7432500357441274,
+        "p95Mm": 5.441922235103628,
+        "gapMm": 4.40938644804025,
+        "maxTravelMm": 115.23410011801396
+      },
+      "Koba on kerbs": {
+        "pairs": 179,
+        "slipMm": 6.065412878678958,
+        "p95Mm": 17.687477680755702,
+        "gapMm": 8.88599762819085,
+        "maxTravelMm": 186.70056381108887
+      },
+      "Stick sweep": {
+        "pairs": 178,
+        "slipMm": 2.93772656740445,
+        "p95Mm": 9.308614351953722,
+        "gapMm": 2.7990198498252523,
+        "maxTravelMm": 156.3116899280734
+      },
+      "Twin precision gaps": {
+        "pairs": 22,
+        "slipMm": 5.3688045078683055,
+        "p95Mm": 12.604587376070375,
+        "gapMm": 4.054822501693162,
+        "maxTravelMm": 217.09751725188713
+      },
+      "Koba spring and charge": {
+        "pairs": 10,
+        "slipMm": 12.774321301837684,
+        "p95Mm": 35.89528918647257,
+        "gapMm": 3.6239668579331124,
+        "maxTravelMm": 310.9044304667384
+      }
+    },
+    "arc": {
+      "Reverse and cut": {
+        "pairs": 93,
+        "slipMm": 5.209043839948844,
+        "p95Mm": 24.55368071968471,
+        "gapMm": 2.739990579671591,
+        "maxTravelMm": 237.72281472535246
+      },
+      "Seven kerbs": {
+        "pairs": 165,
+        "slipMm": 0.5201559204925612,
+        "p95Mm": 1.3581833130661414,
+        "gapMm": 1.1044473330872027,
+        "maxTravelMm": 143.12567156274815
+      },
+      "Koba on kerbs": {
+        "pairs": 179,
+        "slipMm": 3.7406194531708796,
+        "p95Mm": 11.170138413519615,
+        "gapMm": 5.129894595853332,
+        "maxTravelMm": 166.17885084967386
+      },
+      "Stick sweep": {
+        "pairs": 199,
+        "slipMm": 1.1267934084997608,
+        "p95Mm": 5.984717520870578,
+        "gapMm": 0.7595637760570284,
+        "maxTravelMm": 154.51554492391105
+      },
+      "Twin precision gaps": {
+        "pairs": 19,
+        "slipMm": 2.8723980114237393,
+        "p95Mm": 10.685626392783428,
+        "gapMm": 1.0529831236183302,
+        "maxTravelMm": 236.57216667437976
+      },
+      "Koba spring and charge": {
+        "pairs": 5,
+        "slipMm": 13.179731259616215,
+        "p95Mm": 25.194094921425105,
+        "gapMm": 7.153196193628051,
+        "maxTravelMm": 245.9808847484898
+      }
+    },
+    "pivot": {
+      "Reverse and cut": {
+        "pairs": 82,
+        "slipMm": 6.267558890355953,
+        "p95Mm": 23.74271736275002,
+        "gapMm": 2.1414303306734372,
+        "maxTravelMm": 207.71195665839156
+      },
+      "Seven kerbs": {
+        "pairs": 165,
+        "slipMm": 0.5201559204925612,
+        "p95Mm": 1.3581833130661414,
+        "gapMm": 1.1044473330872027,
+        "maxTravelMm": 143.12567156274815
+      },
+      "Koba on kerbs": {
+        "pairs": 179,
+        "slipMm": 3.7406194531708796,
+        "p95Mm": 11.170138413519615,
+        "gapMm": 5.129894595853332,
+        "maxTravelMm": 166.17885084967386
+      },
+      "Stick sweep": {
+        "pairs": 199,
+        "slipMm": 1.1360658532618733,
+        "p95Mm": 6.025494711769103,
+        "gapMm": 0.7541170277954325,
+        "maxTravelMm": 154.51554492391105
+      },
+      "Twin precision gaps": {
+        "pairs": 19,
+        "slipMm": 2.8723980114237393,
+        "p95Mm": 10.685626392783428,
+        "gapMm": 1.0529831236183302,
+        "maxTravelMm": 236.57216667437976
+      },
+      "Koba spring and charge": {
+        "pairs": 5,
+        "slipMm": 13.179731259616215,
+        "p95Mm": 25.194094921425105,
+        "gapMm": 7.153196193628051,
+        "maxTravelMm": 245.9808847484898
+      }
+    }
+  },
+  "jump": {
+    "baseline": {
+      "full": {
+        "peak": 0.8500001924453882,
+        "land": 179,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      },
+      "short": {
+        "peak": 0.36261819376442567,
+        "land": 100,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      }
+    },
+    "arc": {
+      "full": {
+        "peak": 0.8500001924453882,
+        "land": 179,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      },
+      "short": {
+        "peak": 0.36261819376442567,
+        "land": 100,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      }
+    },
+    "pivot": {
+      "full": {
+        "peak": 0.8500001924453882,
+        "land": 179,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      },
+      "short": {
+        "peak": 0.36261819376442567,
+        "land": 100,
+        "end": [
+          27,
+          0,
+          -1.2110648148148204
+        ]
+      }
+    }
+  }
+}

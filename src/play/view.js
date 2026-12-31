@@ -1,4 +1,5 @@
 // The camera while one plays: hangs behind the dog on a loose string, never inside a block, keeps still while she only hops, and looks from the side where the course asks for it.
+import {active} from './motion.js';
 import * as THREE from 'three/webgpu';
 const { sin, cos, min, max, abs, exp, hypot, atan2, tan, PI } = Math, V3 = THREE.Vector3, clamp = (x, a, b) => min(b, max(a, x)), wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI)), near = (a, b, w, dt) => a + (b - a) * (1 - exp(-w * dt));
 export class View {
@@ -12,7 +13,7 @@ export class View {
     const T = this.tune, c = this.cam, S = this.room.sideAt(body.p), moving = body.speed, [lx, ly] = I.look; this.side = near(this.side, S ? 1 : 0, 4.5, dt); this.busy = hypot(lx, ly) > 0.05 || hypot(...I.swipe) > 0.0005 ? 0 : this.busy + dt; if (this.busy === 0) this.want = null;
     this.a = wrap(this.a - (lx * abs(lx) ** 0.6 * T.camTurn * dt + I.swipe[0])); this.e = clamp(this.e + ly * abs(ly) ** 0.6 * T.camTurn * 0.62 * dt + I.swipe[1], -0.55, 1.35);
     if (this.want != null) { const d = wrap(this.want - this.a); this.a += d * (1 - exp(-10 * dt)); this.e = near(this.e, 0.24, 8, dt); if (abs(d) < 0.02) this.want = null; }
-    else if (!S && this.busy > 0.5 && moving > 0.8) { const d = wrap(atan2(body.v[0], body.v[2]) - this.a), s = abs(sin(d)) * (cos(d) > -0.35 ? 1 : 0.35); /* running straight at the camera does not spin it */ this.a += Math.sign(d) * min(abs(d), T.camHelp * s * 1.7 * dt * min(1, moving / T.run)); this.e = near(this.e, 0.24, 0.5 * T.camHelp, dt); }
+    else if (!S && !(active(T) && this.committed) && this.busy > 0.5 && moving > 0.8) { const d = wrap(atan2(body.v[0], body.v[2]) - this.a), s = abs(sin(d)) * (cos(d) > -0.35 ? 1 : 0.35); /* running straight at the camera does not spin it */ this.a += Math.sign(d) * min(abs(d), T.camHelp * s * 1.7 * dt * min(1, moving / T.run)); this.e = near(this.e, 0.24, 0.5 * T.camHelp, dt); }
     // what it looks at: a little ahead of her; her height counts once she stands, or when she leaves the picture
     const [x, y, z] = (this.p = body.p), ahead = 0.16 * min(1, moving / T.run); if (body.ground) { this.stood = y; this.y = near(this.y, y, 9, dt); } else { const d = y - this.y; if (d > 0.75) this.y = near(this.y, y - 0.75, 12, dt); else if (d < -0.12) { /* into a pit it does not follow her */ const low = this.room.floor(x, z, y + 0.1); this.y = max(low > -20 ? -99 : this.stood - 0.35, near(this.y, y + 0.12, 16, dt)); } }
     const goal = new V3(x + body.dir[0] * ahead, 0, z + body.dir[1] * ahead); if (this.first || hypot(goal.x - this.at.x, goal.z - this.at.z) > 5) { this.at.copy(goal); this.y = y; this.first = false; this.cut = true; } this.at.x = near(this.at.x, goal.x, 16, dt); this.at.z = near(this.at.z, goal.z, 16, dt); this.at.y = this.y + 0.50;
@@ -55,6 +56,40 @@ export class View {
       this.swing = near(this.swing || 0, angle, angle ? 12 : 4, dt);
       a += this.swing;
     }
+    if (active(T) && this.room.isTrial) {
+      // A launcher can put the trainer directly behind Prana's silhouette.
+      // Ease the boom to one side until landing or a manual look. Never turn the stick.
+      const trial=this.room.trial, target=trial.pursuit?.f || trial.launched?.f;
+      const air=target?.state==='airborne' && this.busy>0.4 &&
+        hypot(target.x-x,-target.s-z)<1.65 && (trial.launched || !body.ground);
+      if (air && !this.angled) {
+        const diff=wrap(atan2(target.x-x,-target.s-z)-this.a);
+        this.shoulder=abs(diff)<0.5 ? (diff>0 ? -1 : 1) : 0;
+      }
+      this.angled=air;
+      this.followAir=near(this.followAir || 0,air ? 1 : 0,air ? 8 : 6,dt);
+      const focus=this.followAir;
+      a+=0.46*(this.shoulder || 0)*focus;
+      far+=0.35*focus;
+      this.at.y+=focus*clamp((y+0.24-this.at.y)*0.6,-0.10,0.40);
+    }
+    if (active(T) && !S && !this.room.trail && this.side<0.5) {
+      // Start lifting before manual orbit runs the boom into an inside corner.
+      // Scan without changing the yaw used by View.way or an authored side view.
+      const turn=clamp(-lx*T.camTurn*0.13-I.swipe[0]*3,-0.48,0.48);
+      const A=this.at.toArray();
+      const reach=(yaw,pitch)=>this.room.feel(A,[-sin(yaw)*cos(pitch),sin(pitch),-cos(yaw)*cos(pitch)],1.65,0.10);
+      let target=0;
+      if (min(reach(a,e),reach(a+turn,e))<1.38) {
+        this.at.x=A[0]=x; this.at.z=A[2]=z;
+        for(let pitch=e;pitch<1.57;pitch=min(1.57,pitch+0.10)) {
+          const test=min(1.558,pitch+0.10);
+          if (min(reach(a,test),reach(a+turn,test))>1.4) {target=test-e; break;}
+        }
+      }
+      this.lift=near(this.lift || 0,target,target>(this.lift||0) ? 22 : 4,dt);
+      e=min(1.56,e+this.lift);
+    }
     { /* a wall at her back: the camera climbs until it has room */ const A = [this.at.x, this.at.y, this.at.z], room = (x) => this.room.feel(A, [-sin(a) * cos(x), sin(x), -cos(a) * cos(x)], 1.6, 0.12); let up = 0; if (this.side < 0.5 && room(e) < 1.25) { let best = room(e); for (let x = e + 0.2; x < 1.42; x += 0.2) { const r = room(x); if (r > best + 0.05) { best = r; up = x - e; } if (r > 1.4) break; } } this.climb = near(this.climb || 0, up, up > (this.climb || 0) ? 14 : 2.5, dt); e += this.climb; }
     // A landing against a high shelf can leave the smoothed aim inside
     // its face. Move the pivot above the paws and look down past the shelf.
@@ -70,7 +105,13 @@ export class View {
       }
     }
     this.kick = near(this.kick, body.mode === 'dash' || body.mode === 'charge' ? 1 : 0, body.mode === 'dash' ? 26 : 6, dt); fov += 5 * this.kick; const dir = new V3(sin(a) * cos(e), -sin(e), cos(a) * cos(e)), back = [-dir.x, -dir.y, -dir.z], free = this.side > 0.5 ? far : this.room.feel([this.at.x, this.at.y, this.at.z], back, far + 0.12, 0.12) - 0.12, want = max(0.42, min(far, free)); this.back = max(0, (this.back || 0) - dt); this.r = want < this.r ? near(this.r, want, 30, dt) : near(this.r, want, this.back ? 16 : 4, dt); if (this.cut) this.r = want;
-    this.shakes *= exp(-dt * 7); const q = this.shakes * this.shakes * 0.05, t = performance.now() / 1000; c.position.copy(this.at).addScaledVector(dir, -min(this.r, max(0.42, free))); c.position.x += q * sin(t * 71); c.position.y += q * sin(t * 83 + 1); c.position.z += q * sin(t * 67 + 2); c.up.set(0, 1, 0); c.lookAt(c.position.clone().add(dir)); c.fov = fov + (this.pulse || 0); this.cut = false; const h = dog.headAt(); void tan;
+    this.shakes *= exp(-dt * 7); const q = this.shakes * this.shakes * 0.05, t = performance.now() / 1000; c.position.copy(this.at).addScaledVector(dir, -min(this.r, max(0.42, free))); c.position.x += q * sin(t * 71); c.position.y += q * sin(t * 83 + 1); c.position.z += q * sin(t * 67 + 2); if (active(T) && !this.room.trail && this.side<0.5) {
+      // Test the final shaken boom as well. The old 42 cm floor can cross a wall.
+      const offset=c.position.clone().sub(this.at), len=offset.length();
+      const hit=this.room.feel(this.at.toArray(),offset.normalize().toArray(),len+0.04,0.09);
+      if (hit<len+0.04) c.position.copy(this.at).addScaledVector(offset,max(0.03,hit-0.04));
+    }
+    c.up.set(0, 1, 0); c.lookAt(c.position.clone().add(dir)); c.fov = fov + (this.pulse || 0); this.cut = false; const h = dog.headAt(); void tan;
     return (this.far = max(0.3, new V3(...h).sub(c.position).dot(dir)));
   }
   /* where the stick points, seen through the camera. When the camera swings to the side (or back) while the stick is held, it goes on meaning the same way until it is let go or moved */

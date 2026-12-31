@@ -14,7 +14,7 @@ const EYE = 0.146; // the distance between the outer corners of her eyes: the me
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, clamp = THREE.MathUtils.clamp, SEG = [3, 6, 12];
 
 /* one dog as the film's movement code knows her: bones, eyes, tongue, collar tag */
-class Dog {
+export class Dog {
   constructor(name, head, meshes) {
     const film = FILM[name]; Object.assign(this, { name, film, head, meshes, legs: film.LEG, root: new THREE.Group(), place: new THREE.Group(), bones: {}, list: [] }); this.place.add(this.root); this.root.scale.setScalar(SCALE);
     for (const k of film.NAMES) { const b = new THREE.Bone(); b.name = k; this.bones[k] = b; this.list.push(b); }

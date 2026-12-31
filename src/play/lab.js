@@ -1,3 +1,4 @@
+import { trialMotion } from './motion.js';
 import { Play } from './play.js';
 import { Dog } from '../dog/brain.js';
 import { LabVisuals } from './lab-visuals.js';
@@ -17,7 +18,7 @@ export class CombatLab extends Play {
     this.fixedActions = ['nip', 'boop', 'special', 'evade'];
     this.fixedCombat = (dt, hit, way) => {
       if (room.isTrial) {
-        return room.trial.step(dt, this.body, hit, way, this.body.who === 0, this.engaged);
+        return trialMotion(room.trial,dt, this.body, hit, way, this.body.who === 0, this.engaged);
       }
       if (room.combat(dt, this.body, this.nip && hit.nip)) {
         this.lead.gesture('nip');
@@ -304,6 +305,17 @@ class LabControls {
     panel.addEventListener('keydown', (event) => {
       if (event.target.matches('select, input, button, summary') && /^(Arrow|Space)/.test(event.code)) event.stopPropagation();
     });
+  }
+
+  syncRoute() {
+    for (const key of ['god','freeze','nip','boop','auto']) {
+      this.panel.querySelector('[data-key="'+key+'"]').checked =
+        key==='auto' ? this.lab.room.kinds.trainer.auto : key==='nip' || key==='boop';
+    }
+    this.panel.querySelector('[data-key=station]').value=this.lab.room.station;
+    this.panel.querySelector('[data-key=time]').value='1';
+    this.panel.querySelector('[data-key=step]').disabled=true;
+    this.preset.value='';
   }
 
   update() {

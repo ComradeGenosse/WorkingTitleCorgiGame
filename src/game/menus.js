@@ -1,5 +1,6 @@
 // The launch screen and the pause menu. While either is up, the game stands still: no time passes and no sound plays.
 // Keys: arrows choose, Enter takes, Escape goes back. Controller: cross or left stick, A takes, B goes back, Start pauses and carries on.
+import {modes,defaults} from '../play/motion.js';
 const { abs } = Math;
 /* developer and measuring addresses go straight in, as before */
 const DIRECT = ['place', 'at', 'opening', 'shot', 'bench', 'diag', 'w'];
@@ -10,8 +11,8 @@ export class Menus {
     this.game = game; const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0;
     const b = (this.box = document.createElement('div')); b.className = 'front'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
     b.innerHTML = `<div class="card"><h1></h1>
-<nav class="for-title"><button data-front="new">New Game</button><button disabled>Resume / Load Game</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
-<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
+<nav class="for-title"><button data-front="new">New Game</button><button data-front="blocks">Motion Lab</button><button data-front="trial">Combat Lab</button><button disabled>Resume / Load Game</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
+<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="motion">Motion</button><button data-front="settings">Settings</button><button data-front="exit">Exit Game</button></nav>
 <p class="for-gone">You can close this window now.</p></div>`;
     game.ui.root.append(b);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](); });
@@ -28,6 +29,9 @@ export class Menus {
     const { game, box } = this, up = !!this.mode && !this.busy; box.hidden = !up || this.settingsOpen; box.dataset.mode = this.mode || ''; game.ui.root.classList.toggle('held', up); if (!up) return;
     box.querySelector('h1').textContent = this.mode === 'title' ? 'Working Title Corgi Game' : this.mode === 'pause' ? 'Paused' : 'Goodbye';
     box.querySelector('[data-front=skip]').hidden = !game.scene?.on; box.querySelector('[data-front=tuning]').hidden = !game.play || !!game.scene?.on;
+    const button=box.querySelector('[data-front=motion]');
+    button.hidden=!game.play || !!game.scene?.on;
+    button.textContent='Motion · '+(game.play?.tune.motion || 'baseline');
     document.body.classList.remove('no-mouse'); if (!box.hidden && !box.contains(document.activeElement)) this.items()[0]?.focus();
   }
   pause() { const g = this.game; if (this.mode || this.busy || g.busy || g.bench_ || !g.world) return; this.mode = 'pause'; this.since = performance.now(); if (g.ui.open) g.ui.menu(false); if (document.pointerLockElement) document.exitPointerLock(); this.show(); }
@@ -37,6 +41,23 @@ export class Menus {
   /* every sound there is: the place's and the scene's (in the game they are the same one) */
   hold(on) { const g = this.game; for (const s of new Set([g.play?.sound, g.scene?.sound])) s?.hold?.(on, on || !g.scene?.paused); }
   new() { const g = this.game; if (this.fresh && g.settings.place === 'game') { this.resume(); return; } this.mode = null; g.settings.place = 'game'; g.keep(); g.frozen = false; g.ui.shot(''); g.start(); }
+  motion() {
+    const p=this.game.play;
+    const next=modes[(modes.indexOf(p.tune.motion || 'baseline')+1)%modes.length];
+    if (p.motionLab) p.motionLab.select(next);
+    else {
+      // Arc is a lab comparison only. Preserve authored air control in the campaign.
+      Object.assign(p.tune,defaults,{motion:p.tune.motion==='pivot' ? 'baseline' : 'pivot'});
+      p.pad.tune=p.tune;
+    }
+    this.show();
+  }
+  sandbox(place) {
+    this.resume();
+    if(this.game.settings.place!==place) this.game.go(place);
+  }
+  blocks() { this.sandbox('room'); }
+  trial() { this.sandbox('combatlab'); }
   settings() { this.game.ui.menu(true); this.show(); }
   skip() { const s = this.game.scene; this.resume(); if (!s?.on) return; if (s.paused) s.pause(); s.key('Escape'); }
   tuning() { this.resume(); this.game.play?.panel.toggle(true); }

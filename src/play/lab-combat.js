@@ -1,3 +1,4 @@
+import {active as refined} from './motion.js';
 import { knockBack } from './combat.js';
 
 const { abs, atan2, cos, hypot, min, max, sin, PI } = Math;
@@ -45,6 +46,7 @@ export class LabCombatTrial {
   }
 
   reset() {
+    this.pendingStrike = this.pendingMove = null;
     this.action = this.buffer = this.launched = this.pursuit = this.hint = null;
     this.airSwings = 0;
     this.dodgeReady = 0;
@@ -315,7 +317,7 @@ export class LabCombatTrial {
       const stick = hypot(...way) > 0.15;
       const yaw = stick ? atan2(...way) : body.yaw;
       const pursuit = this.launched;
-      if (hit.jump && body.ground && pursuit?.until >= this.time && pursuit.f.state === 'airborne' &&
+      if (hit.jump && (!refined(body.tune) || !(hit.evade || hit.boop || hit.special || hit.nip)) && body.ground && pursuit?.until >= this.time && pursuit.f.state === 'airborne' &&
           (!A || A.name === 'Launcher')) {
         const g = this.gap(body, pursuit.f);
         if (g.d <= 1.45 && abs(wrap(g.yaw - yaw)) < 0.82 && this.clear(body, pursuit.f, g)) {
@@ -364,7 +366,7 @@ export class LabCombatTrial {
           this.resolve(body, A);
           if (A.name === 'Dive' && A.contact && !body.ground) A.hitInAir = true;
         }
-        if (A.name === 'Dive' && A.age >= A.wind) body.v[1] = -max(P.diveSpeed, -body.v[1]);
+        if (!refined(body.tune) && A.name === 'Dive' && A.age >= A.wind) body.v[1] = -max(P.diveSpeed, -body.v[1]);
         const lock = !MOVES[A.name] || A.age < A.link;
         if (lock) hit.jump = hit.rush = hit.crouch = false;
       }

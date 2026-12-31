@@ -1,5 +1,28 @@
 WORKING TITLE CORGI GAME
-Windows x64 desktop preview 0.2.0
+Windows x64 desktop preview 0.2.0  /  Motion research build
+
+Choose Motion Lab or Combat Lab on the title screen. Open Motion (top
+right), select a course and choose Practice to take control or Replay
+for the scripted input. F6 cycles baseline, arc and pivot. You can also
+cycle modes from Pause on a standard controller. Labs open on pivot.
+Campaign starts on baseline. Pause toggles its conservative pivot option.
+Arc is confined to the labs. Mode selection lasts for this visit.
+
+Standard pad
+Left stick moves, right stick looks, A jumps, RT dashes or charges,
+LT crouches or slides, Y swaps when allowed, R3 centers, Start pauses.
+In Prana's trial X attacks, B parries, L3 dodges, D-pad Down launches
+or dives, and A after a launch pursues. Select the Belly Slide preset
+or practice a course to enable sliding. Select Prana to fight the trainer.
+Practice and Replay enable all sandbox powers. Trainer attacks are off
+except on Parry and counter. The Combat Lab panel restores them.
+
+Keyboard
+WASD, Space, Shift, C, E and Q. J attacks, F parries, L dodges and K
+launches or dives. T opens tuning. Backspace resets the regular room.
+Use Practice again to reset a specific course. Escape opens Pause.
+Export JSON in the Motion panel includes current settings and the last
+replay. Saved game settings are separate for each extracted copy.
 
 Extract the entire ZIP to a writable folder and run Working Title Corgi Game.exe.
 The executable uses the resources next to it and creates a desktop-profile folder

@@ -1,5 +1,6 @@
 // The thing one really steers: an upright cylinder that answers at once. The dog one sees follows it (moves.js).
 // Works in steps of the same length, 240 a second, whatever the picture does, so a jump is the same jump every time. Metres and seconds; needs neither a screen nor three.js (test/moves.mjs).
+import { active, redirect } from './motion.js';
 const { abs, min, max, hypot, sqrt, atan2, sin, cos } = Math, clamp = (x, a, b) => min(b, max(a, x)), wrap = (a) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 export const STEP = 1 / 240, PRANA = 0, KOBA = 1;
 export const SIZE = { wide: 0.16, foot: 0.11, tall: 0.42, low: [0.27, 0.36] }; // half the width, half the width that can stand on an edge, height, height when crouching (Prana, Koba)
@@ -11,6 +12,7 @@ export class Body {
   constructor(room, tune) { this.room = room; this.tune = tune; this.who = PRANA; this.events = []; this.falls = 0; this.canSwap = true; this.place(...room.start); }
   place(x, y, z, yaw = 0) {
     Object.assign(this, { p: [x, y, z], v: [0, 0, 0], yaw, ground: true, on: null, mode: 'free', since: 0, low: false, lowFor: 0, t: this.t || 0, left: -9, jumpAt: -9, rushAt: -9, crouchAt: -9, dashAt: this.dashAt ?? [-9, -9], swapAt: -9, airUsed: false, rising: false, full: false, dir: [sin(yaw), cos(yaw)], wall: null, gone: 0, top: y });
+    this.redirectUntil = -9; this.intent = null; this.wallContact=false;
     this.safe = [x, y, z, yaw]; this.steady = 0;
   }
   get tall() { return this.low ? SIZE.low[this.who] : SIZE.tall; }
@@ -47,7 +49,7 @@ export class Body {
       else if (rushNow && this.rush(want)) { /* off she goes */ }
     } else {
       // crouching: as long as the button is held, or something is in the way overhead
-      const duck = (I.crouch && P.crouch && this.ground) || (this.low && this.under()); if (duck && !this.low && this.who === PRANA && t - this.crouchAt < 0.14 && this.speed > T.run * 0.55) { this.dir = [this.v[0] / this.speed, this.v[2] / this.speed]; this.low = true; this.turnTo('slide'); this.say('slide'); }
+      const duck = (!motion?.blockDuck && (I.crouch || (active(T) && I.crouchHit)) && P.crouch && this.ground) || (this.low && this.under()); if (duck && !this.low && this.who === PRANA && t - this.crouchAt < 0.14 && this.speed > T.run * 0.55) { this.dir = [this.v[0] / this.speed, this.v[2] / this.speed]; this.low = true; this.turnTo('slide'); this.say('slide'); }
       else { this.lowFor = duck ? (this.low ? this.lowFor + dt : 0) : 0; if (duck && !this.low) this.say('duck'); this.low = duck; }
       if (this.mode === 'free') {
         this.drive(want, force * (this.low ? (this.who === KOBA ? T.crawl * 0.5 : T.crawl) : T.run) * (motion?.steer ?? 1), dt);
@@ -59,6 +61,7 @@ export class Body {
       this.v[0] = motion.velocity[0];
       this.v[2] = motion.velocity[1];
     }
+    if (this.mode==='free' && motion?.dive) this.v[1]=min(this.v[1],-motion.dive);
     // up and down
     if (!this.ground && this.mode !== 'dash') {
       const g = this.pull(), v0 = this.v[1]; if (this.rising && !this.full && !I.jump && v0 > 0) { this.v[1] *= T.cut; this.rising = false; }
@@ -67,6 +70,7 @@ export class Body {
     this.moveXZ(this.v[0] * dt, this.v[2] * dt); if (this.room.land) this.p[1] = max(this.p[1], this.room.land(this.p[0], this.p[2]));
     if (this.mode === 'charge' && this.wall && this.wall.hard > 0.5) { if (this.wall.box.cracked && P.charge) { this.room.smash(this.wall.box, this.dir, this.p); this.say('smash'); const v = T.charge; this.v[0] = this.dir[0] * v; this.v[2] = this.dir[1] * v; } else { this.turnTo('bonk'); this.v = [-this.dir[0] * 2.4, 2.2, -this.dir[1] * 2.4]; this.ground = false; this.left = -9; this.say('bonk'); } }
     if (this.mode === 'dash' && this.wall && this.wall.hard > 0.85) this.turnTo('free');
+    this.wallContact=!!this.wall;
     this.meet(I);
     // a side-on stretch keeps her on its line
     const side = this.room.sideAt?.(this.p); if (side) { const [ax, at] = side.line, d = at - this.p[ax]; this.p[ax] += clamp(d, -3 * dt, 3 * dt); if (abs(d) < 0.02) this.v[ax] = 0; }
@@ -81,6 +85,19 @@ export class Body {
   steer(want, most) { const a = atan2(this.dir[0], this.dir[1]), b = a + clamp(wrap(atan2(want[0], want[1]) - a), -most, most); return [sin(b), cos(b)]; }
   brake(dt) { const s = this.speed, a = (this.tune.run / max(0.01, this.tune.stop)) * dt; if (s <= a) { this.v[0] = this.v[2] = 0; } else { this.v[0] -= (this.v[0] / s) * a; this.v[2] -= (this.v[2] / s) * a; } }
   drive(want, most, dt) { // toward the speed the stick asks for
+    if (active(this.tune)) {
+      // Only an actual change of input heading asks for special steering.
+      // A collision redirecting velocity under a held stick must not accelerate
+      // the tangent and create extra reach along a gate or a bank.
+      // The authored trail retains its air and ordinary turn envelope. Only
+      // deliberate ground reversals over 120 degrees take the new path there.
+      const last=this.intent;
+      if (want && last && want[0]*last[0]+want[1]*last[1]<(this.room.trail ? -0.5 : 0.999999))
+        this.redirectUntil=this.t+0.15;
+      this.intent=want;
+      if (!want || this.wallContact || (this.room.trail && !this.ground)) this.redirectUntil=-9;
+      if (want && this.t<this.redirectUntil && redirect(this,want,most,dt)) return;
+    }
     const T = this.tune, tx = want ? want[0] * most : 0, tz = want ? want[1] * most : 0, dx = tx - this.v[0], dz = tz - this.v[2], d = hypot(dx, dz); if (d < 1e-6) return; const s = this.speed, along = s > 0.01 && want ? (this.v[0] * want[0] + this.v[2] * want[1]) / s : 1; let a;
     if (this.ground) a = !want || along < 0.2 || s > most + 0.05 ? T.run / max(0.004, T.stop) : T.run / max(0.004, T.grip);
     else a = (T.run / max(0.02, T.grip)) * T.air * (want ? 1 : 0.35); if (!this.ground && s > T.run * 1.02 && along > 0.6) { /* speed from a dash is not thrown away in the air */ a = 2.2 + (1 - along) * 40; } const k = min(1, (a * dt) / d); this.v[0] += dx * k; this.v[2] += dz * k;

@@ -144,6 +144,15 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 .play:has(.tune:not([hidden])) .who-now,.play:has(.tune:not([hidden])) .how{left:calc(min(390px,100%) + 18px)}
 @media (max-width:640px){.names{font-size:17px;gap:4px 15px;bottom:calc(max(12px,env(safe-area-inset-bottom)) + 48px)}.tools{right:auto;left:calc(var(--pad) - 11px)}.hint{bottom:132px}.live::after{height:170px}}
 @media (prefers-reduced-motion:reduce){.load,.load *,.live,.hint,.toast{transition:none!important}}
+.motion{position:absolute;top:5rem;right:1rem;z-index:4;pointer-events:auto;max-height:calc(100dvh - 6rem);overflow:auto;background:#141a20f2;color:#f1f5f8;font:13px/1.45 system-ui;border:1px solid #536573;border-radius:9px;padding:10px}
+.motion summary{cursor:pointer;font-weight:650;text-transform:capitalize}.motion summary span{color:#96e4c9}
+.motion-fields{display:grid;gap:10px;margin-top:10px;width:min(305px,75vw)}
+.motion-fields label{display:flex;gap:6px;align-items:center;justify-content:space-between}
+.motion-fields select,.motion-fields button{background:#293848;color:#fff;border:1px solid #536573;font:inherit;padding:5px;border-radius:5px}
+.motion-fields button:hover{background:#406251}.motion-fields fieldset{border:0;padding:0;margin:0}
+.motion-fields input{width:115px;margin-left:auto;accent-color:#96e4c9}.motion-fields output{min-width:30px}
+.motion-fields pre{line-height:1.5;margin:0;color:#96e4c9}.motion-fields small{color:#c7d2dc;font-size:12px}
+#ui.held .motion,#ui.with-menu .motion,#ui.in-photo .motion,#ui:has(.load:not(.gone):not([hidden])) .motion{display:none}
 .lab{position:absolute;top:5rem;left:1rem;width:min(23rem,calc(100vw - 2rem));max-height:calc(100dvh - 6rem);overflow:auto;pointer-events:auto;z-index:4;background:#141a20ef;color:#f1f5f8;border:1px solid #536573;border-radius:.5rem;padding:.65rem;font:13px/1.45 system-ui}
 #ui:has(.tune:not([hidden])) .lab,#ui.with-menu .lab,#ui.in-photo .lab{display:none}
 #ui:has(.load:not(.gone):not([hidden])) :is(.lab,.lab-hud){display:none}
