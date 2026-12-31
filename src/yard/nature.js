@@ -84,6 +84,30 @@ function blocked(x, s, size) {
   return false;
 }
 
+export const natureNames = Object.keys(models);
+/* one baked model, for the external viewer. No keep-out, no slope test, no Misan warp */
+export function stamp(k, name, size = 1, angle = 0, x = 0, s = 0, y = 0) {
+  if (!models[name]) return;
+  const ca = Math.cos(angle), sa = Math.sin(angle);
+  const kind = leafy.has(name) ? 'leaf' : 'paint';
+  for (const { p, n, i, material } of models[name]) {
+    const start = k.P.length / 3;
+    for (let j = 0; j < p.length; j += 3) {
+      const a = p[j] / 10000, h = p[j + 1] / 10000, b = p[j + 2] / 10000;
+      const X = a * ca - b * sa, Z = a * sa + b * ca;
+      const pos = [x + size * X, y + size * h, -s + size * Z];
+      const nx = n[j] * ca - n[j + 2] * sa, nz = n[j] * sa + n[j + 2] * ca, ny = n[j + 1];
+      const len = Math.hypot(nx, ny, nz) || 1;
+      let color = palette[name] || palette.plant;
+      if (material === 'Flowers') color = name === 'bloom2' ? [.92, .28, .55] : [.99, .32, .12];
+      if (name === 'mushroom') color = h > .49 ? [.68, .064, .025] : [.84, .67, .42];
+      const tint = color.map(v => v * (.56 + .53 * h));
+      k.corner(pos, [nx / len, ny / len, nz / len], kind, tint, X + .37 * Z, h);
+    }
+    for (const index of i) k.I.push(start + index);
+  }
+}
+
 export function scatter(k, ground) {
   function place(x, s, name, size, angle) {
     if (!models[name] || blocked(x, s, size)) return;
