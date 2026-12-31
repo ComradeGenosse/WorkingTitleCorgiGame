@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guardian Sanctuary — 3D Design &amp; Production Viewer</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 0; }
+    #viewport-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; min-height: 360px; max-height: 70vh; overflow: hidden; border-radius: 10px; }
+    canvas#gl { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+    canvas#gl:active { cursor: grabbing; }
+    canvas#overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+    .btn-pill {
+      padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--card); color: var(--foreground);
+      cursor: pointer; transition: all 0.14s ease; white-space: nowrap;
+    }
+    .btn-pill:hover { border-color: var(--primary); }
+    .btn-pill.active { background: var(--primary); color: var(--primary-foreground); border-color: var(--primary); }
+    input[type="range"] { accent-color: var(--primary); }
+    select {
+      background: var(--card); color: var(--foreground); border: 1px solid var(--border);
+      border-radius: 6px; padding: 4px 8px; font-size: 12px;
+    }
+    @media (max-width: 640px) {
+      #viewport-wrap { aspect-ratio: 4 / 3; min-height: 290px; }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased">
+  <div class="max-w-6xl mx-auto p-3 sm:p-5 space-y-4">
+    <div class="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)] pb-3">
+      <div>
+        <h1 class="text-lg sm:text-xl font-semibold tracking-tight">Guardian Sanctuary — Rest Point &amp; Save Point Redesign</h1>
+        <p class="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
+          Interactive 3D structural prototype (procedural WebGL2, 1 unit = 1 m). Drag to orbit, scroll to zoom.
+          Preview corgi silhouette is a proportion stand-in; the real game uses the approved <code class="text-[var(--code-foreground)]">src/dog/film/prana.js</code> rig.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-inactive" class="btn-pill active" type="button">Inactive</button>
+        <button id="btn-activated" class="btn-pill" type="button">Activated (Resting)</button>
+      </div>
+    </div>
+
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-2 sm:p-3 space-y-3">
+      <div id="viewport-wrap" class="border border-[var(--border)] bg-[#0f141d]">
+        <canvas id="gl"></canvas>
+        <canvas id="overlay"></canvas>
+        <div id="hud-badge" class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-xs font-medium pointer-events-none"
+             style="background: rgba(12,15,22,0.72); color: #f5ecd8; border: 1px solid rgba(255,214,130,0.32); backdrop-filter: blur(6px);">
+          Inactive · 3/4 Hero
+        </div>
+        <div id="hud-step" class="absolute bottom-2.5 left-2.5 right-2.5 sm:right-auto px-2.5 py-1 rounded-md text-xs pointer-events-none"
+             style="background: rgba(12,15,22,0.72); color: #ebdfc7; border: 1px solid rgba(255,255,255,0.12); backdrop-filter: blur(6px);">
+          Idle: Zenith floats softly above the empty bed; stone channels hold a faint dormant shimmer.
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1.5 overflow-x-auto pb-0.5">
+        <span class="text-xs text-[var(--muted-foreground)] mr-1 font-medium">View:</span>
+        <button class="btn-pill cam-btn active" data-cam="hero" type="button">3/4 Hero</button>
+        <button class="btn-pill cam-btn" data-cam="front" type="button">Front (Ortho)</button>
+        <button class="btn-pill cam-btn" data-cam="side" type="button">Side (Ortho)</button>
+        <button class="btn-pill cam-btn" data-cam="top" type="button">Top-Down (Ortho)</button>
+        <button class="btn-pill cam-btn" data-cam="gameplay" type="button">Elevated Gameplay</button>
+        <button class="btn-pill cam-btn" data-cam="rear" type="button">Rear 3/4</button>
+        <button class="btn-pill cam-btn" data-cam="exploded" type="button">Exploded Modular</button>
+        <label class="ml-auto flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] cursor-pointer select-none pl-2">
+          <input id="chk-dims" type="checkbox" class="accent-[var(--primary)]" />
+          Dimensions (m)
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[var(--border)] items-center">
+        <div class="md:col-span-6 flex items-center gap-2.5 min-w-0">
+          <button id="btn-play" class="btn-pill shrink-0" type="button">Play Sequence</button>
+          <div class="flex-1 min-w-0">
+            <div class="flex justify-between text-xs text-[var(--muted-foreground)] mb-0.5">
+              <span>Activation Sequence</span>
+              <span id="seq-readout" class="font-mono tabular-nums text-[var(--foreground)]">0.00 / 7.0</span>
+            </div>
+            <input id="rng-seq" type="range" min="0" max="7" step="0.01" value="0" class="w-full" />
+          </div>
+        </div>
+        <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+          <label for="rng-amb" class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">Lighting:</label>
+          <input id="rng-amb" type="range" min="0" max="1" step="0.01" value="0.65" class="w-full" />
+          <span id="amb-readout" class="text-xs font-mono tabular-nums w-11 text-right">Shade</span>
+        </div>
+        <div class="md:col-span-3 flex items-center gap-2 min-w-0">
+          <label for="sel-region" class="text-xs text-[var(--muted-foreground)] whitespace-nowrap">Variant:</label>
+          <select id="sel-region" class="w-full min-w-0">
+            <option value="1a">1A Yard &amp; Driveway</option>
+            <option value="1b">1B Garage Ironworks</option>
+            <option value="2a">2A Floating Meadow</option>
+            <option value="2b">2B Great Oak</option>
+            <option value="2c">2C Garden Canal</option>
+            <option value="3a">3A House (Night)</option>
+            <option value="3b">3B Hill Before Time</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-1.5 text-xs pt-1">
+        <button class="btn-pill step-chip" data-step="0" type="button">0 Idle</button>
+        <button class="btn-pill step-chip" data-step="0.85" type="button">1 Walk &amp; Circle</button>
+        <button class="btn-pill step-chip" data-step="1.9" type="button">2 Zenith Descends</button>
+        <button class="btn-pill step-chip" data-step="3.0" type="button">3 Strands Cradle</button>
+        <button class="btn-pill step-chip" data-step="4.0" type="button">4 Channels Light</button>
+        <button class="btn-pill step-chip" data-step="4.95" type="button">5 Statues Glow</button>
+        <button class="btn-pill step-chip" data-step="5.55" type="button">6 Golden Pulse</button>
+        <button class="btn-pill step-chip" data-step="6.7" type="button">7 Awakening</button>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">1. Foundation &amp; Dais</div>
+        <div class="text-[var(--muted-foreground)]">Ø 2.72 m (r = 1.36 m) with skirt to -0.09 m for sloped terrain. 14 beveled cut flagstones + raised rear crescent dais (0.24–0.30 m). Front entry apron wide open (~2.0 m) at 0.05 m step-in.</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">2. Carved Channels (Emissive)</div>
+        <div class="text-[var(--muted-foreground)]">Separate inlaid emissive mesh 0.012 m below the stone top: inner bed ring, 18-key symmetric meander band, 8 radial conduits, rear dais risers to statue bases, and front paw medallion apron.</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">3. Three Guardian Statues</div>
+        <div class="text-[var(--muted-foreground)]">Corgi-wolf hybrid silhouette echoing <code class="text-[var(--code-foreground)]">guardian-statue.png</code>: central 1.05 m (apex 1.34 m) + two 0.76 m sentinels (apex 1.00 m) angled ±32° with chiseled layered chest ruffs, triangular ears, cracks &amp; moss.</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">4. Low Marker Stones &amp; Pennants</div>
+        <div class="text-[var(--muted-foreground)]">Two humble 0.53 m carved boundary stones at x = ±0.96 m (NOT temple pillars). Modular hanging slate-blue pennant tab carries the regional crest palette so variants share the stone base.</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">5. Plush Dog Bed &amp; Blanket</div>
+        <div class="text-[var(--muted-foreground)]">1.12 × 0.98 m canvas bolster (dipped front saddle 0.085 m tall, side/back 0.17 m), stitched leather straps &amp; front paw badge, tufted oatmeal fleece cushion (0.15 m), deep slate-blue wool blanket on right rim.</div>
+      </div>
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-lg p-3 space-y-1">
+        <div class="font-semibold text-sm">6. Zenith Manifestation</div>
+        <div class="text-[var(--muted-foreground)]">Compact white-gold core hovering 0.78 m idle → 0.48 m resting. Four organic translucent amber-gold silk ribbons (cradling dog without obscuring fur), 48 rising motes, subtle refractive halo &amp; gentle ground pulse.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const { sin, cos, PI, min, max, abs, sqrt, hypot, atan2, pow, floor, round } = Math;
+  const TAU = PI * 2;
+  const clamp = (x, a = 0, b = 1) => min(b, max(a, x));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
+
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return () => {
+      a = (a + 0x6D2B79F5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function hash2(x, y) { const v = sin(x * 127.1 + y * 311.7) * 43758.5453123; return v - floor(v); }
+  function vnoise2(x, y) {
+    const ix = floor(x), iy = floor(y), fx = x - ix, fy = y - iy;
+    const ux = fx * fx * (3 - 2 * fx), uy = fy * fy * (3 - 2 * fy);
+    return lerp(lerp(hash2(ix, iy), hash2(ix + 1, iy), ux), lerp(hash2(ix, iy + 1), hash2(ix + 1, iy + 1), ux), uy);
+  }
+  function fbm2(x, y, oct = 4) {
+    let s = 0, a = 0.5, f = 1;
+    for (let i = 0; i < oct; i++) { s += a * vnoise2(x * f, y * f); f *= 2.03; a *= 0.5; }
+    return s;
+  }
+
+  const vAdd = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const vSub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const vScale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+  const vDot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const vCross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const vLen = (a) => hypot(a[0], a[1], a[2]);
+  const vNorm = (a) => { const l = vLen(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const vLerp = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t)];
+  function rotY(p, a) { const c = cos(a), s = sin(a); return [p[0] * c + p[2] * s, p[1], -p[0] * s + p[2] * c]; }
+  function rotX(p, a) { const c = cos(a), s = sin(a); return [p[0], p[1] * c - p[2] * s, p[1] * s + p[2] * c]; }
+  function rotZ(p, a) { const c = cos(a), s = sin(a); return [p[0] * c - p[1] * s, p[0] * s + p[1] * c, p[2]]; }
+
+  function m4Id() { return new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, 0,0,0,1]); }
+  function m4Mul(a, b) {
+    const out = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+      let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+      out[c * 4 + r] = s;
+    }
+    return out;
+  }
+  function m4Translate(x, y, z) { const m = m4Id(); m[12] = x; m[13] = y; m[14] = z; return m; }
+  function m4Scale(x, y, z) { const m = m4Id(); m[0] = x; m[5] = y; m[10] = z; return m; }
+  function m4RotY(a) { const c = cos(a), s = sin(a), m = m4Id(); m[0] = c; m[2] = -s; m[8] = s; m[10] = c; return m; }
+  function m4Persp(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov * 0.5), nf = 1 / (near - far);
+    return new Float32Array([f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function m4Ortho(l, r, b, t, n, f) {
+    return new Float32Array([2/(r-l),0,0,0, 0,2/(t-b),0,0, 0,0,-2/(f-n),0, -(r+l)/(r-l),-(t+b)/(t-b),-(f+n)/(f-n),1]);
+  }
+  function m4LookAt(eye, target, up = [0, 1, 0]) {
+    const z = vNorm(vSub(eye, target));
+    let x = vCross(up, z); if (vLen(x) < 1e-4) x = vCross([0, 0, -1], z); x = vNorm(x);
+    const y = vCross(z, x);
+    return new Float32Array([x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, -vDot(x,eye),-vDot(y,eye),-vDot(z,eye),1]);
+  }
+  function projectPt(p, vp, w, h) {
+    const x = vp[0]*p[0]+vp[4]*p[1]+vp[8]*p[2]+vp[12], y = vp[1]*p[0]+vp[5]*p[1]+vp[9]*p[2]+vp[13];
+    const z = vp[2]*p[0]+vp[6]*p[1]+vp[10]*p[2]+vp[14], cw = vp[3]*p[0]+vp[7]*p[1]+vp[11]*p[2]+vp[15];
+    return cw <= 1e-4 ? null : [(x/cw*0.5+0.5)*w, (0.5-y/cw*0.5)*h, z/cw];
+  }
+
+  /* ---------------- Mesh Builder ---------------- */
+  class MeshBuilder {
+    constructor() { this.P = []; this.N = []; this.C = []; this.M = []; this.U = []; this.I = []; }
+    vert(p, n, c, mat = 0, u = 0, v = 0) {
+      this.P.push(p[0], p[1], p[2]); this.N.push(n[0], n[1], n[2]);
+      this.C.push(c[0], c[1], c[2]); this.M.push(mat); this.U.push(u, v);
+      return this.P.length / 3 - 1;
+    }
+    tri(a, b, c) { this.I.push(a, b, c); }
+    quad(a, b, c, d) { this.I.push(a, b, c, a, c, d); }
+    flatPoly(pts, c, mat = 0, uvScale = 1) {
+      if (pts.length < 3) return;
+      let n = [0, 0, 0];
+      for (let i = 0; i < pts.length; i++) n = vAdd(n, vCross(pts[i], pts[(i + 1) % pts.length]));
+      n = vNorm(n);
+      const t = abs(n[1]) > 0.9 ? [1, 0, 0] : vNorm(vCross([0, 1, 0], n)), b = vCross(n, t);
+      const ids = pts.map((p) => this.vert(p, n, c, mat, vDot(p, t) * uvScale, vDot(p, b) * uvScale));
+      for (let i = 1; i < ids.length - 1; i++) this.tri(ids[0], ids[i], ids[i + 1]);
+    }
+    box(x0, x1, y0, y1, z0, z1, col, mat = 0, bevel = 0, tf = (p) => p) {
+      const a=[x0,y0,z0], b=[x1,y0,z0], c=[x1,y1,z0], d=[x0,y1,z0], e=[x0,y0,z1], f=[x1,y0,z1], g=[x1,y1,z1], h=[x0,y1,z1];
+      if (!bevel) { for (const F of [[e,f,g,h],[b,a,d,c],[a,e,h,d],[f,b,c,g],[h,g,c,d],[a,b,f,e]]) this.flatPoly(F.map(tf), col, mat); return; }
+      const cx=(x0+x1)*0.5, cy=(y0+y1)*0.5, cz=(z0+z1)*0.5, hx=(x1-x0)*0.5, hy=(y1-y0)*0.5, hz=(z1-z0)*0.5;
+      const bv=min(bevel, hx*0.4, hy*0.4, hz*0.4), ix=hx-bv, iy=hy-bv, iz=hz-bv;
+      const P=(sx,sy,sz,dx,dy,dz)=>tf([cx+sx*ix+dx*bv, cy+sy*iy+dy*bv, cz+sz*iz+dz*bv]);
+      const q=(p0,p1,p2,p3,s=1)=>this.flatPoly([p0,p1,p2,p3],[col[0]*s,col[1]*s,col[2]*s],mat);
+      q(P(-1,-1,1,0,0,1),P(1,-1,1,0,0,1),P(1,1,1,0,0,1),P(-1,1,1,0,0,1),1);
+      q(P(1,-1,-1,0,0,-1),P(-1,-1,-1,0,0,-1),P(-1,1,-1,0,0,-1),P(1,1,-1,0,0,-1),0.92);
+      q(P(-1,-1,-1,-1,0,0),P(-1,-1,1,-1,0,0),P(-1,1,1,-1,0,0),P(-1,1,-1,-1,0,0),0.95);
+      q(P(1,-1,1,1,0,0),P(1,-1,-1,1,0,0),P(1,1,-1,1,0,0),P(1,1,1,1,0,0),0.96);
+      q(P(-1,1,1,0,1,0),P(1,1,1,0,1,0),P(1,1,-1,0,1,0),P(-1,1,-1,0,1,0),1.05);
+      q(P(-1,-1,-1,0,-1,0),P(1,-1,-1,0,-1,0),P(1,-1,1,0,-1,0),P(-1,-1,1,0,-1,0),0.78);
+      for (const E of [
+        [P(-1,1,1,0,0,1),P(1,1,1,0,0,1),P(1,1,1,0,1,0),P(-1,1,1,0,1,0)],
+        [P(1,1,-1,0,0,-1),P(-1,1,-1,0,0,-1),P(-1,1,-1,0,1,0),P(1,1,-1,0,1,0)],
+        [P(-1,1,-1,-1,0,0),P(-1,1,1,-1,0,0),P(-1,1,1,0,1,0),P(-1,1,-1,0,1,0)],
+        [P(1,1,1,1,0,0),P(1,1,-1,1,0,0),P(1,1,-1,0,1,0),P(1,1,1,0,1,0)],
+        [P(-1,-1,1,-1,0,0),P(-1,-1,1,0,0,1),P(-1,1,1,0,0,1),P(-1,1,1,-1,0,0)],
+        [P(1,-1,1,0,0,1),P(1,-1,1,1,0,0),P(1,1,1,1,0,0),P(1,1,1,0,0,1)],
+        [P(1,-1,-1,1,0,0),P(1,-1,-1,0,0,-1),P(1,1,-1,0,0,-1),P(1,1,-1,1,0,0)],
+        [P(-1,-1,-1,0,0,-1),P(-1,-1,-1,-1,0,0),P(-1,1,-1,-1,0,0),P(-1,1,-1,0,0,-1)],
+        [P(1,-1,1,0,0,1),P(-1,-1,1,0,0,1),P(-1,-1,1,0,-1,0),P(1,-1,1,0,-1,0)],
+        [P(-1,-1,-1,0,0,-1),P(1,-1,-1,0,0,-1),P(1,-1,-1,0,-1,0),P(-1,-1,-1,0,-1,0)],
+        [P(-1,-1,1,-1,0,0),P(-1,-1,-1,-1,0,0),P(-1,-1,-1,0,-1,0),P(-1,-1,1,0,-1,0)],
+        [P(1,-1,-1,1,0,0),P(1,-1,1,1,0,0),P(1,-1,1,0,-1,0),P(1,-1,-1,0,-1,0)],
+      ]) this.flatPoly(E, col, mat);
+      for (const sx of [-1,1]) for (const sy of [-1,1]) for (const sz of [-1,1]) {
+        const p0=P(sx,sy,sz,sx,0,0), p1=P(sx,sy,sz,0,sy,0), p2=P(sx,sy,sz,0,0,sz);
+        this.flatPoly(sx*sy*sz>0?[p0,p1,p2]:[p0,p2,p1], col, mat);
+      }
+    }
+    grid(nu, nv, fn, { wrapU = false, wrapV = false, flip = false } = {}) {
+      const pts=[], cols=[], mats=[], uvs=[];
+      for (let j=0; j<=nv; j++) for (let i=0; i<=nu; i++) {
+        const o = fn(i/nu, j/nv);
+        pts.push(o.p); cols.push(o.c||[0.5,0.5,0.5]); mats.push(o.mat??0); uvs.push(o.uv||[i/nu,j/nv]);
+      }
+      const stride = nu + 1;
+      const get = (i,j) => pts[(wrapV?((j%nv)+nv)%nv:clamp(j,0,nv))*stride + (wrapU?((i%nu)+nu)%nu:clamp(i,0,nu))];
+      const base = this.P.length / 3;
+      for (let j=0; j<=nv; j++) for (let i=0; i<=nu; i++) {
+        let n = vCross(vSub(get(i,j+1),get(i,j-1)), vSub(get(i+1,j),get(i-1,j)));
+        if (flip) n = vScale(n, -1);
+        const l = vLen(n); n = l > 1e-6 ? vScale(n, 1/l) : [0,1,0];
+        const k = j*stride+i; this.vert(pts[k], n, cols[k], mats[k], uvs[k][0], uvs[k][1]);
+      }
+      for (let j=0; j<nv; j++) for (let i=0; i<nu; i++) {
+        const a=base+j*stride+i, b=a+1, c=a+stride, d=c+1;
+        if (flip) { this.tri(a,b,c); this.tri(b,d,c); } else { this.tri(a,c,b); this.tri(b,c,d); }
+      }
+    }
+    blob(cx, cy, cz, rx, ry, rz, nu, nv, col, mat=0, warp=null, colFn=null) {
+      this.grid(nu, nv, (u,v) => {
+        const a=u*TAU, b=(v-0.5)*PI, dx=cos(a)*cos(b), dy=sin(b), dz=sin(a)*cos(b);
+        let p=[cx+dx*rx, cy+dy*ry, cz+dz*rz], d=[dx,dy,dz];
+        if (warp) p=warp(p,d,u,v);
+        return { p, c: colFn ? colFn(d,p,u,v) : col, mat, uv: [u*2,v*2] };
+      }, { wrapU: true, flip: false });
+    }
+    loft(sections, nu, mat=0, colFn=()=>[0.5,0.5,0.5], capStart=true, capEnd=true, tf=(p)=>p) {
+      const m = sections.length;
+      const frames = sections.map((s, j) => {
+        const t = vNorm(vSub(sections[min(m-1,j+1)].c, sections[max(0,j-1)].c));
+        const ref = s.up || (abs(t[2]) > 0.9 ? [0,1,0] : [0,0,1]);
+        const side = vNorm(vCross(ref, t)), fwd = vNorm(vCross(t, side));
+        return { ...s, t, side, fwd };
+      });
+      this.grid(nu, m-1, (u,v) => {
+        const fi=v*(m-1), j=min(m-2,floor(fi)), f=fi-j, s0=frames[j], s1=frames[j+1];
+        const c=vLerp(s0.c,s1.c,f), side=vNorm(vLerp(s0.side,s1.side,f)), fwd=vNorm(vLerp(s0.fwd,s1.fwd,f));
+        const rx=lerp(s0.rx,s1.rx,f), rz=lerp(s0.rz,s1.rz,f), a=u*TAU;
+        const rS = (s0.shape||s1.shape) ? lerp(s0.shape?s0.shape(a):1, s1.shape?s1.shape(a):1, f) : 1;
+        const raw = vAdd(c, vAdd(vScale(side, cos(a)*rx*rS), vScale(fwd, sin(a)*rz*rS)));
+        const p = tf(raw);
+        return { p, c: colFn(raw, u, v, a, c), mat, uv: [u*2, v*2] };
+      }, { wrapU: true, flip: true });
+      if (capStart) {
+        const s=frames[0], r=[]; for (let i=0;i<nu;i++){const a=i/nu*TAU,k=s.shape?s.shape(a):1; r.push(tf(vAdd(s.c,vAdd(vScale(s.side,cos(a)*s.rx*k),vScale(s.fwd,sin(a)*s.rz*k)))));}
+        this.flatPoly(r, colFn(s.c,0,0,0,s.c), mat);
+      }
+      if (capEnd) {
+        const s=frames[m-1], r=[]; for (let i=nu-1;i>=0;i--){const a=i/nu*TAU,k=s.shape?s.shape(a):1; r.push(tf(vAdd(s.c,vAdd(vScale(s.side,cos(a)*s.rx*k),vScale(s.fwd,sin(a)*s.rz*k)))));}
+        this.flatPoly(r, colFn(s.c,0,1,0,s.c), mat);
+      }
+    }
+    tube(pts, rFn, nu=8, mat=0, colFn=()=>[0.5,0.5,0.5]) {
+      this.loft(pts.map((p,i)=>({c:p,rx:typeof rFn==='function'?rFn(i/max(1,pts.length-1)):rFn,rz:typeof rFn==='function'?rFn(i/max(1,pts.length-1)):rFn})), nu, mat, colFn);
+    }
+    wedge(r0, r1, a0, a1, y0, y1, col, mat=0, jitter=0, rng=null) {
+      const seg = max(3, floor(abs(a1 - a0) * 14));
+      const jit = (x, y) => jitter ? (hash2(x * 13.7, y * 19.3) - 0.5) * jitter : 0;
+      const outer = [], inner = [];
+      for (let i=0; i<=seg; i++) {
+        const a = lerp(a0, a1, i/seg);
+        outer.push([sin(a)*(r1+jit(cos(a)*4,sin(a)*4)), cos(a)*(r1+jit(cos(a)*4,sin(a)*4))]);
+        inner.push([sin(a)*(r0+jit(cos(a)*2,sin(a)*2)), cos(a)*(r0+jit(cos(a)*2,sin(a)*2))]);
+      }
+      const bv = min(0.016, (y1 - y0) * 0.3);
+      const shrink = (pts, amt, cy) => {
+        const ax = pts.reduce((s,p)=>s+p[0],0)/pts.length, az = pts.reduce((s,p)=>s+p[1],0)/pts.length;
+        return pts.map(([x,z])=>{ const dx=x-ax, dz=z-az, l=hypot(dx,dz)||1; return [x-dx/l*amt, cy, z-dz/l*amt]; });
+      };
+      const ring2=[...outer,...inner.slice().reverse()], top=shrink(ring2,bv,y1), mid=ring2.map(([x,z])=>[x,y1-bv,z]), bot=ring2.map(([x,z])=>[x,y0,z]);
+      const v=rng?(0.92+rng()*0.16):1, cT=[col[0]*v*1.05,col[1]*v*1.04,col[2]*v*1.01], cS=[col[0]*v*0.80,col[1]*v*0.79,col[2]*v*0.77];
+      const n=seg+1;
+      for (let i=0;i<seg;i++) this.flatPoly([top[i],top[i+1],top[2*n-2-i],top[2*n-1-i]], cT, mat, 0.8);
+      for (let i=0;i<ring2.length;i++){ const j=(i+1)%ring2.length; this.flatPoly([mid[i],mid[j],top[j],top[i]],[cT[0]*0.94,cT[1]*0.93,cT[2]*0.91],mat,0.8); this.flatPoly([bot[i],bot[j],mid[j],mid[i]],cS,mat,0.8); }
+    }
+    build(gl) {
+      const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+      const add=(d,l,s)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,s,gl.FLOAT,false,0,0);};
+      add(this.P,0,3); add(this.N,1,3); add(this.C,2,3); add(this.M,3,1); add(this.U,4,2);
+      const ib=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.I),gl.STATIC_DRAW);
+      gl.bindVertexArray(null); return { vao, count: this.I.length };
+    }
+  }
+
+  /* ---------------- Sculpted Guardian Statue (Smooth Chiseled Corgi-Wolf Hybrid) ---------------- */
+  /* Closely echoes design/concept/guardian-statue.png: broad smooth V-layered stone chest mantle, stout paws,
+     dignified wolf muzzle, sturdy triangular pointed corgi ears with weathered chip notch, cracks & moss! */
+  function buildGuardianStatue(scale, headTurn, headPitch, seed, stoneCol, mossCol, crackAmount = 1) {
+    const mb = new MeshBuilder();
+    const rng = mulberry32(seed);
+    const tone = (p, extra = 0) => {
+      const n = fbm2(p[0] * 6.5 + seed * 0.37, p[1] * 6.5 + p[2] * 4.8);
+      const fine = vnoise2(p[0] * 24 + p[2] * 18, p[1] * 24 + seed);
+      /* Crisp weathered stone crack lines */
+      const c1 = abs(vnoise2(p[0] * 5.2 + p[1] * 2.8 + seed * 0.5, p[2] * 6.0 - p[1] * 2.1) - 0.5);
+      const crack = c1 < 0.020 * crackAmount ? 0.42 : 1.0;
+      const mNoise = fbm2(p[0] * 5.5 + 3.1, p[2] * 5.5 + p[1] * 3.8 + seed);
+      const mossMix = clamp(smooth(0.46, 0.78, mNoise) * (0.14 + extra * 0.40 + (p[1] < 0.24 ? 0.26 : 0)), 0, 0.56);
+      const v = (0.76 + 0.38 * n + 0.09 * fine) * crack;
+      return [lerp(stoneCol[0]*v, mossCol[0], mossMix), lerp(stoneCol[1]*v, mossCol[1], mossMix), lerp(stoneCol[2]*v, mossCol[2], mossMix)];
+    };
+    const S = (p) => [p[0] * scale, p[1] * scale, p[2] * scale];
+    const hTf = (p) => {
+      let q = vSub(p, [0, 0.68, 0.075]);
+      q = rotX(q, headPitch); q = rotY(q, headTurn);
+      return S(vAdd(q, [0, 0.68, 0.075]));
+    };
+
+    /* Grounded carved plinth collar base */
+    mb.loft([
+      { c:[0,0.00,-0.02], rx:0.275, rz:0.32, shape:(a)=>1+0.03*cos(a*4) },
+      { c:[0,0.045,-0.02], rx:0.258, rz:0.30, shape:(a)=>1+0.025*cos(a*4) },
+      { c:[0,0.078,-0.02], rx:0.225, rz:0.265 },
+    ], 22, 8, (p)=>tone(p, 0.72), true, true, S);
+
+    /* Main sculpted seated torso (smooth broad wolf-corgi shoulders tapering to waist) */
+    mb.loft([
+      { c:[0,0.06,-0.10], rx:0.205, rz:0.245, shape:(a)=>1+0.04*cos(a*2) },
+      { c:[0,0.21,-0.07], rx:0.218, rz:0.232 },
+      { c:[0,0.35,-0.01], rx:0.215, rz:0.205 },
+      { c:[0,0.50,0.03],  rx:0.238, rz:0.210, shape:(a)=>1+0.05*max(0,sin(a)) },
+      { c:[0,0.62,0.055], rx:0.215, rz:0.185 },
+      { c:[0,0.68,0.065], rx:0.155, rz:0.145 },
+    ], 26, 8, (p)=>tone(p, 0.25), true, true, S);
+
+    /* THREE smooth chiseled V-chevron wolf-corgi stone ruff collars (NO lumpy grape blobs!) */
+    const ruffTier = (yTop, yBot, wTop, wBot, zFront, ridgeCount) => {
+      mb.grid(32, 8, (u, v) => {
+        const a = lerp(-PI * 0.78, PI * 0.78, u);
+        /* V-shaped carved dip pointing proudly down center chest */
+        const frontW = pow(max(0, cos(a)), 1.6);
+        const crest = 1.0 + 0.06 * sin(abs(a) * ridgeCount);
+        const yV = yBot - frontW * 0.095;
+        const y = lerp(yTop, yV, v);
+        const rW = lerp(wTop, wBot * (1.0 - 0.14 * v * v), v) * crest;
+        const rD = lerp(0.18, 0.235 * (1.0 - 0.12 * v), v) * crest;
+        /* Slightly bevel back cleanly into torso at top & bottom seams */
+        const tucked = v < 0.08 ? 0.90 : v > 0.90 ? 0.88 : 1.0;
+        const raw = [sin(a) * rW * tucked, y, 0.045 + cos(a) * rD * tucked + zFront * v * frontW];
+        const shade = v > 0.76 ? 0.78 : 1.0; /* carved shadow overhang under each ruff shelf */
+        const c = tone(raw, 0.16);
+        return { p: S(raw), c: [c[0]*shade, c[1]*shade, c[2]*shade], mat: 8, uv: [u*3, v] };
+      }, { flip: true });
+    };
+    ruffTier(0.67, 0.56, 0.205, 0.245, 0.045, 5);
+    ruffTier(0.57, 0.43, 0.228, 0.258, 0.040, 4);
+    ruffTier(0.45, 0.31, 0.220, 0.228, 0.030, 3);
+
+    /* Seated corgi hindquarters & haunches (grounded, chunky noble silhouette) */
+    for (const sx of [-1, 1]) {
+      mb.blob(sx*0.148, 0.175, -0.105, 0.118, 0.138, 0.155, 14, 10, stoneCol, 8, (p)=>S(p), (d,p)=>tone(p, 0.45));
+      mb.blob(sx*0.160, 0.068, 0.025, 0.058, 0.040, 0.086, 10, 6, stoneCol, 8, (p)=>S(p), (d,p)=>tone(p, 0.6));
+    }
+    /* Stout planted forelegs + rounded paws with subtle carved toe grooves */
+    for (const sx of [-1, 1]) {
+      mb.loft([
+        { c:[sx*0.105, 0.36, 0.105], rx:0.068, rz:0.072 },
+        { c:[sx*0.105, 0.22, 0.135], rx:0.058, rz:0.062 },
+        { c:[sx*0.105, 0.095, 0.155], rx:0.055, rz:0.058 },
+        { c:[sx*0.105, 0.055, 0.165], rx:0.060, rz:0.066 },
+      ], 16, 8, (p)=>tone(p, 0.32), true, true, S);
+      mb.blob(sx*0.105, 0.068, 0.195, 0.065, 0.038, 0.072, 12, 7, stoneCol, 8,
+        (p,d)=>S([p[0], max(0.038, p[1]), p[2]+(d[2]>0.3?sin(d[0]*15)*0.008:0)]), (d,p)=>tone(p, 0.55));
+    }
+
+    /* Noble wolf-corgi head (sculpted broad cheek planes, flat cranium, strong brow) */
+    mb.blob(0, 0.735, 0.075, 0.156, 0.132, 0.148, 20, 14, stoneCol, 8,
+      (p)=>{ let x=p[0],y=p[1],z=p[2]; if(y<0.73&&abs(x)>0.065)x*=1.16; if(y>0.81)y=lerp(y,0.822,0.4); return hTf([x,y,z]); },
+      (d,p)=>tone(p, 0.30));
+    /* Broad cheek fur sweeps angling downward */
+    for (const sx of [-1, 1]) {
+      mb.blob(sx*0.132, 0.692, 0.065, 0.074, 0.068, 0.068, 12, 8, stoneCol, 8,
+        (p,d)=>hTf([p[0]+sx*(d[1]<0?0.025:0), p[1], p[2]]), (d,p)=>tone(p, 0.25));
+    }
+    /* Dignified wolf-corgi muzzle bridge + subtle jaw line */
+    mb.loft([
+      { c:[0, 0.696, 0.135], rx:0.092, rz:0.074, up:[0,1,0] },
+      { c:[0, 0.692, 0.205], rx:0.068, rz:0.056, up:[0,1,0] },
+      { c:[0, 0.690, 0.268], rx:0.050, rz:0.042, up:[0,1,0] },
+      { c:[0, 0.695, 0.296], rx:0.032, rz:0.028, up:[0,1,0] },
+    ], 16, 8, (p)=>tone(p, 0.12), true, true, hTf);
+    /* Crisp carved brow ridge + deeply recessed calm eyes + weathered nose tip */
+    for (const sx of [-1, 1]) {
+      mb.blob(sx*0.056, 0.768, 0.172, 0.046, 0.020, 0.036, 10, 6, stoneCol, 8, (p)=>hTf(p), (d,p)=>tone(p, 0.12));
+      mb.blob(sx*0.058, 0.742, 0.172, 0.024, 0.017, 0.019, 10, 6, [0.10, 0.09, 0.08], 8, (p)=>hTf(p));
+    }
+    mb.blob(0, 0.702, 0.303, 0.031, 0.022, 0.023, 10, 6, [0.16, 0.14, 0.12], 8, (p)=>hTf(p));
+
+    /* Broad sturdy triangular CORGI-WOLF ears (wider bases, slightly shorter than fox/rabbit ears!) */
+    for (const sx of [-1, 1]) {
+      const chipped = (sx === 1 && rng() > 0.25) || (sx === -1 && seed % 2 === 0);
+      const earH = chipped ? 0.155 : 0.178;
+      mb.loft([
+        { c:[sx*0.088, 0.80, 0.068], rx:0.070, rz:0.038, up:[0,0,1] },
+        { c:[sx*0.108, 0.80+earH*0.42, 0.072], rx:0.058, rz:0.026, up:[0,0,1] },
+        { c:[sx*0.122, 0.80+earH*0.78, 0.076], rx:0.034, rz:0.017, up:[0,0,1] },
+        { c:[sx*0.126, 0.80+earH, 0.078], rx:chipped?0.022:0.013, rz:0.010, up:[0,0,1] },
+      ], 14, 8, (p,u,v,a)=>{
+        const inner = sin(a) > 0.32 && v > 0.10 && v < 0.86;
+        const c = tone(p, inner ? 0.04 : 0.38);
+        return inner ? [c[0]*0.66, c[1]*0.64, c[2]*0.62] : c;
+      }, true, true, hTf);
+    }
+    /* Tucked curled stone tail at rear */
+    mb.loft([
+      { c:[0,0.095,-0.23], rx:0.070, rz:0.062 },
+      { c:[0.07,0.09,-0.26], rx:0.054, rz:0.048 },
+      { c:[0.15,0.08,-0.20], rx:0.036, rz:0.034 },
+    ], 10, 8, (p)=>tone(p, 0.62), true, true, S);
+    return mb;
+  }
+
+  /* ---------------- Build Modular Sanctuary Parts ---------------- */
+  function buildAllParts(P) {
+    const rng = mulberry32(1337);
+    const sVar = (base, r = 0.09) => { const k = 1 + (rng() - 0.5) * 2 * r; return [base[0]*k, base[1]*k, base[2]*k]; };
+
+    /* Module 1: Foundation Deck + Cut Flagstones + Curved Rear Dais + Back Masonry + Moss */
+    const mFound = new MeshBuilder();
+    mFound.loft([
+      { c:[0,-0.09,0], rx:1.48, rz:1.48, shape:(a)=>1+0.03*sin(a*7)+0.02*cos(a*11) },
+      { c:[0,0.02,0],  rx:1.42, rz:1.42, shape:(a)=>1+0.03*sin(a*7)+0.02*cos(a*11) },
+      { c:[0,0.062,0], rx:1.33, rz:1.33, shape:(a)=>1+0.02*sin(a*5) },
+    ], 44, 4, (p)=>{
+      const n=fbm2(p[0]*5,p[2]*5);
+      return [lerp(P.dirt[0],P.moss[0],smooth(0.32,0.70,n)), lerp(P.dirt[1],P.moss[1],smooth(0.32,0.70,n)), lerp(P.dirt[2],P.moss[2],smooth(0.32,0.70,n))];
+    }, false, true);
+
+    /* Dark recessed channel base bed floor */
+    mFound.loft([{ c:[0,-0.04,0], rx:1.07, rz:1.07 }, { c:[0,0.068,0], rx:1.06, rz:1.06 }], 48, 0, ()=>sVar(P.stoneDark,0.05), false, true);
+
+    /* Central stone medallion under bed */
+    for (let i=0;i<6;i++) mFound.wedge(0.06, 0.545, i*TAU/6+0.024, (i+1)*TAU/6-0.024, 0.06, 0.082, sVar(P.stone,0.06), 0, 0, rng);
+    /* Middle stone paving ring */
+    for (let i=0;i<8;i++) mFound.wedge(0.59, 0.705, i*TAU/8+0.04, (i+1)*TAU/8-0.04, 0.06, 0.083, sVar(P.stone,0.07), 0, 0.01, rng);
+    /* Outer carved apron ring */
+    for (let i=0;i<12;i++) {
+      const a0=i*TAU/12+0.03, a1=(i+1)*TAU/12-0.03, isFront=abs(atan2(sin((a0+a1)*0.5),cos((a0+a1)*0.5)))<0.72;
+      mFound.wedge(0.885, 1.06, a0, a1, 0.055, isFront?0.076:0.084, sVar(P.stoneLight,0.07), 0, 0.016, rng);
+    }
+    /* Outer hand-cut irregular flagstones */
+    for (let i=0;i<14;i++) {
+      const a0=i*TAU/14+0.024, a1=(i+1)*TAU/14-0.024, frontOpen=abs(atan2(sin((a0+a1)*0.5),cos((a0+a1)*0.5)))<0.85;
+      mFound.wedge(1.065, frontOpen?1.36:1.30+rng()*0.07, a0, a1, -0.02, frontOpen?0.052+(rng()-0.5)*0.008:0.066+(rng()-0.5)*0.014, sVar(P.stone,0.11), 0, 0.03, rng);
+    }
+    /* Welcome threshold slab */
+    mFound.box(-0.34, 0.34, -0.02, 0.046, 1.24, 1.48, sVar(P.stoneLight,0.05), 0, 0.018);
+
+    /* Curved rear crescent dais */
+    for (let i=0;i<6;i++) {
+      const a0=lerp(PI*0.60,PI*1.40,i/6)+0.012, a1=lerp(PI*0.60,PI*1.40,(i+1)/6)-0.012;
+      mFound.wedge(0.62, 1.23, a0, a1, 0.06, 0.165, sVar(P.stone,0.08), 0, 0.014, rng);
+      mFound.wedge(0.66, 1.18, a0+0.01, a1-0.01, 0.165, 0.242, sVar(P.stoneLight,0.07), 0, 0.01, rng);
+    }
+    /* Raised center pedestal crown */
+    mFound.wedge(0.66, 1.16, PI*0.88, PI*1.12, 0.24, 0.302, sVar(P.stoneLight,0.04), 0, 0.01, rng);
+    /* Low retaining masonry stones behind statues */
+    for (let i=0;i<7;i++) {
+      const a=lerp(PI*0.65,PI*1.35,(i+0.5)/7), hTop=abs(a-PI)<0.25?0.44:0.36+(rng()-0.5)*0.04;
+      const cx=sin(a)*1.17, cz=cos(a)*1.17, tf=(p)=>{const r=rotY(p,a);return [r[0]+cx,r[1],r[2]+cz];};
+      mFound.box(-0.18, 0.18, 0.08, hTop, -0.10, 0.10, sVar(P.stone,0.10), 0, 0.022, tf);
+    }
+    /* Moss, grass & wildflowers around perimeter */
+    for (let i=0;i<42;i++) {
+      const a=(i/42)*TAU+(rng()-0.5)*0.18;
+      if (abs(atan2(sin(a),cos(a)))<0.48 && rng()<0.80) continue;
+      const rr=1.16+rng()*0.34, mx=sin(a)*rr, mz=cos(a)*rr, my=0.028+(rr<1.26?0.028:0);
+      mFound.blob(mx, my, mz, 0.08+rng()*0.09, 0.030+rng()*0.022, 0.07+rng()*0.08, 7, 5, sVar(P.moss,0.16), 4);
+      if (rng()<0.7) for (let b=0;b<5;b++) {
+        const ba=rng()*TAU, br=rng()*0.08, bh=0.09+rng()*0.15, bx=mx+cos(ba)*br, bz=mz+sin(ba)*br;
+        const tx=cos(ba)*0.035, tz=sin(ba)*0.035, w=0.013, px=-sin(ba)*w, pz=cos(ba)*w;
+        mFound.flatPoly([[bx-px,my,bz-pz],[bx+px,my,bz+pz],[bx+tx,my+bh,bz+tz]], sVar(P.grass,0.18), 4);
+        mFound.flatPoly([[bx+px,my,bz+pz],[bx-px,my,bz-pz],[bx+tx,my+bh,bz+tz]], sVar(P.grass,0.18), 4);
+      }
+      if (P.flowers && rng()<0.28) {
+        const fx=mx+(rng()-0.5)*0.12, fz=mz+(rng()-0.5)*0.12, fh=0.14+rng()*0.08;
+        mFound.blob(fx, my+fh, fz, 0.025, 0.016, 0.025, 6, 4, rng()<0.65?[0.92,0.70,0.18]:[0.92,0.88,0.78], 7);
+      }
+    }
+
+    /* Module 2: Low Flanking Marker Stones + Modular Pennants */
+    const mPillars = new MeshBuilder(), mPennants = new MeshBuilder();
+    for (const sx of [-1, 1]) {
+      const px=sx*0.95, pz=-0.10, yaw=-sx*0.24, tf=(p)=>{const r=rotY(p,yaw);return [r[0]+px,r[1],r[2]+pz];};
+      mPillars.box(-0.17,0.17, 0.06,0.16, -0.16,0.16, sVar(P.stoneDark,0.06), 0, 0.018, tf);
+      mPillars.box(-0.135,0.135, 0.15,0.54, -0.13,0.13, sVar(P.stone,0.08), 0, 0.02, tf);
+      mPillars.box(-0.16,0.16, 0.535,0.61, -0.155,0.155, sVar(P.stoneLight,0.07), 0, 0.024, tf);
+      mPillars.blob(px+sx*0.06, 0.615, pz-0.04, 0.062, 0.020, 0.052, 7, 4, P.moss, 4);
+      const rodZ = 0.145;
+      mPennants.box(-0.095,0.095, 0.455,0.478, rodZ-0.012,rodZ+0.012, [0.42,0.32,0.16], 6, 0.004, tf);
+      mPennants.flatPoly([tf([-0.082,0.455,rodZ+0.008]),tf([0.082,0.455,rodZ+0.008]),tf([0.082,0.285,rodZ+0.016]),tf([0,0.23,rodZ+0.018]),tf([-0.082,0.285,rodZ+0.016])], P.pennant, 7);
+      mPennants.flatPoly([tf([0.082,0.455,rodZ-0.002]),tf([-0.082,0.455,rodZ-0.002]),tf([-0.082,0.285,rodZ-0.004]),tf([0,0.23,rodZ-0.002]),tf([0.082,0.285,rodZ-0.004])], [P.pennant[0]*0.7,P.pennant[1]*0.7,P.pennant[2]*0.7], 7);
+      const gCol = [0.95, 0.74, 0.28];
+      mPennants.blob(0, 0.355, rodZ+0.02, 0.026, 0.021, 0.006, 8, 5, gCol, 6, (p)=>tf(p));
+      for (const [tx,ty] of [[-0.032,0.39],[-0.011,0.404],[0.011,0.404],[0.032,0.39]]) mPennants.blob(tx, ty, rodZ+0.02, 0.010, 0.012, 0.005, 6, 4, gCol, 6, (p)=>tf(p));
+    }
+
+    /* Module 3: Three Guardian Statues */
+    const mStatues = new MeshBuilder();
+    const append=(dst,src,px,py,pz,yaw)=>{
+      const base=dst.P.length/3, c=cos(yaw), s=sin(yaw);
+      for (let i=0;i<src.P.length;i+=3){
+        const x=src.P[i],y=src.P[i+1],z=src.P[i+2]; dst.P.push(x*c+z*s+px, y+py, -x*s+z*c+pz);
+        const nx=src.N[i],ny=src.N[i+1],nz=src.N[i+2]; dst.N.push(nx*c+nz*s, ny, -nx*s+nz*c);
+        dst.C.push(src.C[i],src.C[i+1],src.C[i+2]); dst.M.push(src.M[i/3]); dst.U.push(src.U[(i/3)*2],src.U[(i/3)*2+1]);
+      }
+      for (let i=0;i<src.I.length;i++) dst.I.push(base+src.I[i]);
+    };
+    append(mStatues, buildGuardianStatue(1.06, 0.0, -0.05, 11, P.statue, P.moss, P.crack), 0, 0.295, -0.80, 0);
+    append(mStatues, buildGuardianStatue(0.76, -0.34, -0.14, 23, P.statue, P.moss, P.crack), -0.60, 0.238, -0.58, 0.56);
+    append(mStatues, buildGuardianStatue(0.76, 0.34, -0.14, 37, P.statue, P.moss, P.crack), 0.60, 0.238, -0.58, -0.56);
+
+    /* Module 4: Plush Dog Bed + Leather Straps + Paw Badge + Fleece Cushion + Slate-Blue Draped Blanket */
+    const mBed = new MeshBuilder();
+    const bZ = 0.07, bY = 0.082;
+    const bedShape = (a) => {
+      const frontDip = smooth(0.85, 0.0, abs(atan2(sin(a), cos(a))));
+      return { rx: 0.56, rz: 0.49, h: lerp(0.168, 0.082, frontDip), thick: lerp(0.118, 0.086, frontDip) };
+    };
+    mBed.grid(64, 22, (u,v) => {
+      const a=u*TAU, sh=bedShape(a), t=v*TAU, rMidX=sh.rx-sh.thick*0.5, rMidZ=sh.rz-sh.thick*0.5, rad=sh.thick*0.52;
+      const px=sin(a)*(rMidX+cos(t)*rad), pz=bZ+cos(a)*(rMidZ+cos(t)*rad), sT=sin(t);
+      const hProfile=sT<0?lerp(0.0,sh.h*0.45,1+sT):lerp(sh.h*0.45,sh.h,sT);
+      const isInner = cos(t) < -0.12 && sT > -0.22;
+      const wrinkle = 0.004 * sin(a * 17 + t * 2) * (isInner ? 1.4 : 0.7);
+      return { p:[px, bY+max(0,hProfile+wrinkle), pz], c: isInner?P.fleece:P.canvas, mat: isInner?2:1, uv:[u*6,v*2] };
+    }, { wrapU:true, wrapV:true, flip:true });
+    for (const ang of [-0.52, -1.68, 2.02]) {
+      const sh=bedShape(ang), rMidX=sh.rx-sh.thick*0.5, rMidZ=sh.rz-sh.thick*0.5, ox=sin(ang), oz=cos(ang), pts=[];
+      for (let k=0;k<=12;k++){ const t=lerp(-PI*0.35,PI*0.92,k/12), rad=sh.thick*0.55, sT=sin(t), hP=sT<0?lerp(0.01,sh.h*0.45,1+sT):lerp(sh.h*0.45,sh.h,sT); pts.push([ox*(rMidX+cos(t)*rad), bY+max(0.01,hP+0.005), bZ+oz*(rMidZ+cos(t)*rad)]); }
+      mBed.tube(pts, 0.015, 6, 1, ()=>P.strap);
+    }
+    /* Front embossed paw medallion */
+    {
+      const pZ=bZ+0.498, pY=bY+0.048;
+      mBed.blob(0, pY, pZ, 0.072, 0.036, 0.016, 14, 8, P.strap, 1);
+      mBed.blob(0, pY-0.006, pZ+0.014, 0.020, 0.014, 0.005, 8, 5, P.canvasLight, 1);
+      for (const [tx,ty] of [[-0.025,0.011],[-0.008,0.017],[0.008,0.017],[0.025,0.011]]) mBed.blob(tx, pY+ty, pZ+0.014, 0.007, 0.008, 0.004, 6, 4, P.canvasLight, 1);
+    }
+    /* Tufted quilted oatmeal fleece cushion */
+    mBed.grid(40, 14, (u,v) => {
+      const a=u*TAU, r=v, px=sin(a)*0.44*r, pz=bZ+cos(a)*0.38*r;
+      const puff=0.016*(0.5+0.5*cos(px*18)*cos((pz-bZ)*18));
+      const cup=0.040+0.024*pow(r,2.0)+puff*(1-r*0.45);
+      const seam=abs(cos(px*9))<0.07||abs(cos((pz-bZ)*9))<0.07?0.86:1.0;
+      const edgeDark=lerp(1.0, 0.84, pow(r,2.3));
+      return { p:[px, bY+cup, pz], c:[P.fleece[0]*seam*edgeDark, P.fleece[1]*seam*edgeDark, P.fleece[2]*seam*edgeDark], mat:2, uv:[px*4,pz*4] };
+    }, { wrapU:true, flip:true });
+    /* Deep slate-blue folded wool blanket cleanly draped on RIGHT rim (clear of front entry & meander channel!) */
+    mBed.grid(22, 32, (u,v) => {
+      const a=lerp(0.84, 1.46, u), sh=bedShape(a), ox=sin(a), oz=cos(a);
+      const rMidX=sh.rx-sh.thick*0.5, rMidZ=sh.rz-sh.thick*0.5;
+      const fold=0.013*sin(u*PI*4.4+v*1.8)*smooth(0.06,0.65,v);
+      const edge=smooth(0,0.09,u)*smooth(1,0.91,u);
+      let rX, rZ, y;
+      if (v<0.28) {
+        const k=v/0.28; rX=lerp(0.32,rMidX-0.02,k); rZ=lerp(0.28,rMidZ-0.02,k); y=bY+lerp(0.064,sh.h+0.012,smooth(0,1,k))+fold*0.35;
+      } else if (v<0.66) {
+        const k=(v-0.28)/0.38, t=lerp(PI*0.58,0.0,k);
+        rX=rMidX+cos(t)*(sh.thick*0.58+0.014*edge); rZ=rMidZ+cos(t)*(sh.thick*0.58+0.014*edge);
+        y=bY+lerp(sh.h*0.44,sh.h+0.020,sin(t))+fold;
+      } else {
+        const k=(v-0.66)/0.34;
+        rX=sh.rx+lerp(0.015, 0.135, k)+0.016*sin(u*5); rZ=sh.rz+lerp(0.015, 0.115, k)+0.014*cos(u*4);
+        y=lerp(bY+sh.h*0.44, 0.092, smooth(0,0.85,k))+fold*(1-k*0.5);
+      }
+      const stripe = abs(v-0.88)<0.032 ? 1.55 : 1.0;
+      return { p:[ox*rX, y, bZ+oz*rZ], c:[P.blanket[0]*stripe, P.blanket[1]*stripe, P.blanket[2]*stripe], mat:3, uv:[u*3,v*4] };
+    }, { flip:true });
+    mBed.grid(22, 6, (u,v) => {
+      const a=lerp(0.84,1.46,u), sh=bedShape(a), ox=sin(a), oz=cos(a), rrX=sh.rx+0.135+0.016*sin(u*5), rrZ=sh.rz+0.115+0.014*cos(u*4), fold=0.006*sin(u*PI*4.4+1.8);
+      return { p:[ox*(rrX-v*0.02), lerp(0.092+fold,0.082,v), bZ+oz*(rrZ-v*0.02)], c:[P.blanket[0]*0.65,P.blanket[1]*0.65,P.blanket[2]*0.65], mat:3 };
+    }, { flip:false });
+
+    /* Module 5: Carved Energy Channels (Crisp symmetric meander + spokes + front paw + statue risers) */
+    const mChan = new MeshBuilder();
+    const addArc=(r0,r1,a0,a1,y,segs,dFn)=>{
+      for (let i=0;i<segs;i++){
+        const aa0=lerp(a0,a1,i/segs), aa1=lerp(a0,a1,(i+1)/segs);
+        const i0=mChan.vert([sin(aa0)*r0,y,cos(aa0)*r0],[0,1,0],[1,1,1],0,dFn(r0,aa0),0);
+        const i1=mChan.vert([sin(aa0)*r1,y,cos(aa0)*r1],[0,1,0],[1,1,1],0,dFn(r1,aa0),1);
+        const i2=mChan.vert([sin(aa1)*r1,y,cos(aa1)*r1],[0,1,0],[1,1,1],0,dFn(r1,aa1),1);
+        const i3=mChan.vert([sin(aa1)*r0,y,cos(aa1)*r0],[0,1,0],[1,1,1],0,dFn(r0,aa1),0);
+        mChan.quad(i0,i3,i2,i1);
+      }
+    };
+    const addBar=(pts,w,yOff=0,d0=0,d1=1)=>{
+      for (let i=0;i<pts.length-1;i++){
+        const a=pts[i], b=pts[i+1], d=vSub(b,a), l=hypot(d[0],d[2])||1, px=-d[2]/l*w*0.5, pz=d[0]/l*w*0.5;
+        const u0=lerp(d0,d1,i/(pts.length-1)), u1=lerp(d0,d1,(i+1)/(pts.length-1)), n=abs(b[1]-a[1])>0.04?vNorm([a[0],0.3,a[2]]):[0,1,0];
+        const i0=mChan.vert([a[0]-px,a[1]+yOff,a[2]-pz],n,[1,1,1],0,u0,0), i1=mChan.vert([a[0]+px,a[1]+yOff,a[2]+pz],n,[1,1,1],0,u0,1);
+        const i2=mChan.vert([b[0]+px,b[1]+yOff,b[2]+pz],n,[1,1,1],0,u1,1), i3=mChan.vert([b[0]-px,b[1]+yOff,b[2]-pz],n,[1,1,1],0,u1,0);
+        mChan.quad(i0,i3,i2,i1);
+      }
+    };
+    addArc(0.552, 0.584, 0, TAU, 0.078, 72, ()=>0.14);
+    addArc(0.718, 0.742, 0.34, TAU-0.34, 0.077, 72, ()=>0.40);
+    addArc(0.848, 0.872, 0.34, TAU-0.34, 0.077, 72, ()=>0.66);
+    /* Crisp symmetric 18-key meander pattern */
+    for (let i=0;i<18;i++) {
+      const a0 = lerp(0.42, TAU-0.42, i/18);
+      const aM = a0 + 0.085, a1 = a0 + 0.165;
+      addBar([[sin(a0)*0.73,0.078,cos(a0)*0.73],[sin(a0)*0.86,0.078,cos(a0)*0.86]], 0.022, 0, 0.40, 0.66);
+      addBar([[sin(a0)*0.795,0.078,cos(a0)*0.795],[sin(aM)*0.795,0.078,cos(aM)*0.795]], 0.020, 0, 0.52, 0.56);
+      addBar([[sin(aM)*0.73,0.078,cos(aM)*0.73],[sin(aM)*0.795,0.078,cos(aM)*0.795]], 0.020, 0, 0.40, 0.52);
+      if (i < 17) addBar([[sin(aM)*0.858,0.078,cos(aM)*0.858],[sin(a1)*0.858,0.078,cos(a1)*0.858]], 0.018, 0, 0.62, 0.66);
+    }
+    for (let i=0;i<8;i++){
+      const a=i*TAU/8; if (abs(sin(a))<0.05 && cos(a)>0) continue;
+      addBar([[sin(a)*0.54,0.079,cos(a)*0.54],[sin(a)*1.04,0.079,cos(a)*1.04]], 0.028, 0, 0.12, 0.88);
+    }
+    for (const sa of [PI, PI-0.58, PI+0.58]){
+      addBar([[sin(sa)*0.56,0.084,cos(sa)*0.56],[sin(sa)*0.63,0.17,cos(sa)*0.63],[sin(sa)*0.69,0.25,cos(sa)*0.69],[sin(sa)*0.78,sa===PI?0.308:0.25,cos(sa)*0.78]], 0.036, 0.004, 0.35, 0.98);
+    }
+    addBar([[0,0.079,0.54],[0,0.079,0.84]], 0.032, 0, 0.15, 0.65);
+    for (const [px,pz,rr] of [[0,0.94,0.064],[-0.074,1.01,0.024],[-0.026,1.042,0.024],[0.026,1.042,0.024],[0.074,1.01,0.024]]){
+      const base=mChan.P.length/3; mChan.vert([px,0.079,pz],[0,1,0],[1,1,1],0,0.75,0.5);
+      for (let k=0;k<=12;k++){ const a=k/12*TAU; mChan.vert([px+cos(a)*rr,0.079,pz+sin(a)*rr],[0,1,0],[1,1,1],0,0.82,0.5); }
+      for (let k=1;k<=12;k++) mChan.tri(base, base+k, base+k+1);
+    }
+
+    /* Surrounding Ground Plane (smooth organic meadow clearing — NO jagged stepped patch!) */
+    const mGround = new MeshBuilder();
+    mGround.grid(48, 48, (u,v) => {
+      const x=(u-0.5)*20, z=(v-0.5)*20, d=hypot(x,z);
+      const bump = smooth(1.3, 4.0, d) * (fbm2(x*0.42+3, z*0.42-2) - 0.46) * 0.16;
+      const n = fbm2(x*0.85, z*0.85), n2 = fbm2(x*2.1+7, z*2.1-4);
+      const soilEdge = smooth(2.15, 1.25, d);
+      const frontWear = smooth(0.85, 0.15, abs(x)) * smooth(1.15, 1.9, z) * smooth(4.5, 2.2, z) * 0.45;
+      const gCol = [lerp(P.ground[0]*0.78, P.ground[0]*1.16, n), lerp(P.ground[1]*0.78, P.ground[1]*1.14, n), lerp(P.ground[2]*0.78, P.ground[2]*1.08, n)];
+      const sCol = [lerp(P.dirt[0], P.stone[0]*0.75, frontWear*n2), lerp(P.dirt[1], P.stone[1]*0.75, frontWear*n2), lerp(P.dirt[2], P.stone[2]*0.75, frontWear*n2)];
+      const m = clamp(soilEdge * 0.85 + frontWear * 0.65, 0, 1);
+      const darkRim = lerp(0.48, 1.0, smooth(1.22, 1.85, d));
+      return { p:[x,-0.015+bump,z], c:[lerp(gCol[0],sCol[0],m)*darkRim, lerp(gCol[1],sCol[1],m)*darkRim, lerp(gCol[2],sCol[2],m)*darkRim], mat:4, uv:[x*0.7,z*0.7] };
+    }, { flip: true });
+
+    return { foundation:mFound, pillars:mPillars, pennants:mPennants, statues:mStatues, bed:mBed, channels:mChan, ground:mGround };
+  }
+
+  /* ---------------- Simplified Prana Proportion Stand-in (warm cinnamon coat, relaxed sleeping ears!) ---------------- */
+  function buildPranaStandin(gl) {
+    const mb = new MeshBuilder();
+    const TAN = [0.58, 0.34, 0.15], WHITE = [0.85, 0.81, 0.74], DARK = [0.06, 0.05, 0.05], EAR_IN = [0.46, 0.25, 0.17];
+    const fur = (base, p) => { const f = 0.90 + 0.18 * fbm2(p[0]*18+p[2]*12, p[1]*22); return [base[0]*f, base[1]*f, base[2]*f]; };
+    mb.loft([
+      { c:[-0.20,0.068,-0.055], rx:0.102, rz:0.084 },
+      { c:[-0.13,0.084,-0.108], rx:0.122, rz:0.098 },
+      { c:[0.00, 0.088,-0.118], rx:0.120, rz:0.098 },
+      { c:[0.12, 0.092,-0.068], rx:0.122, rz:0.102 },
+      { c:[0.185,0.096, 0.025], rx:0.112, rz:0.094 },
+      { c:[0.155,0.084, 0.098], rx:0.074, rz:0.068 },
+    ], 22, 5, (p,u,v)=>fur((v>0.65||(v>0.50&&p[2]>0.00)||p[1]<0.048)?WHITE:TAN, p), true, true);
+    mb.blob(-0.17, 0.065, -0.01, 0.092, 0.064, 0.086, 12, 8, TAN, 5, null, (d,p)=>fur(d[2]>0.35?WHITE:TAN, p));
+    mb.blob(-0.23, 0.058, -0.065, 0.050, 0.042, 0.046, 9, 6, TAN, 5, null, (d,p)=>fur(TAN, p));
+    mb.blob(0.048, 0.024, 0.140, 0.035, 0.021, 0.054, 10, 6, WHITE, 5, null, (d,p)=>fur(WHITE, p));
+    mb.blob(0.130, 0.024, 0.150, 0.035, 0.021, 0.052, 10, 6, WHITE, 5, null, (d,p)=>fur(WHITE, p));
+    const hC=[0.058, 0.088, 0.118], hYaw=-0.78, hTf=(p)=>vAdd(rotY(rotX(p,0.16),hYaw),hC);
+    mb.blob(0,0,0, 0.082,0.068,0.084, 16,12, TAN,5,(p)=>hTf(p),(d,p)=>{
+      const lp=rotY(vSub(p,hC),-hYaw);
+      const blaze=abs(lp[0])<0.020&&lp[2]>0.01&&lp[1]>-0.015;
+      const cheek=lp[1]<-0.008&&lp[2]>-0.008;
+      return fur((blaze||cheek)?WHITE:TAN, p);
+    });
+    mb.loft([{c:[0,-0.016,0.055],rx:0.044,rz:0.035},{c:[0,-0.022,0.112],rx:0.029,rz:0.024},{c:[0,-0.020,0.138],rx:0.018,rz:0.016}], 12, 5, (p)=>fur(WHITE,p), true, true, hTf);
+    mb.blob(0,-0.015,0.140, 0.018,0.014,0.014, 10,6, DARK,6,(p)=>hTf(p));
+    for (const sx of [-1,1]) mb.tube([hTf([sx*0.028,0.010,0.070]),hTf([sx*0.042,0.004,0.062]),hTf([sx*0.056,0.009,0.050])], 0.0045, 5, 5, ()=>DARK);
+    /* Cute relaxed sleeping corgi ears (shorter, laid outward along head contour!) */
+    for (const sx of [-1,1]){
+      const eTf=(p)=>hTf(vAdd(rotX(rotZ(p,-sx*0.92),-0.28), [sx*0.055,0.044,-0.016]));
+      mb.loft([{c:[0,0,0],rx:0.035,rz:0.018},{c:[0,0.040,0],rx:0.032,rz:0.012},{c:[0,0.076,0],rx:0.018,rz:0.008},{c:[0,0.090,0],rx:0.007,rz:0.005}], 10, 5, (p,u,v,a)=>fur(sin(a)>0.3&&v>0.15?EAR_IN:TAN,p), true, true, eTf);
+    }
+    return mb.build(gl);
+  }
+
+  /* ---------------- Regional Variant Palettes (richer, grounded stone & deep slate-indigo wool!) ---------------- */
+  const VARIANTS = {
+    '1a': { name:'1A Yard & Driveway', skyTop:[0.16,0.25,0.40], skyBot:[0.48,0.53,0.58], duskTop:[0.025,0.040,0.095], duskBot:[0.075,0.105,0.175],
+            stone:[0.31,0.29,0.25], stoneLight:[0.40,0.38,0.32], stoneDark:[0.17,0.16,0.14], statue:[0.33,0.31,0.26],
+            moss:[0.14,0.23,0.07], grass:[0.14,0.24,0.06], dirt:[0.17,0.12,0.08], ground:[0.14,0.22,0.07],
+            canvas:[0.27,0.16,0.09], canvasLight:[0.54,0.40,0.26], strap:[0.12,0.07,0.04], fleece:[0.72,0.65,0.54],
+            blanket:[0.09,0.18,0.33], pennant:[0.10,0.19,0.34], crack:1.1, flowers:true },
+    '1b': { name:'1B Garage Ironworks', skyTop:[0.10,0.13,0.18], skyBot:[0.24,0.26,0.30], duskTop:[0.02,0.03,0.05], duskBot:[0.06,0.07,0.10],
+            stone:[0.24,0.25,0.27], stoneLight:[0.32,0.33,0.35], stoneDark:[0.13,0.14,0.15], statue:[0.27,0.27,0.26],
+            moss:[0.15,0.18,0.11], grass:[0.15,0.18,0.11], dirt:[0.12,0.11,0.10], ground:[0.16,0.17,0.18],
+            canvas:[0.22,0.14,0.09], canvasLight:[0.46,0.35,0.24], strap:[0.10,0.07,0.05], fleece:[0.68,0.62,0.53],
+            blanket:[0.10,0.21,0.18], pennant:[0.10,0.24,0.16], crack:1.3, flowers:false },
+    '2a': { name:'2A Floating Meadow', skyTop:[0.15,0.35,0.62], skyBot:[0.55,0.69,0.80], duskTop:[0.04,0.08,0.18], duskBot:[0.12,0.17,0.29],
+            stone:[0.38,0.37,0.33], stoneLight:[0.49,0.47,0.42], stoneDark:[0.22,0.22,0.20], statue:[0.40,0.38,0.33],
+            moss:[0.18,0.30,0.09], grass:[0.19,0.32,0.09], dirt:[0.22,0.17,0.11], ground:[0.17,0.29,0.08],
+            canvas:[0.30,0.19,0.11], canvasLight:[0.56,0.43,0.29], strap:[0.14,0.08,0.05], fleece:[0.78,0.72,0.61],
+            blanket:[0.11,0.23,0.40], pennant:[0.12,0.27,0.46], crack:0.75, flowers:true },
+    '2b': { name:'2B Great Oak', skyTop:[0.11,0.20,0.14], skyBot:[0.34,0.42,0.28], duskTop:[0.02,0.05,0.04], duskBot:[0.08,0.12,0.08],
+            stone:[0.27,0.23,0.18], stoneLight:[0.36,0.31,0.24], stoneDark:[0.14,0.12,0.09], statue:[0.29,0.25,0.19],
+            moss:[0.13,0.24,0.06], grass:[0.14,0.23,0.06], dirt:[0.14,0.09,0.05], ground:[0.12,0.17,0.06],
+            canvas:[0.26,0.15,0.08], canvasLight:[0.52,0.35,0.21], strap:[0.11,0.06,0.03], fleece:[0.72,0.64,0.52],
+            blanket:[0.26,0.13,0.09], pennant:[0.30,0.13,0.08], crack:1.2, flowers:true },
+    '2c': { name:'2C Garden Canal', skyTop:[0.10,0.24,0.35], skyBot:[0.34,0.47,0.52], duskTop:[0.02,0.06,0.11], duskBot:[0.07,0.14,0.19],
+            stone:[0.27,0.31,0.29], stoneLight:[0.36,0.41,0.38], stoneDark:[0.15,0.18,0.17], statue:[0.29,0.32,0.29],
+            moss:[0.09,0.24,0.14], grass:[0.09,0.22,0.12], dirt:[0.13,0.15,0.13], ground:[0.09,0.18,0.12],
+            canvas:[0.24,0.16,0.11], canvasLight:[0.48,0.38,0.28], strap:[0.11,0.07,0.05], fleece:[0.71,0.66,0.56],
+            blanket:[0.08,0.22,0.27], pennant:[0.08,0.25,0.30], crack:1.35, flowers:false },
+    '3a': { name:'3A House (Night)', skyTop:[0.02,0.03,0.07], skyBot:[0.07,0.08,0.14], duskTop:[0.01,0.015,0.04], duskBot:[0.04,0.05,0.09],
+            stone:[0.25,0.22,0.21], stoneLight:[0.34,0.30,0.28], stoneDark:[0.13,0.12,0.12], statue:[0.27,0.25,0.22],
+            moss:[0.11,0.15,0.10], grass:[0.10,0.14,0.09], dirt:[0.11,0.09,0.08], ground:[0.10,0.09,0.09],
+            canvas:[0.24,0.14,0.10], canvasLight:[0.46,0.34,0.24], strap:[0.10,0.06,0.04], fleece:[0.68,0.62,0.53],
+            blanket:[0.12,0.12,0.26], pennant:[0.14,0.12,0.29], crack:1.4, flowers:false },
+    '3b': { name:'3B Hill Before Time', skyTop:[0.20,0.17,0.34], skyBot:[0.58,0.44,0.34], duskTop:[0.06,0.04,0.13], duskBot:[0.17,0.12,0.16],
+            stone:[0.40,0.36,0.29], stoneLight:[0.52,0.47,0.38], stoneDark:[0.24,0.21,0.17], statue:[0.42,0.38,0.30],
+            moss:[0.21,0.27,0.10], grass:[0.26,0.30,0.10], dirt:[0.25,0.18,0.11], ground:[0.20,0.23,0.10],
+            canvas:[0.32,0.21,0.12], canvasLight:[0.58,0.45,0.29], strap:[0.15,0.09,0.05], fleece:[0.79,0.72,0.61],
+            blanket:[0.19,0.15,0.31], pennant:[0.38,0.27,0.10], crack:0.25, flowers:true },
+  };
+
+  /* ---------------- Shaders ---------------- */
+  const VS_SOLID = `#version 300 es
+  precision highp float;
+  layout(location=0) in vec3 aPos; layout(location=1) in vec3 aNrm; layout(location=2) in vec3 aCol; layout(location=3) in float aMat; layout(location=4) in vec2 aUv;
+  uniform mat4 uVP, uModel;
+  out vec3 vWPos, vWNrm, vCol; out float vMat; out vec2 vUv;
+  void main() { vec4 wp = uModel * vec4(aPos,1.0); vWPos = wp.xyz; vWNrm = normalize(mat3(uModel)*aNrm); vCol = aCol; vMat = aMat; vUv = aUv; gl_Position = uVP * wp; }`;
+
+  const FS_SOLID = `#version 300 es
+  precision highp float;
+  in vec3 vWPos, vWNrm, vCol; in float vMat; in vec2 vUv;
+  uniform vec3 uCamPos, uZenithPos, uSkyTop, uSkyBot;
+  uniform float uZenithPow, uChannelGlow, uStatueGlow, uPulseR, uPulseA, uAmb, uTime;
+  uniform int uPass;
+  out vec4 fragColor;
+  float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453123); }
+  float noise(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y); }
+  float fbm(vec2 p){ float s=0.0,a=0.5; for(int i=0;i<3;i++){s+=a*noise(p); p*=2.07; a*=0.5;} return s; }
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+  void main() {
+    if (uPass == 1) {
+      float front = uChannelGlow * 1.15;
+      float travel = smoothstep(front + 0.06, front - 0.14, vUv.x);
+      float flow = 0.78 + 0.22 * sin(vUv.x * 24.0 - uTime * 3.6);
+      float idle = 0.16 + 0.08 * sin(uTime * 1.5 + vUv.x * 11.0);
+      float act = mix(idle, 0.92 * flow, travel * clamp(uChannelGlow * 1.25, 0.0, 1.0));
+      float center = smoothstep(0.0, 0.30, vUv.y) * smoothstep(1.0, 0.70, vUv.y);
+      float level = act * mix(0.55, 1.12, center);
+      /* Rich molten amber-gold (never blows out to chalky pure white!) */
+      vec3 cAmber = vec3(1.0, 0.48, 0.06);
+      vec3 cGold = vec3(1.0, 0.78, 0.26);
+      vec3 col = mix(cAmber, cGold, clamp(center * 0.85, 0.0, 1.0)) * (0.28 + level * 0.88);
+      float alpha = clamp(0.18 + level * 0.80, 0.0, 0.95);
+      fragColor = vec4(col, alpha);
+      return;
+    }
+    vec3 N = normalize(vWNrm), V = normalize(uCamPos - vWPos);
+    int mat = int(vMat + 0.5);
+    float micro = fbm(vUv * (mat==2?20.0:(mat==1||mat==3?30.0:13.0)) + vWPos.xz * 2.5);
+    float micro2 = noise(vWPos.xy * 36.0 + vWPos.z * 31.0);
+    vec3 base = vCol; float rough = 0.88, metal = 0.0, sheen = 0.0;
+    if (mat==0||mat==8){ base*=(0.78+0.40*micro); base*=(1.0-smoothstep(0.30,0.12,micro2)*0.24); rough=0.90; }
+    else if (mat==1){ base*=(0.86+0.22*micro+sin(vUv.x*95.0)*sin(vUv.y*95.0)*0.04); rough=0.80; }
+    else if (mat==2){ base*=(0.89+0.18*micro2); rough=0.97; sheen=0.24; }
+    else if (mat==3||mat==7){ base*=(0.86+0.22*micro+(sin(vUv.x*110.0)+sin(vUv.y*110.0))*0.03); rough=0.94; sheen=0.20; }
+    else if (mat==4){ base*=(0.78+0.36*micro2); rough=0.96; }
+    else if (mat==5){ base*=(0.88+0.18*micro2); rough=0.86; sheen=0.30; }
+    else if (mat==6){ rough=0.30; metal=0.60; }
+
+    vec3 skyCol = mix(uSkyBot, uSkyTop, clamp(N.y*0.5+0.5,0.0,1.0));
+    float ambScale = mix(0.24, 0.96, uAmb);
+    vec3 lit = base * mix(uSkyBot*0.28, skyCol, N.y*0.5+0.5) * ambScale * 1.15;
+
+    float dC = length(vWPos.xz), ao = 1.0;
+    if (vWPos.y < 0.098){
+      ao *= mix(0.46, 1.0, smoothstep(0.44, 0.64, length(vWPos.xz-vec2(0.0,0.07))));
+      ao *= mix(0.54, 1.0, smoothstep(0.15, 0.33, min(length(vWPos.xz-vec2(-0.95,-0.10)), length(vWPos.xz-vec2(0.95,-0.10)))));
+    }
+    if (mat==8) ao *= mix(0.62, 1.0, smoothstep(0.22, 0.68, vWPos.y));
+    lit *= ao;
+
+    vec3 Lkey = normalize(vec3(0.62, 0.72, 0.42));
+    vec3 keyCol = mix(vec3(0.20, 0.28, 0.44), vec3(1.0, 0.95, 0.87), uAmb);
+    lit += base * keyCol * max(dot(N,Lkey),0.0) * mix(0.32, 1.05, uAmb) * ao;
+
+    vec3 Lrim = normalize(vec3(-0.70, 0.42, -0.58));
+    float fres = pow(1.0-max(dot(N,V),0.0), 3.0);
+    lit += keyCol * fres * 0.18 * (0.4 + 0.6*max(dot(N,Lrim),0.0));
+
+    /* Localized warm golden Zenith light (crisp controlled radius, rich golden hue!) */
+    vec3 toZ = uZenithPos - vWPos; float dZ = length(toZ); vec3 Lz = toZ / max(dZ,0.001);
+    float attenZ = (1.0 / (0.28 + dZ*dZ*1.65)) * smoothstep(2.95, 0.85, dZ);
+    vec3 zCol = vec3(1.0, 0.68, 0.20);
+    lit += base * zCol * attenZ * (max(dot(N,Lz),0.0)*0.88+0.12) * uZenithPow * 1.15;
+    vec3 Hz = normalize(Lz+V);
+    lit += zCol * pow(max(dot(N,Hz),0.0), mix(12.0,48.0,1.0-rough)) * mix(0.05,0.48,metal) * attenZ * uZenithPow;
+    if (sheen > 0.0) lit += mix(base, zCol, 0.5) * sheen * fres * (0.22 + attenZ*uZenithPow*0.72);
+
+    /* Upward amber bounce from carved energy channels */
+    if (uChannelGlow > 0.01 && vWPos.y > 0.05 && dC < 1.38) {
+      float nearC = smoothstep(0.45,0.0,abs(dC-0.79)) + smoothstep(0.35,0.0,abs(dC-0.55));
+      lit += base * vec3(1.0, 0.58, 0.12) * nearC * max(0.0, 0.50-N.y*0.75) * smoothstep(0.75,0.06,vWPos.y) * uChannelGlow * 0.55;
+    }
+    /* Soft guardian statue awakening glow + faint golden glint inside carved eye sockets */
+    if (mat==8 && uStatueGlow > 0.01) {
+      float fBed = max(0.0, dot(N, normalize(vec3(0.0,0.18,0.22)-vWPos)));
+      lit += base * vec3(1.0, 0.66, 0.18) * uStatueGlow * (0.36*fBed + 0.18*smoothstep(1.22,0.25,vWPos.y) + 0.28*fres);
+      float eyeMask = smoothstep(0.24, 0.12, length(vCol)) * smoothstep(0.70, 0.90, vWPos.y);
+      lit += vec3(1.0, 0.72, 0.22) * eyeMask * uStatueGlow * 0.85;
+    }
+    /* Gentle concentric golden pulse radiating across deck */
+    if (uPulseA > 0.005 && vWPos.y < 0.22) {
+      float w = smoothstep(0.14, 0.0, abs(dC - uPulseR));
+      lit += vec3(1.0, 0.70, 0.18) * w * uPulseA * 1.15;
+    }
+
+    vec3 col = aces(lit);
+    float fog = smoothstep(6.0, 13.5, length(vWPos));
+    col = mix(col, aces(mix(uSkyBot, uSkyTop, 0.25)*mix(0.32,0.92,uAmb)), fog);
+    col = pow(max(col, vec3(0.0)), vec3(1.0/2.2));
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  const VS_SKY = `#version 300 es
+  precision highp float; out vec2 vUv;
+  void main(){ vec2 p=vec2((gl_VertexID<<1)&2, gl_VertexID&2); vUv=p; gl_Position=vec4(p*2.0-1.0,0.9999,1.0); }`;
+  const FS_SKY = `#version 300 es
+  precision highp float; in vec2 vUv; uniform vec3 uSkyTop, uSkyBot; uniform float uAmb; out vec4 fragColor;
+  vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14),0.0,1.0); }
+  void main(){ vec3 c=aces(mix(uSkyBot,uSkyTop,smoothstep(0.05,0.95,vUv.y))*mix(0.45,1.05,uAmb)); fragColor=vec4(pow(max(c,vec3(0.0)),vec3(1.0/2.2)),1.0); }`;
+
+  const VS_FX = `#version 300 es
+  precision highp float; layout(location=0) in vec3 aPos; layout(location=1) in vec2 aUv; layout(location=2) in float aAlpha;
+  uniform mat4 uVP; out vec2 vUv; out float vAlpha;
+  void main(){ vUv=aUv; vAlpha=aAlpha; gl_Position=uVP*vec4(aPos,1.0); }`;
+  const FS_FX = `#version 300 es
+  precision highp float; in vec2 vUv; in float vAlpha; uniform vec3 uColor1, uColor2; uniform int uMode; uniform float uTime; out vec4 fragColor;
+  void main(){
+    if (uMode==0){
+      float silk=pow(max(1.0-abs(vUv.y*2.0-1.0),0.0),1.65);
+      float fade=smoothstep(0.0,0.14,vUv.x)*smoothstep(1.0,0.86,vUv.x);
+      float flow=0.76+0.24*sin(vUv.x*16.0-uTime*3.2);
+      float a=silk*fade*vAlpha*flow;
+      fragColor=vec4(mix(uColor1,uColor2,silk*0.72)*a*1.18, a);
+    } else if (uMode==1){
+      float r=length(vUv*2.0-1.0); if(r>1.0)discard;
+      float core=exp(-r*r*30.0), halo=exp(-r*r*7.0)*0.55, outer=pow(max(1.0-r,0.0),3.2)*0.14;
+      vec3 c=mix(uColor1,uColor2,clamp(core*1.5,0.0,1.0))*(core*1.85+halo*0.85+outer);
+      fragColor=vec4(c*vAlpha, clamp((core+halo+outer)*vAlpha,0.0,1.0));
+    } else if (uMode==2){
+      float r=length(vUv*2.0-1.0);
+      float band=exp(-pow((r-0.68-sin(r*24.0-uTime*2.2)*0.022)/0.075,2.0));
+      float inner=exp(-pow((r-0.44)/0.12,2.0))*0.22;
+      float a=(band*0.38+inner)*vAlpha;
+      fragColor=vec4(mix(vec3(0.95,0.82,0.52),vec3(1.0,0.92,0.72),band)*a, a);
+    } else {
+      float across=pow(max(1.0-abs(vUv.y*2.0-1.0),0.0),2.0);
+      float fade=smoothstep(0.0,0.20,vUv.x)*smoothstep(1.0,0.80,vUv.x);
+      float a=across*fade*vAlpha;
+      fragColor=vec4(mix(uColor1,uColor2,across)*a*0.95, a);
+    }
+  }`;
+
+  function makeProgram(gl, vs, fs) {
+    const comp=(t,s)=>{const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));return sh;};
+    const p=gl.createProgram(); gl.attachShader(p,comp(gl.VERTEX_SHADER,vs)); gl.attachShader(p,comp(gl.FRAGMENT_SHADER,fs)); gl.linkProgram(p);
+    if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p)); return p;
+  }
+
+  class DynGeo {
+    constructor(gl){
+      this.gl=gl; this.vao=gl.createVertexArray(); gl.bindVertexArray(this.vao);
+      this.bP=gl.createBuffer(); this.bU=gl.createBuffer(); this.bA=gl.createBuffer(); this.bI=gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bP); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bU); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,0);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bA); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,1,gl.FLOAT,false,0,0);
+      gl.bindVertexArray(null); this.reset();
+    }
+    reset(){ this.P=[]; this.U=[]; this.A=[]; this.I=[]; }
+    addRibbon(pts, wFn, alpha, camPos){
+      const n=pts.length, base=this.P.length/3;
+      for (let i=0;i<n;i++){
+        const t=i/(n-1), p=pts[i], tan=vNorm(vSub(pts[min(n-1,i+1)],pts[max(0,i-1)]));
+        let side=vCross(tan, vNorm(vSub(camPos,p))); side=vLen(side)<1e-4?[1,0,0]:vNorm(side);
+        const hw=wFn(t)*0.5, p0=vAdd(p,vScale(side,-hw)), p1=vAdd(p,vScale(side,hw));
+        this.P.push(p0[0],p0[1],p0[2],p1[0],p1[1],p1[2]); this.U.push(t,0,t,1); this.A.push(alpha,alpha);
+      }
+      for (let i=0;i<n-1;i++){ const a=base+i*2; this.I.push(a,a+1,a+2,a+1,a+3,a+2); }
+    }
+    addBillboard(c, size, alpha, R, U){
+      const b=this.P.length/3, r=vScale(R,size*0.5), u=vScale(U,size*0.5);
+      const pts=[vAdd(vSub(c,r),vScale(u,-1)),vAdd(vAdd(c,r),vScale(u,-1)),vAdd(vAdd(c,r),u),vAdd(vSub(c,r),u)];
+      const uv=[[0,0],[1,0],[1,1],[0,1]];
+      for (let i=0;i<4;i++){ this.P.push(pts[i][0],pts[i][1],pts[i][2]); this.U.push(uv[i][0],uv[i][1]); this.A.push(alpha); }
+      this.I.push(b,b+1,b+2,b,b+2,b+3);
+    }
+    flush(){
+      const gl=this.gl; if(!this.I.length)return;
+      gl.bindVertexArray(this.vao);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bP); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.P),gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bU); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.U),gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER,this.bA); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.A),gl.DYNAMIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.bI); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.I),gl.DYNAMIC_DRAW);
+      gl.drawElements(gl.TRIANGLES,this.I.length,gl.UNSIGNED_INT,0); gl.bindVertexArray(null);
+    }
+  }
+
+  /* ---------------- Camera Presets ---------------- */
+  const CAMS = {
+    hero:     { label:'3/4 Hero',          yaw:0.48,  pitch:0.30, dist:3.90, target:[0,0.52,-0.08], ortho:false, exploded:0 },
+    front:    { label:'Front (Ortho)',     yaw:0.0,   pitch:0.03, dist:4.6,  target:[0,0.58,-0.05], ortho:true,  orthoH:1.95, exploded:0 },
+    side:     { label:'Side (Ortho)',      yaw:PI/2,  pitch:0.03, dist:4.6,  target:[0,0.55, 0.08], ortho:true,  orthoH:2.35, exploded:0 },
+    top:      { label:'Top-Down (Ortho)',  yaw:0.0,   pitch:1.54, dist:4.9,  target:[0,0.15,-0.02], ortho:true,  orthoH:3.25, exploded:0 },
+    gameplay: { label:'Elevated Gameplay', yaw:-0.26, pitch:0.56, dist:5.05, target:[0,0.38, 0.00], ortho:false, exploded:0 },
+    rear:     { label:'Rear 3/4',          yaw:2.54,  pitch:0.35, dist:4.05, target:[0,0.54,-0.16], ortho:false, exploded:0 },
+    exploded: { label:'Exploded Modular',  yaw:0.64,  pitch:0.33, dist:5.55, target:[0,0.96,-0.10], ortho:false, exploded:1 },
+  };
+  const STEP_DESC = [
+    [0.0,  'Idle: Zenith floats softly above the empty bed; stone channels hold a faint dormant shimmer.'],
+    [0.35, '1. Approach & Circle: The corgi enters through the wide open front apron, circles, and curls comfortably.'],
+    [1.45, '2. Zenith Descends: The white-gold core glides peacefully downward toward the sleeping dog.'],
+    [2.50, '3. Strands Cradle: Thin translucent golden ribbons flow gently around her body without obscuring her fur or face.'],
+    [3.50, '4. Channels Light: Controlled molten-gold energy travels outward through the recessed stone meander grooves.'],
+    [4.45, '5. Statues Illuminate: All three ancient corgi-wolf guardians catch a calm golden glow across chest, ruff, and eyes.'],
+    [5.25, '6. Golden Pulse: A single gentle concentric ripple radiates outward across the stone edge to heal and seal rest.'],
+    [6.15, '7. Awakening: The pulse fades, channels settle, and Zenith gradually lifts back to its resting hover.'],
+  ];
+
+  const canvas=document.getElementById('gl'), overlay=document.getElementById('overlay'), octx=overlay.getContext('2d');
+  const gl=canvas.getContext('webgl2', { antialias:true, preserveDrawingBuffer:true, alpha:false });
+  if(!gl){ document.getElementById('viewport-wrap').innerHTML='<div class="p-6 text-center text-sm text-[var(--muted-foreground)]">WebGL2 is required for the interactive 3D preview.</div>'; return; }
+
+  const progSolid=makeProgram(gl,VS_SOLID,FS_SOLID), progSky=makeProgram(gl,VS_SKY,FS_SKY), progFx=makeProgram(gl,VS_FX,FS_FX);
+  const skyVao=gl.createVertexArray(), dynRibbons=new DynGeo(gl), dynDistort=new DynGeo(gl), dynGlow=new DynGeo(gl), dynMotes=new DynGeo(gl);
+  const pranaMesh=buildPranaStandin(gl);
+  const uS={}; for(const n of ['uVP','uModel','uCamPos','uZenithPos','uZenithPow','uChannelGlow','uStatueGlow','uPulseR','uPulseA','uAmb','uSkyTop','uSkyBot','uTime','uPass']) uS[n]=gl.getUniformLocation(progSolid,n);
+  const uSky={top:gl.getUniformLocation(progSky,'uSkyTop'),bot:gl.getUniformLocation(progSky,'uSkyBot'),amb:gl.getUniformLocation(progSky,'uAmb')};
+  const uF={vp:gl.getUniformLocation(progFx,'uVP'),c1:gl.getUniformLocation(progFx,'uColor1'),c2:gl.getUniformLocation(progFx,'uColor2'),mode:gl.getUniformLocation(progFx,'uMode'),time:gl.getUniformLocation(progFx,'uTime')};
+  const motes=Array.from({length:48},(_,i)=>{const r=mulberry32(900+i*31);return{angle:r()*TAU,rad:0.14+r()*0.44,speed:0.25+r()*0.45,rise:r(),size:0.017+r()*0.025,phase:r()*TAU};});
+
+  const state={camKey:'hero',yaw:CAMS.hero.yaw,pitch:CAMS.hero.pitch,dist:CAMS.hero.dist,target:[...CAMS.hero.target],ortho:false,orthoH:1.95,exploded:0,seq:0,playing:false,amb:0.65,variant:'1a',showDims:false,hud:true,time:0};
+  let meshes=null;
+  function rebuildVariant(){ const built=buildAllParts(VARIANTS[state.variant]); meshes={}; for(const[k,mb]of Object.entries(built)) meshes[k]=mb.build(gl); }
+  rebuildVariant();
+
+  const elBtnIn=document.getElementById('btn-inactive'), elBtnAct=document.getElementById('btn-activated'), elPlay=document.getElementById('btn-play');
+  const elSeq=document.getElementById('rng-seq'), elSeqOut=document.getElementById('seq-readout'), elAmb=document.getElementById('rng-amb'), elAmbOut=document.getElementById('amb-readout');
+  const elReg=document.getElementById('sel-region'), elDims=document.getElementById('chk-dims'), elBadge=document.getElementById('hud-badge'), elStep=document.getElementById('hud-step');
+
+  function syncUI(){
+    elSeq.value=state.seq.toFixed(2); elSeqOut.textContent=`${state.seq.toFixed(2)} / 7.0`;
+    elAmb.value=state.amb.toFixed(2); elAmbOut.textContent=state.amb<0.25?'Night':state.amb<0.55?'Dusk':state.amb<0.8?'Shade':'Day';
+    elReg.value=state.variant; elDims.checked=state.showDims;
+    const isAct=state.seq>0.5&&state.seq<6.5;
+    elBtnIn.classList.toggle('active',!isAct); elBtnAct.classList.toggle('active',isAct);
+    elPlay.textContent=state.playing?'Pause':'Play Sequence';
+    document.querySelectorAll('.cam-btn').forEach(b=>b.classList.toggle('active',b.dataset.cam===state.camKey));
+    elBadge.style.display=state.hud?'':'none'; elStep.style.display=state.hud?'':'none';
+    overlay.style.visibility=state.showDims?'visible':'hidden';
+    elBadge.textContent=`${isAct?'Activated (Resting)':'Inactive'} · ${CAMS[state.camKey]?.label||'Custom Orbit'}`;
+    let desc=STEP_DESC[0][1]; for(const[t,d]of STEP_DESC) if(state.seq>=t) desc=d; elStep.textContent=desc;
+  }
+  function setCamPreset(key){
+    const c=CAMS[key]; if(!c)return;
+    state.camKey=key; state.yaw=c.yaw; state.pitch=c.pitch; state.dist=c.dist; state.target=[...c.target];
+    state.ortho=!!c.ortho; state.orthoH=c.orthoH||1.95; state.exploded=c.exploded||0; syncUI();
+  }
+  elBtnIn.addEventListener('click',()=>{state.playing=false;state.seq=0;state.amb=0.68;syncUI();});
+  elBtnAct.addEventListener('click',()=>{state.playing=false;state.seq=5.0;state.amb=0.18;syncUI();});
+  elPlay.addEventListener('click',()=>{state.playing=!state.playing;if(state.playing&&state.seq>=6.95)state.seq=0;syncUI();});
+  elSeq.addEventListener('input',()=>{state.playing=false;state.seq=parseFloat(elSeq.value);syncUI();});
+  elAmb.addEventListener('input',()=>{state.amb=parseFloat(elAmb.value);syncUI();});
+  elReg.addEventListener('change',()=>{state.variant=elReg.value;rebuildVariant();syncUI();});
+  elDims.addEventListener('change',()=>{state.showDims=elDims.checked;syncUI();});
+  document.querySelectorAll('.cam-btn').forEach(b=>b.addEventListener('click',()=>setCamPreset(b.dataset.cam)));
+  document.querySelectorAll('.step-chip').forEach(b=>b.addEventListener('click',()=>{
+    state.playing=false; state.seq=parseFloat(b.dataset.step);
+    if(state.seq===0)state.amb=0.68; else if(state.seq>=1.5&&state.seq<6.4)state.amb=min(state.amb,0.28); syncUI();
+  }));
+
+  let dragging=false,lx=0,ly=0;
+  canvas.addEventListener('pointerdown',e=>{dragging=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{if(!dragging)return;state.yaw-=(e.clientX-lx)*0.008;state.pitch=clamp(state.pitch+(e.clientY-ly)*0.007,0.02,1.54);state.ortho=false;lx=e.clientX;ly=e.clientY;});
+  canvas.addEventListener('pointerup',()=>{dragging=false;});
+  canvas.addEventListener('wheel',e=>{e.preventDefault();state.dist=clamp(state.dist*(1+e.deltaY*0.001),1.8,10.0);state.orthoH=clamp(state.orthoH*(1+e.deltaY*0.001),1.0,4.5);},{passive:false});
+
+  function resize(){
+    const dpr=min(window.devicePixelRatio||1,2), r=canvas.getBoundingClientRect();
+    const w=max(1,round(r.width*dpr)), h=max(1,round(r.height*dpr));
+    if(canvas.width!==w||canvas.height!==h){ canvas.width=w; canvas.height=h; overlay.width=w; overlay.height=h; }
+  }
+  window.addEventListener('resize', resize);
+
+  function evalSequence(s){
+    const awakeOut=smooth(6.0,6.95,s), dogVisible=s>0.05&&s<6.95, dogScale=smooth(0.05,0.65,s)*(1.0-smooth(6.6,6.95,s));
+    const dogAngle=s<0.9?lerp(0,PI*1.35,smooth(0.1,0.9,s)):PI*1.35;
+    const dogPos=s<0.7?[0,0.095,lerp(1.32,0.07,smooth(0.05,0.7,s))]:[0,0.122,0.07];
+    const breathe=1.0+0.018*sin(state.time*2.1);
+    const descend=smooth(1.0,2.25,s)*(1.0-smooth(6.15,6.98,s));
+    const zenithY=lerp(0.78,0.47,descend)+sin(state.time*1.55)*0.02*(1-descend*0.6)+state.exploded*1.26;
+    const wrap=smooth(2.1,3.25,s)*(1.0-smooth(5.95,6.85,s));
+    const channelGlow=smooth(2.9,4.15,s)*(1.0-smooth(6.05,6.98,s));
+    const statueGlow=smooth(3.85,4.95,s)*(1.0-smooth(6.0,6.95,s));
+    const pulseT=clamp((s-4.65)/1.35), pulseR=lerp(0.50,1.46,pulseT);
+    const pulseA=s>4.65&&s<6.0?sin(pulseT*PI)*0.95:0.0;
+    const haloArc=smooth(3.5,5.1,s)*(1.0-smooth(6.0,6.9,s));
+    const zenithPow=lerp(0.72,1.28,smooth(1.1,4.2,s)*(1.0-awakeOut*0.85));
+    return { dogVisible, dogScale, dogAngle, dogPos, breathe, zenithPos:[0,zenithY,lerp(-0.04,0.05,descend)], wrap, channelGlow, statueGlow, pulseR, pulseA, haloArc, zenithPow };
+  }
+
+  function drawDims(vp, w, h, dpr, zPos){
+    octx.clearRect(0, 0, w, h);
+    if (!state.showDims) return;
+    octx.save();
+    octx.font = `600 ${round(11.5 * dpr)}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+    const drawCallout=(a,b,label,off=[0,-10],anchor=null)=>{
+      const pa=projectPt(a,vp,w,h), pb=projectPt(b,vp,w,h); if(!pa||!pb)return;
+      octx.strokeStyle='rgba(255,214,120,0.92)'; octx.lineWidth=1.5*dpr; octx.setLineDash([4*dpr,3*dpr]);
+      octx.beginPath(); octx.moveTo(pa[0],pa[1]); octx.lineTo(pb[0],pb[1]); octx.stroke(); octx.setLineDash([]);
+      for(const p of [pa,pb]){ octx.fillStyle='#ffd678'; octx.beginPath(); octx.arc(p[0],p[1],2.8*dpr,0,TAU); octx.fill(); }
+      const mx=(anchor?anchor[0]:(pa[0]+pb[0])*0.5)+off[0]*dpr, my=(anchor?anchor[1]:(pa[1]+pb[1])*0.5)+off[1]*dpr;
+      const tw=octx.measureText(label).width+10*dpr, th=18*dpr;
+      octx.fillStyle='rgba(10,13,19,0.86)'; octx.fillRect(mx-tw/2,my-th/2,tw,th);
+      octx.strokeStyle='rgba(255,214,120,0.62)'; octx.lineWidth=1*dpr; octx.strokeRect(mx-tw/2,my-th/2,tw,th);
+      octx.fillStyle='#fff2cf'; octx.textAlign='center'; octx.textBaseline='middle'; octx.fillText(label,mx,my);
+    };
+    const e = state.exploded;
+    if (e > 0.5) {
+      drawCallout([1.35, 0.05, 0.0],  [1.92, 0.05, 0.0],  '1. Foundation + Dais',      [76, 0]);
+      drawCallout([1.05, 0.28, 0.20], [1.75, 0.28, 0.20], '2. Carved Channels',        [70, 0]);
+      drawCallout([1.15, 0.62, -0.10],[1.78, 0.62, -0.10],'3. Marker Stones + Pennants',[88, 0]);
+      drawCallout([0.62, 0.72, 0.22], [1.35, 0.72, 0.22], '4. Plush Bed + Blanket',    [78, 0]);
+      drawCallout([0.62, 1.48, -1.08],[1.25, 1.48, -1.08],'5. Guardian Statues (x3)',  [86, 0]);
+      drawCallout([0.28, 1.75, 0.04], [1.05, 1.75, 0.04], '6. Zenith Core + Ribbons',  [86, -4]);
+    } else if (state.camKey === 'front') {
+      drawCallout([-1.36, 0.04, 0], [1.36, 0.04, 0], 'Ø 2.72 m deck', [0, 22]);
+      drawCallout([-0.56, 0.26, 0.07], [0.56, 0.26, 0.07], '1.12 m bed', [0, -14]);
+      drawCallout([0.0, 0.0, -0.80], [0.0, 1.34, -0.80], '1.34 m apex', [62, -16]);
+      drawCallout([0.95, 0.08, -0.10], [0.95, 0.61, -0.10], '0.53 m stone', [58, 0]);
+      drawCallout([-0.95, 0.25, -0.10], [-0.95, 0.78, -0.10], '0.78 m hover', [-58, -10]);
+    } else if (state.camKey === 'side') {
+      drawCallout([0, 0.02, 1.48], [0, 0.02, -1.24], '2.72 m depth', [0, 22]);
+      drawCallout([0, 0.0, -0.80], [0, 1.34, -0.80], '1.34 m apex', [-58, -12]);
+      drawCallout([0, 0.08, 0.07], [0, zPos[1], -0.04], `${zPos[1].toFixed(2)} m hover`, [58, -12]);
+      drawCallout([0, 0.08, 0.07], [0, 0.25, 0.07], '0.17 m rim', [50, 2]);
+      drawCallout([0, 0.08, -0.10], [0, 0.61, -0.10], '0.53 m', [-40, -10]);
+    } else if (state.camKey === 'top') {
+      drawCallout([-1.36, 0.08, 0.0], [1.36, 0.08, 0.0], 'Ø 2.72 m', [0, -104]);
+      drawCallout([-0.56, 0.25, 0.07], [0.56, 0.25, 0.07], '1.12 m bed', [0, 14]);
+      drawCallout([-0.34, 0.08, 1.46], [0.34, 0.08, 1.46], 'open front apron', [0, 16]);
+      drawCallout([-0.60, 0.90, -0.58], [0.60, 0.90, -0.58], '1.20 m statue span', [0, -28]);
+    }
+    octx.restore();
+  }
+
+  function render(now){
+    resize();
+    const t=now*0.001, dt=state._last?min(0.05,t-state._last):0.016; state._last=t; state.time+=dt;
+    if(state.playing){ state.seq+=dt*0.72; if(state.seq>=7.0){state.seq=0;state.playing=false;} syncUI(); }
+    const w=canvas.width, h=canvas.height, aspect=w/max(1,h), dpr=min(window.devicePixelRatio||1,2), P=VARIANTS[state.variant];
+    const skyTop=[lerp(P.duskTop[0],P.skyTop[0],state.amb),lerp(P.duskTop[1],P.skyTop[1],state.amb),lerp(P.duskTop[2],P.skyTop[2],state.amb)];
+    const skyBot=[lerp(P.duskBot[0],P.skyBot[0],state.amb),lerp(P.duskBot[1],P.skyBot[1],state.amb),lerp(P.duskBot[2],P.skyBot[2],state.amb)];
+    const camPos=[state.target[0]+sin(state.yaw)*cos(state.pitch)*state.dist, state.target[1]+sin(state.pitch)*state.dist, state.target[2]+cos(state.yaw)*cos(state.pitch)*state.dist];
+    const proj=state.ortho?m4Ortho(-state.orthoH*aspect*0.5,state.orthoH*aspect*0.5,-state.orthoH*0.5,state.orthoH*0.5,0.1,30):m4Persp(0.66,aspect,0.1,40);
+    const view=m4LookAt(camPos,state.target), vp=m4Mul(proj,view);
+    const camR=vNorm([view[0],view[4],view[8]]), camU=vNorm([view[1],view[5],view[9]]);
+    const sq=evalSequence(state.seq), e=state.exploded;
+
+    gl.viewport(0,0,w,h); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(progSky);
+    gl.uniform3fv(uSky.top,skyTop); gl.uniform3fv(uSky.bot,skyBot); gl.uniform1f(uSky.amb,state.amb);
+    gl.bindVertexArray(skyVao); gl.drawArrays(gl.TRIANGLES,0,3);
+
+    gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.useProgram(progSolid);
+    gl.uniformMatrix4fv(uS.uVP,false,vp); gl.uniform3fv(uS.uCamPos,camPos); gl.uniform3fv(uS.uZenithPos,sq.zenithPos);
+    gl.uniform1f(uS.uZenithPow,sq.zenithPow); gl.uniform1f(uS.uChannelGlow,sq.channelGlow); gl.uniform1f(uS.uStatueGlow,sq.statueGlow);
+    gl.uniform1f(uS.uPulseR,sq.pulseR); gl.uniform1f(uS.uPulseA,sq.pulseA); gl.uniform1f(uS.uAmb,state.amb);
+    gl.uniform3fv(uS.uSkyTop,skyTop); gl.uniform3fv(uS.uSkyBot,skyBot); gl.uniform1f(uS.uTime,state.time); gl.uniform1i(uS.uPass,0);
+
+    const drawM=(m,model=m4Id(),cull=true)=>{ if(cull)gl.enable(gl.CULL_FACE);else gl.disable(gl.CULL_FACE); gl.uniformMatrix4fv(uS.uModel,false,model); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_INT,0); };
+    drawM(meshes.ground, m4Translate(0,-e*0.26,0), false);
+    drawM(meshes.foundation, m4Id(), false);
+    drawM(meshes.pillars, m4Translate(0,e*0.34,0), true);
+    drawM(meshes.pennants, m4Translate(0,e*0.42,e*0.24), false);
+    drawM(meshes.statues, m4Translate(0,e*0.72,-e*0.34), true);
+    drawM(meshes.bed, m4Translate(0,e*0.56,e*0.18), false);
+    if(sq.dogVisible&&sq.dogScale>0.01){
+      drawM(pranaMesh, m4Mul(m4Translate(sq.dogPos[0],sq.dogPos[1]+e*0.56,sq.dogPos[2]+e*0.18),m4Mul(m4RotY(sq.dogAngle),m4Scale(sq.dogScale,sq.dogScale*sq.breathe,sq.dogScale))), false);
+    }
+
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA,gl.ONE); gl.depthMask(false); gl.disable(gl.CULL_FACE);
+    gl.uniform1i(uS.uPass,1); gl.uniformMatrix4fv(uS.uModel,false,m4Translate(0,e*0.22,0));
+    gl.bindVertexArray(meshes.channels.vao); gl.drawElements(gl.TRIANGLES,meshes.channels.count,gl.UNSIGNED_INT,0);
+
+    gl.useProgram(progFx); gl.uniformMatrix4fv(uF.vp,false,vp); gl.uniform1f(uF.time,state.time);
+    const Z=sq.zenithPos;
+    dynDistort.reset();
+    if(sq.haloArc>0.01||e>0.5){
+      const hp=[]; for(let i=0;i<=32;i++){ const a=lerp(-PI*0.62,PI*0.62,i/32); hp.push([sin(a)*0.62,0.74+cos(a)*0.58+e*0.72,-0.94-e*0.34]); }
+      dynDistort.addRibbon(hp,(t)=>0.075*sin(t*PI),lerp(0.10,0.44,sq.haloArc),camPos);
+      gl.uniform3fv(uF.c1,[1.0,0.58,0.12]); gl.uniform3fv(uF.c2,[1.0,0.86,0.46]); gl.uniform1i(uF.mode,3); dynDistort.flush();
+    }
+    dynDistort.reset(); dynDistort.addBillboard(Z, 0.44+0.05*sin(state.time*1.4), 0.30+0.25*sq.wrap, camR, camU);
+    gl.uniform3fv(uF.c1,[0.96,0.84,0.58]); gl.uniform3fv(uF.c2,[1.0,0.95,0.82]); gl.uniform1i(uF.mode,2); dynDistort.flush();
+
+    dynRibbons.reset();
+    const rC=[
+      {rx:0.22,ry:0.068,rz:0.22,tx:0.46,tz:0.28,sp:0.82,ph:0.0,w:0.032},
+      {rx:0.25,ry:0.085,rz:0.20,tx:-0.52,tz:0.60,sp:-0.68,ph:1.9,w:0.025},
+      {rx:0.19,ry:0.11,rz:0.24,tx:0.95,tz:-0.34,sp:0.58,ph:3.7,w:0.024},
+      {rx:0.28,ry:0.058,rz:0.28,tx:-0.20,tz:-0.45,sp:0.44,ph:5.1,w:0.022},
+    ];
+    for(let r=0;r<rC.length;r++){
+      const c=rC[r], pts=[], isW=r>=2&&sq.wrap>0.01;
+      for(let i=0;i<=40;i++){
+        const u=i/40, a=u*TAU*0.86+state.time*c.sp+c.ph;
+        let p=[cos(a)*c.rx, sin(a+c.ph)*c.ry+sin(a*2+state.time)*0.015, sin(a)*c.rz];
+        p=vAdd(Z, rotZ(rotX(p, c.tx+0.11*sin(state.time*0.5+r)), c.tz));
+        if(isW){
+          const wa=lerp(-0.6,PI*1.65,u)+state.time*(r===2?0.52:-0.40)+r*1.6, wr=r===2?0.35:0.43;
+          p=vLerp(p,[cos(wa)*wr, 0.20+0.07*sin(wa*2-state.time)+(r===2?0.04:0)+e*0.56, 0.07+sin(wa)*wr*0.86+e*0.18], sq.wrap);
+        }
+        pts.push(p);
+      }
+      dynRibbons.addRibbon(pts,(t)=>c.w*(0.45+0.85*sin(t*PI)), 0.56+0.34*sq.wrap, camPos);
+    }
+    gl.uniform3fv(uF.c1,[1.0,0.58,0.12]); gl.uniform3fv(uF.c2,[1.0,0.92,0.68]); gl.uniform1i(uF.mode,0); dynRibbons.flush();
+
+    dynGlow.reset(); dynGlow.addBillboard(Z, 0.32+0.05*sq.wrap, 0.94, camR, camU);
+    gl.uniform3fv(uF.c1,[1.0,0.62,0.16]); gl.uniform3fv(uF.c2,[1.0,0.98,0.88]); gl.uniform1i(uF.mode,1); dynGlow.flush();
+
+    dynMotes.reset();
+    for(const m of motes){
+      const cyc=(m.rise+state.time*m.speed*0.18)%1.0, a=m.angle+state.time*m.speed*0.42, rad=m.rad*(0.85+0.28*sq.wrap)*(1-cyc*0.25);
+      dynMotes.addBillboard([sin(a)*rad,0.18+cyc*1.12+e*0.65,0.05+cos(a)*rad], m.size*(0.7+0.4*sin(state.time*2.5+m.phase)), sin(cyc*PI)*(0.52+0.42*sq.wrap), camR, camU);
+    }
+    gl.uniform3fv(uF.c1,[1.0,0.66,0.18]); gl.uniform3fv(uF.c2,[1.0,0.94,0.72]); gl.uniform1i(uF.mode,1); dynMotes.flush();
+
+    gl.depthMask(true); gl.disable(gl.BLEND);
+    drawDims(vp, w, h, dpr, sq.zenithPos);
+    requestAnimationFrame(render);
+  }
+
+  window.__SANCTUARY__ = {
+    set(opts={}){
+      if(opts.cam)setCamPreset(opts.cam);
+      if(typeof opts.seq==='number'){state.playing=false;state.seq=opts.seq;}
+      if(typeof opts.amb==='number')state.amb=opts.amb;
+      if(opts.variant){state.variant=opts.variant;rebuildVariant();}
+      if(typeof opts.dims==='boolean')state.showDims=opts.dims;
+      if(typeof opts.hud==='boolean')state.hud=opts.hud;
+      if(typeof opts.exploded==='number')state.exploded=opts.exploded;
+      if(typeof opts.time==='number')state.time=opts.time;
+      syncUI();
+    }
+  };
+  syncUI();
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>

@@ -1,6 +1,7 @@
 /* Region 1A below the overlook: the massif, the driveway, and the three branches. Graybox.
    Coordinates relative to awakening: x across, s forward toward the house (world -Z), h above the driveway.
    The ground itself is in terrain.js; what stands on it is here. */
+import { sanctuary } from './sanctuary.js';
 import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
@@ -415,11 +416,12 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     wall(u, s, .11, .11, h - .2, h + 2.6, true, true);
     k.lathe(x, -s, h, [[.62, .005], [.56, .02], [0, .022]], 'paint', shade(terra, .6), 16);
   }
-  /* dog beds */
+  /* dog beds, each in its Guardian Sanctuary: open toward the street, the way one comes, and the way one wakes facing */
   for (const [x, s] of BEDS) {
     const y = at(x, s);
-    k.lathe(x, -s, y, [[.52, 0], [.56, .1], [.47, .16], [.38, .09]], 'paint', shade(blue, 1.1), 18);
-    k.lathe(x, -s, y, [[.38, .085], [0, .095]], 'paint', cream, 18);
+    k.at(ox + x, by + y, oz - s); sanctuary(k); k.at(ox, by, oz);
+    wall(x, s + .86, .82, .4, y - .3, y + 1.2, false, true); /* the three guardians and their dais */
+    for (const e of [-1, 1]) wall(x + e * .95, s + .1, .14, .14, y - .3, y + .55, false, true); /* the marker stones */
   }
 
   /* ---- pass 4: walls, rims, gateways and the things that close the yard up into places ---- */
@@ -513,6 +515,9 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));
     return { body, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
   });
+  /* the Zenith light over each bed: it hangs high, and comes down to whoever rests there */
+  const zeniths = BEDS.map(() => mobile((kit) => { for (const [r, col] of [[.075, [1.6, 1.25, .6]], [.045, [2.4, 2.2, 1.7]]]) kit.lathe(0, 0, 0, [[0, -r], [r * .72, -r * .72], [r, 0], [r * .72, r * .72], [0, r]], 'paint', col, 12); }));
+  let resting = -1;
   let invulnerable = 0, rider = null;
   const events = [];
   const downed = (g) => entities.find((e) => e.bridge === g).taken;
@@ -547,7 +552,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
       events.push(e);
       if (e.what === 'hurt' && invulnerable <= 0) {
         knockBack(body, ox + e.from[0], oz - e.from[1], IMPACT, !!e.lunge); invulnerable = IMPACT.immunity; state.hearts -= IMPACT.damage;
-        if (state.hearts <= 0) { const [x, s] = BEDS[state.bed]; body.place(ox + x, by + at(x, s), oz - s, PI); state.hearts = 3; machines.reset(); events.push({ what: 'down' }); break; }
+        if (state.hearts <= 0) { const [x, s] = BEDS[state.bed]; body.place(ox + x, by + at(x, s), oz - s, 0); state.hearts = 3; machines.reset(); events.push({ what: 'down' }); break; }
       } else if (e.what === 'off' || e.what === 'hop') { body.v[1] = body.push(e.what === 'off' ? .4 : .3); body.ground = false; body.rising = false; }
     }
     machines.events.length = 0;
@@ -555,6 +560,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   function nip(body) { rider = body; if (api.quiet) return false; return machines.nip(who(body), machineYaw(body.yaw)); }
   function draw(below) {
     put(pot, ...along(lift.u), below || lift.rider);
+    BEDS.forEach(([x, s], n) => put(zeniths[n], x, s, at(x, s) + (resting === n ? .47 : .78) + .02 * sin(Date.now() / 640 + n), below));
     machines.foes.forEach((f, n) => {
       const L = looks[n], y = f.h, on = below && f.state !== 'off', jolt = f.flash > 0 ? sin(f.flash * 90) * .05 : 0, vac = f.kind === 'vacuum';
       put(L.body, f.x + jolt, f.s, y, below);
@@ -602,6 +608,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     const seen = state.seen; if (below && S > 71 && H < 1.5) seen.drive = true; if (X < -21.5 && S > 80.5 && S < 106 && X > -62) seen.garden = true;
     if (X > HOLLOW.x0 && X < HOLLOW.x1 && S > HOLLOW.s0 && S < HOLLOW.s1 - .35 && H < 1) seen.cave = true; if (hypot(X - THRESHOLD[0], S - THRESHOLD[1]) < 1.2 && H < 1) seen.threshold = true;
     bridges.forEach((g, n) => { g.mesh.show(below && downed(g)); waiting[n].mesh.show(below && !downed(g)); });
+    resting = BEDS.findIndex(([x, s]) => hypot(x - X, s - S) < .55 && abs(H - at(x, s)) < .3);
     BEDS.forEach(([x, s], n) => { if (hypot(x - X, s - S) < .55 && abs(H - at(x, s)) < .3 && (state.bed !== n || state.hearts < 3)) { state.bed = n; state.hearts = 3; machines.reset(); ui?.toast?.('Dog bed: rested. The machines are back on'); } });
     draw(below);
   }
