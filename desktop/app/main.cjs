@@ -3,7 +3,7 @@ const { join } = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { readdirSync, readFileSync, writeFileSync, mkdirSync } = require('node:fs');
 
-const TITLE = 'Working Title Corgi Game';
+const TITLE = 'A Little Infinity';
 const CHROME_HEIGHT = 38;
 const root = join(__dirname, 'play');
 const files = new Set(readdirSync(root, { recursive: true, withFileTypes: true })

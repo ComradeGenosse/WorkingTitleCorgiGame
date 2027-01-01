@@ -72,7 +72,7 @@
   }
 
   /* ---------------- Mesh Builder ---------------- */
-  class MeshBuilder {
+  export class MeshBuilder {
     constructor() { this.P = []; this.N = []; this.C = []; this.M = []; this.U = []; this.I = []; }
     vert(p, n, c, mat = 0, u = 0, v = 0) {
       this.P.push(p[0], p[1], p[2]); this.N.push(n[0], n[1], n[2]);

@@ -1,6 +1,6 @@
 # Story
 
-*The game has no name yet: "Working title". This story replaces ["The Great Cleanening"](archive/story-rover.md).*
+*The game is called "A Little Infinity". This story replaces ["The Great Cleanening"](archive/story-rover.md).*
 
 A black star falls into the yard, magic changes the world, and a prophecy that has waited thousands of years for three mighty wolves gets three corgis.
 

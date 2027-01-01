@@ -32,19 +32,21 @@ fn cas(f: FP, c: i32, p: vec3<f32>) -> vec3<f32> { let q = vec4<f32>(p, 1.0);
   if (c == 2) { return vec3<f32>(dot(F.c2x, q), dot(F.c2y, q), dot(F.c2z, q)); } return vec3<f32>(dot(F.c3x, q), dot(F.c3y, q), dot(F.c3z, q)); } // -1 … 1 across the square, depth 0 … 1
 fn cas_pick(f: FP, p: vec3<f32>, edge: f32) -> vec4<f32> { for (var c = 0; c < 4; c++) { let q = cas(f, c, p); if (max(abs(q.x), abs(q.y)) < 1.0 - edge && q.z < 1.0) { return vec4<f32>(q, f32(c)); } } return vec4<f32>(0.0, 0.0, 0.0, -1.0); }
 fn cas_uv(xy: vec2<f32>, c: f32) -> vec2<f32> { let t = vec2<f32>(c % 2.0, floor(c * 0.5)); return (vec2<f32>(xy.x, -xy.y) * 0.5 + 0.5 + t) * 0.5; }
+// the title picture (src/title/) has one warm pool of light and night around it; everywhere else this is 1
+fn pool(f: FP, p: vec3<f32>) -> f32 { if (F.poolA.z <= 0.0) { return 1.0; } let q = (p.xz - F.sun.xz * (p.y / max(F.sun.y, 0.2)) - F.poolA.xy) * F.poolA.zw; /* where this ray of light would meet the ground */ return mix(F.poolD.w, 1.0, smoothstep(1.0, 0.30, length(q))); }
 // quick: four soft samples. For grass, hair and leaves, where every blade gets one answer
 fn sun_quick(f: FP, sm: texture_depth_2d, ss: sampler_comparison, p: vec3<f32>, r: f32, bias: f32) -> f32 {
-  let q = cas_pick(f, p, 0.02); if (q.w < 0.0) { return 1.0; } let tx = F.cTexel[i32(q.w)]; let px = 1.6 / 2048.0; var s = 0.0; let z = q.z - (bias + 1.6 * tx) / F.cFar[i32(q.w)]; /* the coarser the shadow picture, the further off it a thing has to be, or it shades itself */
-  for (var i = 0.0; i < 4.0; i += 1.0) { s += textureSampleCompareLevel(sm, ss, cas_uv(q.xy + vogel(i, 4.0, r * 6.283) * px * 2.0, q.w), z); } return s * 0.25; }
+  let here = pool(f, p); let q = cas_pick(f, p, 0.02); if (q.w < 0.0) { return here; } let tx = F.cTexel[i32(q.w)]; let px = 1.6 / 2048.0; var s = 0.0; let z = q.z - (bias + 1.6 * tx) / F.cFar[i32(q.w)]; /* the coarser the shadow picture, the further off it a thing has to be, or it shades itself */
+  for (var i = 0.0; i < 4.0; i += 1.0) { s += textureSampleCompareLevel(sm, ss, cas_uv(q.xy + vogel(i, 4.0, r * 6.283) * px * 2.0, q.w), z); } return s * 0.25 * here; }
 // A dog asks for the shadow of the world 1.35 m closer to the sun than she is, so that she does not find her own there (her coat has a finer picture of that). Blocks that stand nearer are asked one by one
 fn near_sun(f: FP, p: vec3<f32>) -> f32 { var lit = 1.0; let d = F.sun.xyz; for (var k = 0u; k < 8u; k++) { let a = (*f)[${slot.wall_0}u + k * 2u]; if (a.w < 0.5) { break; } let u = (a.xyz - p) / d; let v = ((*f)[${slot.wall_0}u + 1u + k * 2u].xyz - p) / d; let lo = min(u, v); let hi = max(u, v); let t0 = max(max(lo.x, max(lo.y, lo.z)), 0.0); let t1 = min(hi.x, min(hi.y, hi.z)); lit *= 1.0 - smoothstep(0.0, 0.012 + 0.022 * t0, t1 - t0) * step(t0, 1.35); } return lit; }
 // fine: first looks how far away the thing is that casts the shadow, then blurs accordingly, as the size of the sun demands
 fn sun_soft(f: FP, sm: texture_depth_2d, ss: sampler_comparison, p0: vec3<f32>, n: vec3<f32>, r: f32) -> f32 {
-  var q = cas_pick(f, p0, 0.03); if (q.w < 0.0) { return 1.0; } let c = i32(q.w); let tx = F.cTexel[c]; let nl = sat(dot(n, F.sun.xyz)); let p = p0 + n * tx * (1.4 + 1.6 * (1.0 - nl)); q = vec4<f32>(cas(f, c, p), q.w);
+  let here = pool(f, p0); var q = cas_pick(f, p0, 0.03); if (q.w < 0.0) { return here; } let c = i32(q.w); let tx = F.cTexel[c]; let nl = sat(dot(n, F.sun.xyz)); let p = p0 + n * tx * (1.4 + 1.6 * (1.0 - nl)); q = vec4<f32>(cas(f, c, p), q.w);
   let depth = F.cFar[c]; let world = 2048.0 * tx * 0.5; let size = 0.011; let look = min(0.20, 26.0 * tx) / world; let dim = vec2<f32>(textureDimensions(sm)); var near = 0.0; var hits = 0.0; let z = q.z - 0.6 * tx / depth;
   for (var i = 0.0; i < 10.0; i += 1.0) { let u = cas_uv(q.xy + vogel(i, 10.0, r * 6.283) * look, q.w); let d = textureLoad(sm, vec2<i32>(u * dim), 0); if (d < z) { near += d; hits += 1.0; } }
-  if (hits < 0.5) { return 1.0; } let gap = (z - near / hits) * depth; let wide = clamp(gap * size, 1.3 * tx, 30.0 * tx) / world; var s = 0.0;
-  for (var i = 0.0; i < 14.0; i += 1.0) { s += textureSampleCompareLevel(sm, ss, cas_uv(q.xy + vogel(i, 14.0, r * 6.283 + 1.3) * wide, q.w), z); } return s / 14.0; }
+  if (hits < 0.5) { return here; } let gap = (z - near / hits) * depth; let wide = clamp(gap * size, 1.3 * tx, 30.0 * tx) / world; var s = 0.0;
+  for (var i = 0.0; i < 14.0; i += 1.0) { s += textureSampleCompareLevel(sm, ss, cas_uv(q.xy + vogel(i, 14.0, r * 6.283 + 1.3) * wide, q.w), z); } return s / 14.0 * here; }
 `;
 
 // What the coat of a dog does to sunlight: three pictures seen from the sun, one tile per dog: her bare body, her nearest hair, and how much hair lies in the first 2, 5, 13 and 30 mm behind it.
