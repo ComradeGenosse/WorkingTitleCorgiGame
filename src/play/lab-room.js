@@ -22,6 +22,7 @@ export const STATIONS = {
   'Sprinkler bay': { x: 32, foes: [['sprinkler', 0, 0, Math.PI]] },
   'Mixed encounter': { x: 48, foes: [['vacuum', -2, 0], ['vacuum', 2, 1], ['sprinkler', 0, 2, Math.PI]] },
   'Steps and obstacles': { x: 64, foes: [['vacuum', 2, -0.5], ['sprinkler', 0, 1, Math.PI]] },
+  'Mushroom grove': { x: 150, foes: [['mushroom', -1.8, 2.4, Math.PI, 'zenith'], ['mushroom', 0, 2.4, Math.PI, 'neutral'], ['mushroom', 1.8, 2.4, Math.PI, 'nadir']] },
   'Boss arena': { x: 88, half: 11, foes: [] },
   /* five trainers that keep to their places, one way of attacking each: walk up to one */
   [PARRY_STATION]: { x: 130, half: 8, startZ: 4.2, trial: true, post: 1.9, foes: [['trainer', -6, 0, 0, 'Fast'], ['trainer', -3, 0, 0, 'Slow'],
@@ -53,7 +54,7 @@ export class LabRoom extends Room {
     super(layout());
     this.attack = { ...NIP };
     this.impact = { ...IMPACT };
-    this.kinds = { vacuum: { ...KINDS.vacuum }, sprinkler: { ...KINDS.sprinkler }, dummy: { r: 0.29, top: 0.48, hp: 30 }, trainer: { ...TRAINER } };
+    this.kinds = { vacuum: { ...KINDS.vacuum }, mushroom: { ...KINDS.mushroom }, sprinkler: { ...KINDS.sprinkler }, dummy: { r: 0.29, top: 0.48, hp: 30 }, trainer: { ...TRAINER } };
     this.pattern = 'Standard';
     this.maxHealth = 3;
     this.station = TRIAL_STATION;
@@ -73,7 +74,7 @@ export class LabRoom extends Room {
     this.lastNip = null;
     this.log = [];
     this.trial.reset();
-    this.machines = makeFoes(station.foes.map(([kind, x, s, yaw]) => [kind, station.x + x, s, yaw]),
+    this.machines = makeFoes(station.foes.map(([kind, x, s, yaw, extra]) => [kind, station.x + x, s, yaw, extra]),
       (x, s) => this.floor(x, -s, Infinity), undefined, this.kinds);
     this.machines.foes.forEach((f, n) => { if (f.kind === 'trainer') this.teach(f, station.foes[n][4], station.post); });
   }
@@ -92,13 +93,15 @@ export class LabRoom extends Room {
     if (!f.own && this.pattern === 'Mixed') f.K = patterned(this.kinds.trainer, MIXED[++f.turnNo % MIXED.length]);
   }
 
-  spawn(kind) {
+  /* kind: a foe's, for a mushroom with its alignment after a colon */
+  spawn(name) {
+    const [kind, align] = name.split(':');
     const { foes } = this.machines;
     if (foes.length >= MAX_FOES || !this.kinds[kind] || (kind === 'trainer') !== this.isTrial) return false;
     const n = foes.length;
     const { x } = STATIONS[this.station];
     const s = Math.floor(n / 5) * 1.05 + 1.2;
-    const foe = this.machines.spawn(kind, x + (n % 5 - 2) * 1.45, s, Math.PI);
+    const foe = this.machines.spawn(kind, x + (n % 5 - 2) * 1.45, s, Math.PI, align);
     if (kind === 'trainer') this.teach(foe);
     return true;
   }

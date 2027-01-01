@@ -9,6 +9,8 @@
 - **1A. Driveway & Front Yard** *(hub)* — driveway, front lawn, flower garden, mailbox, porch, locked house exterior (entered later in [Region 3](3-house-and-the-past.md)). Sightlines show future locks upfront: locked house, cracked wall, low gap, far switch.
 - **1B. The Garage** — parked cars, cardboard boxes, automatic car lifts, tool shelves, cracked drywall, rafters, and Koba's crate throne. The blast flung Koba here, now a kingdom of living machines.
 
+**Zenith mushrooms** stand in the front yard: too much life in them. Beaten, they are ordinary mushrooms again. See [combat.md](../combat.md).
+
 ## Challenges
 
 - crawling underneath parked cars (Belly Slide / Squeeze Thru)

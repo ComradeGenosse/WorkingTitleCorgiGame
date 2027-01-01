@@ -15,6 +15,10 @@ export function influence(x,s) {
   return Math.max(-1,Math.min(1,sum));
 }
 
+/* where the mushrooms of Region 1A stand (hub.js). What lies by them has more of the Zenith in it, whatever the fields say */
+export const GROVES = [[-9.1, 74], [-17, 93], [-8.8, 97.5]];
+const groveRocks = [[-7.4,75.4,.4], [-7.2,72.4,.34], [-19,92,.5], [-15.2,94.4,.38], [-10.9,98.4,.42], [-6.8,96.5,.36]];
+
 /* Small groups beside the authored route, never added to the collision list. */
 const groups = [
   [-2.1,37,'plant',.47], [-7,49,'bloom',.78], [3.7,54,'rock',.48],
@@ -32,7 +36,8 @@ const palette={
 export function scatter(k,ground) {
   function place(x,s,name,size,angle) {
     if(Math.hypot(...ground.slope(x,s))>.72) return;
-    const y=ground.height(x,s)-size*.075, force=influence(x,s);
+    const y=ground.height(x,s)-size*.075, field=influence(x,s);
+    const force=GROVES.some(([a,b])=>Math.hypot(x-a,s-b)<4)?Math.max(.85,Math.abs(field)):field;
     const ca=Math.cos(angle), sa=Math.sin(angle);
     for(const {p,n,i,material} of models[name]){
       const start=k.P.length/3;
@@ -55,6 +60,7 @@ export function scatter(k,ground) {
       for(const index of i) k.I.push(start+index);
     }
   }
+  groveRocks.forEach(([x,s,size],i)=>place(x,s,'rock',size,i*1.3));
   groups.forEach(([x,s,name,size],i)=>{
     place(x,s,name,size,i*2.4);
     for(let j=0;j<4;j++){

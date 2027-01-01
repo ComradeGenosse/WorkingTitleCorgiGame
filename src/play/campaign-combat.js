@@ -36,11 +36,11 @@ export class CampaignCombat extends LabCombatTrial {
     });
     this.hub = hub;
     for (const foe of hub.machines.foes) {
-      const hp = foe.kind === 'vacuum' ? 10 : 6;
+      const hp = foe.K.mover ? 10 : 6;
       if (foe.plain) continue;
       foe.plain = foe.K = { ...foe.K, hp };
       foe.hp = hp;
-      if (foe.kind === 'vacuum') foe.next = (f) => { f.K = attack(f.plain, MIXED[f.turns++ % MIXED.length]); };
+      if (foe.K.mover) foe.next = (f) => { f.K = attack(f.plain, MIXED[f.turns++ % MIXED.length]); };
     }
   }
 
@@ -56,7 +56,7 @@ export class CampaignCombat extends LabCombatTrial {
   /* only the lunge of a vacuum can be parried; touching it before is not a blow, and a sprinkler has none */
   impactIn(foe, gap) {
     const { K, state } = foe, reach = K.r + CONTACT.padding;
-    if (foe.kind !== 'vacuum' || K.parry === false || (state !== 'wind' && state !== 'lunge')) return null;
+    if (!K.mover || K.parry === false || (state !== 'wind' && state !== 'lunge')) return null;
     if (-gap.height <= -CONTACT.below || -gap.height >= K.top + CONTACT.above) return null;
     let far = gap.d - reach, wait = max(0, K.wind - foe.since), left = K.lungeFor;
     if (state === 'wind' && far <= 0) return null;
@@ -92,7 +92,7 @@ export class CampaignCombat extends LabCombatTrial {
     const airSnap = name.startsWith('Air snap');
     if (airSnap && airborne && foe.airHits >= 2) return false;
     const counter = name === 'Counter' && foe.state === 'stagger' && this.time < foe.counterUntil;
-    const launch = name === 'Launcher' && foe.kind === 'vacuum' && !airborne && !['wind', 'lunge'].includes(foe.state);
+    const launch = name === 'Launcher' && foe.K.mover && !airborne && !['wind', 'lunge'].includes(foe.state);
     const yaw = gap.d > 0.05 ? gap.yaw : action.yaw;
     const damage = max(1, round((name === 'Counter' && !counter ? 2 : action.damage) * feel.damage));
     this.hub.machines.strike(foe, damage, sin(yaw), cos(yaw), action.push * feel.push, launch ? feel.launchSpeed : 0);

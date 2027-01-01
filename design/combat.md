@@ -12,6 +12,21 @@
 
 **Proposal:** appearing next to an enemy after a switch counts as a small hit, so that switching is worth it in a fight.
 
+## The mushroom: one creature, two manifestations (1 January 2027)
+
+The same creature, taken by either of two opposing forces. One model, one way of moving, one way of fighting; which force has it is set on each one.
+
+| | Looks | Says | Where |
+|---|---|---|---|
+| **Zenith** | gold veins that pulse, glowing gold eyes, gold fragments circling | too much life, energy and growth; not evil | Region 1A, the first time one meets it |
+| **Nadir** | dark violet, dark veins, violet eyes, dark fragments circling | the opposing force | first met in `3A. Inside the House`; may be placed in later regions after that |
+| **Beaten, either one** | an ordinary mushroom, small and asleep | its natural balance is back | |
+
+- Neither gold nor darkness is purification. Beating one takes away whichever it had.
+- The point: the golden energy is met first, without knowing what it does. Meeting the Nadir's one later, one should know it as the same creature under an opposite force. Both extremes disrupt; the goal is to restore balance, not to destroy darkness.
+- Both fight the same for now. Differences of behaviour or numbers go in `ALIGNMENTS` in `src/play/foes.js`.
+- To place one: `['mushroom', x, s, 0, 'zenith']`, or `'nadir'`, in `FOES` (`src/yard/hub.js`).
+
 ## Bosses (5 total)
 
 Trimmed on 27 December 2026: **The Drain King** and **The Washing Machine** were cut to keep the game manageable; **The Hair Dryer** stays as the Region 3A House boss.

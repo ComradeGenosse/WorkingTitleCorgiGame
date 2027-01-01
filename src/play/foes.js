@@ -5,23 +5,32 @@ import { NIP, JET, CONTACT } from './combat.js';
 const { hypot, sin, cos, atan2, abs, min, max, PI } = Math, wrap = (a) => a - 2 * PI * Math.round(a / (2 * PI));
 
 export const KINDS = {
-  vacuum: { r: 0.34, top: 0.2, see: 3.8, leash: 6.5, patrol: 0.6, chase: 2.1, wind: 0.55, lunge: 5.2, lungeFor: 0.3, tired: 1.0, hp: 3, dizzy: 4.5, cue: { at: [0, 0.16, 0.34], scale: 0.95 } },
+  vacuum: { mover: true, r: 0.34, top: 0.2, see: 3.8, leash: 6.5, patrol: 0.6, chase: 2.1, wind: 0.55, lunge: 5.2, lungeFor: 0.3, tired: 1.0, hp: 3, dizzy: 4.5, cue: { at: [0, 0.16, 0.34], scale: 0.95 } },
+  mushroom: { mover: true, r: 0.22, top: 0.5, see: 3.4, leash: 5.5, patrol: 0.45, chase: 1.7, wind: 0.7, lunge: 4.6, lungeFor: 0.34, tired: 1.2, hp: 3, dizzy: 5, cue: { at: [0, 0.3, 0.22], scale: 0.95 } },
   sprinkler: { r: 0.2, top: 0.46, reach: 3.0, jet: [0.30, 0.42], sweep: 1.25, period: 3.8, hp: 3, dizzy: 5, parry: false }
 };
+
+/* what an alignment changes about a mushroom's numbers. Nothing yet: both fight the same */
+export const ALIGNMENTS = { zenith: {}, nadir: {}, neutral: {} };
 
 export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   const foes = [];
   const events = [];
   function resetFoe(f) {
-    const start = { vacuum: 'patrol', dummy: 'idle', trainer: 'ready' };
+    const start = { vacuum: 'patrol', mushroom: f.align === 'neutral' ? 'idle' : 'patrol', dummy: 'idle', trainer: 'ready' };
     Object.assign(f, { x: f.home[0], s: f.home[1], h: ground(...f.home), yaw: f.base, state: start[f.kind] || 'run', t: f.n * 1.3, since: 0, hp: f.K.hp, flash: 0, dir: [0, 1], a: f.base, turns: 0 });
     if (f.plain) f.K = f.plain;
-    if (f.kind === 'vacuum') Object.assign(f, { vx: 0, vz: 0, vy: 0, airHits: 0, counterUntil: 0 });
+    if (f.K.mover) Object.assign(f, { vx: 0, vz: 0, vy: 0, airHits: 0, counterUntil: 0 });
     if (f.kind === 'trainer') Object.assign(f, { vx: 0, vy: 0, vz: 0, airHits: 0, armorUntil: 0,
       launchUntil: 0, counterUntil: 0, nextAttack: null, maxHp: f.K.hp });
   }
-  function spawn(kind, x, s, a = 0) {
+  /* align: a mushroom's, 'zenith' unless said; 'neutral' only stands there, to compare with */
+  function spawn(kind, x, s, a = 0, align) {
     const f = { kind, n: foes.length, home: [x, s], base: a, K: kinds[kind] };
+    if (kind === 'mushroom') {
+      f.align = align || 'zenith';
+      if (Object.keys(ALIGNMENTS[f.align]).length) f.K = { ...f.K, ...ALIGNMENTS[f.align] };
+    }
     resetFoe(f); foes.push(f); return f;
   }
   function reset() {
@@ -43,7 +52,7 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   /* who: { x, s, h, vy, ground, tall }. peace: she cannot be hurt just now */
   function step(dt, who, peace = false) {
     for (const f of foes) {
-      f.since += dt; f.flash = max(0, f.flash - dt); if (f.state === 'off' || f.kind === 'dummy') continue;
+      f.since += dt; f.flash = max(0, f.flash - dt); if (f.state === 'off' || f.kind === 'dummy' || f.align === 'neutral') continue;
       const K = f.K, dx = who.x - f.x, ds = who.s - f.s, d = hypot(dx, ds), dh = who.h - f.h;
       if (f.state === 'airborne') {
         const y = f.h;
@@ -65,7 +74,7 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
         f.yaw += dt * 9;
         /* jumping on the button */
         if (!who.ground && who.vy < 0 && d < K.r + 0.16 && dh > 0.02 && dh < K.top + 0.22) { turn(f, 'off'); events.push({ what: 'off', foe: f }); }
-        else if (f.since > K.dizzy) { f.hp = K.hp; turn(f, f.kind === 'vacuum' ? 'rest' : 'run'); events.push({ what: 'wakes', foe: f }); }
+        else if (f.since > K.dizzy) { f.hp = K.hp; turn(f, f.K.mover ? 'rest' : 'run'); events.push({ what: 'wakes', foe: f }); }
         continue;
       }
       if (f.kind === 'sprinkler') {
@@ -107,7 +116,7 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
       turn(f, 'airborne');
       Object.assign(f, { vx: dx * push, vz: dz * push, vy: launchSpeed, airHits: 0 });
     } else {
-      if (f.kind === 'vacuum' && !['wind', 'lunge'].includes(f.state)) roll(f, dx * push, -dz * push);
+      if (f.K.mover && !['wind', 'lunge'].includes(f.state)) roll(f, dx * push, -dz * push);
       if (!f.hp) turn(f, 'dizzy');
     }
   }
@@ -116,15 +125,15 @@ export function makeFoes(list, ground, blocked = () => false, kinds = KINDS) {
   function nip(who, yaw, attack = NIP) {
     let done = false;
     for (const f of foes) {
-      if (f.state === 'off' || f.state === 'dizzy') continue;
+      if (f.state === 'off' || f.state === 'dizzy' || f.align === 'neutral') continue;
       const dx = f.x - who.x, ds = f.s - who.s, d = hypot(dx, ds);
       if (d > f.K.r + attack.reach || abs(who.h - f.h) > attack.height || (d > f.K.r + attack.close && abs(wrap(atan2(dx, ds) - yaw)) > attack.angle)) continue;
       const before = f.hp, x = f.x, s = f.s;
       f.hp = max(0, f.hp - attack.damage); f.flash = 0.18; done = true;
-      if (f.kind === 'vacuum') roll(f, (dx / (d || 1)) * attack.knockback, (ds / (d || 1)) * attack.knockback);
+      if (f.K.mover) roll(f, (dx / (d || 1)) * attack.knockback, (ds / (d || 1)) * attack.knockback);
       const hit = { what: 'hit', foe: f, damage: before - f.hp, knockback: hypot(f.x - x, f.s - s) };
       if (f.hp <= 0 && f.kind !== 'dummy') { turn(f, 'dizzy'); hit.what = 'dizzy'; }
-      else if (f.kind === 'vacuum') turn(f, 'rest');
+      else if (f.K.mover) turn(f, 'rest');
       events.push(hit);
       if (f.kind === 'dummy' && f.hp === 0) f.hp = f.K.hp;
     }

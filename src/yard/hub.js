@@ -7,10 +7,12 @@ import { Kit } from './build.js';
 import { makeTerrain, massif, noise, hash, smooth, seam, AREA, STEEP } from './terrain.js';
 import { makeLift, along, STATIONS, KNOT, PATH } from './lift.js';
 import { makeFoes } from '../play/foes.js';
+import * as fungus from './mushroom.js';
+import { GROVES } from './nature.js';
 import { IMPACT, knockBack, machineRider, machineYaw } from '../play/combat.js';
 import { buildSpaces, POTTING, RIDGE, ALCOVE, STUMP, HOLLOW, PIER, DEN, THRESHOLD, HEDGE_GAP } from './spaces.js';
 export const base = -23.4;
-const { sin, cos, hypot, abs, min, max, floor, ceil, PI } = Math;
+const { sin, cos, atan2, hypot, abs, min, max, floor, ceil, PI } = Math;
 
 const turf = [.19, .31, .06], leaf = [.14, .27, .05], clay = [.34, .18, .09], rock = [.36, .34, .29], wood = [.26, .10, .04],
   concrete = [.52, .485, .43], card = [.45, .29, .13], terra = [.55, .2, .09], cream = [.76, .62, .36],
@@ -54,7 +56,9 @@ export const BEDS = [[-3.6, 75.6], [-20.2, 71.8]];
 /* [kind, x, s, facing]. The clearing, the overlook, the climbs and the summit stay peaceful */
 export const FOES = [
   ['vacuum', 3.4, 84.4], ['vacuum', 8.6, 80.6], ['vacuum', -20.4, 60.4],
-  ['sprinkler', -43.9, 67.4, 2.5], ['sprinkler', -32.3, 67.4, -1.9], ['sprinkler', -23.4, 88.2, 2.6]
+  ['sprinkler', -43.9, 67.4, 2.5], ['sprinkler', -32.3, 67.4, -1.9], ['sprinkler', -23.4, 88.2, 2.6],
+  /* Zenith mushrooms. The Nadir's are kept for 3A (design/combat.md): ['mushroom', x, s, 0, 'nadir'] */
+  ...GROVES.map(([x, s]) => ['mushroom', x, s, 0, 'zenith'])
 ];
 
 export function buildHub(k, route, ox, oy, oz, veg, prop) {
@@ -510,12 +514,15 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   const machines = makeFoes(FOES, at, solid);
   const looks = machines.foes.map((f) => {
     const vac = f.kind === 'vacuum';
-    const body = mobile((kit) => {
+    /* the mushroom: its own look and the ordinary one it returns to, bent as it moves; three scraps of its own kind circle it */
+    const grown = f.kind === 'mushroom' ? [f.align, 'neutral'].map((look) => { const mesh = mobile((kit) => fungus.body(kit, look)), a = mesh.body?.geometry.attributes; return { mesh, a, base: a && { position: new Float32Array(a.position.array), normal: new Float32Array(a.normal.array) } }; }) : null;
+    const mote = fungus.LOOKS[f.align]?.mote, motes = mote ? [0, 1, 2].map(() => mobile((kit) => kit.lathe(0, 0, 0, [[0, -.05], [.022, 0], [0, .035]], 'paint', mote, 5))) : [];
+    const body = grown ? grown[0].mesh : mobile((kit) => {
       if (vac) { kit.lathe(0, 0, 0, [[.3, .02], [.36, .06], [.36, .1]], 'metal', [.1, .1, .12], 20); kit.lathe(0, 0, 0, [[.36, .1], [.35, .16], [.3, .19], [0, .2]], 'metal', [.62, .64, .68], 20); kit.lathe(0, 0, .19, [[.13, 0], [.11, .045], [0, .05]], 'paint', [.95, .42, .05], 12); }
       else { kit.lathe(0, 0, 0, [[.16, 0], [.07, .05], [.06, .34], [.15, .36], [.15, .44], [0, .47]], 'paint', [.08, .25, .1], 12); kit.lathe(0, 0, .45, [[.07, 0], [.06, .03], [0, .035]], 'paint', red, 10); }
     });
     const eye = (col, r) => mobile((kit) => kit.lathe(0, 0, 0, [[0, -r], [r, 0], [0, r]], 'paint', col, 8));
-    return { body, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), wild: eye([.75, .05, 1], .11), stars: [0, 1, 2].map(() => eye(gold, .06)), drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
+    return { body, grown, motes, calm: eye([.1, .9, .35], .075), angry: eye([1, .1, .05], .08), wild: eye([.75, .05, 1], .11), stars: [0, 1, 2].map(() => eye(grown ? [.85, .85, .9] : gold, .06)) /* not gold on a mushroom: its dizziness must not look like the Zenith */, drops: vac ? [] : Array.from({ length: 11 }, () => eye([.35, .7, 1], .07)) };
   });
   /* the Zenith light over each bed: it hangs high, and comes down to whoever rests there */
   const zeniths = BEDS.map(() => mobile((kit) => { for (const [r, col] of [[.075, [1.6, 1.25, .6]], [.045, [2.4, 2.2, 1.7]]]) kit.lathe(0, 0, 0, [[0, -r], [r * .72, -r * .72], [r, 0], [r * .72, r * .72], [0, r]], 'paint', col, 12); }));
@@ -527,7 +534,7 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   function reset() {
     lastZone = null; state.bones = state.opened = state.paws = state.bed = 0; state.slide = state.lift = false; state.hearts = 3; lacks.crouch = false; state.seen = {};
     lift.reset(); machines.reset(); invulnerable = 0; events.length = 0; if (rider?.mode === 'ride') rider.mode = 'free';
-    put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, L.wild, ...L.stars, ...L.drops]) m.show(false);
+    put(pot, ...STATIONS.top, false); for (const L of looks) for (const m of [L.body, L.calm, L.angry, L.wild, ...L.stars, ...L.drops, ...L.motes, ...(L.grown?.map((g) => g.mesh) || [])]) m.show(false);
     for (const e of entities) { e.taken = false; e.mesh.show(false); }
     for (const g of snags) { g.mesh.show(false); for (const b of g.solids) b.off = false; }
     gate.mesh.show(false); gateDown.mesh.show(false); for (const b of gate.solids) b.off = false;
@@ -565,9 +572,13 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     BEDS.forEach(([x, s], n) => put(zeniths[n], x, s, at(x, s) + (resting === n ? .47 : .78) + .02 * sin(Date.now() / 640 + n), below));
     machines.foes.forEach((f, n) => {
       const L = looks[n], y = f.h, on = below && f.state !== 'off', jolt = f.flash > 0 ? sin(f.flash * 90) * .05 : 0, vac = f.kind === 'vacuum';
-      put(L.body, f.x + jolt, f.s, y, below);
-      const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .22 : .52);
-      put(L.calm, ex + jolt, es, eh, on && !red && f.state !== 'dizzy'); /* purple: a blow that cannot be parried. A delayed one shakes only while it draws back, then waits */
+      if (L.grown) { /* beaten, it is an ordinary mushroom: dizzy, then small and asleep until one rests */
+        const cured = f.state === 'dizzy' || f.state === 'off';
+        L.grown.forEach((g, i) => { const here = below && i === +cured; put(g.mesh, f.x, f.s, y, here); if (here && g.a) fungus.shape(g.a, g.base, f, atan2(sin(f.yaw), -cos(f.yaw))); });
+        L.motes.forEach((m, i) => { const a = Date.now() / 900 + i * 2 * PI / 3; put(m, f.x + .3 * cos(a), f.s + .3 * sin(a), y + .3 + .12 * sin(a * 2 + i), on && !cured); });
+      } else put(L.body, f.x + jolt, f.s, y, below);
+      const red = f.state === 'wind' || f.state === 'lunge', ex = vac ? f.x + sin(f.yaw) * .26 : f.x, es = vac ? f.s + cos(f.yaw) * .26 : f.s, eh = y + (vac ? .22 : L.grown ? .66 : .52);
+      put(L.calm, ex + jolt, es, eh, on && !L.grown && !red && f.state !== 'dizzy'); /* purple: a blow that cannot be parried. A delayed one shakes only while it draws back, then waits */
       const wild = f.K.parry === false, shake = f.state === 'wind' && f.since < f.K.wind * (f.K.tell ?? 1) ? .03 * sin(f.since * 40) : 0;
       put(L.angry, ex, es, eh + shake, on && red && !wild); put(L.wild, ex, es, eh + shake, on && red && wild);
       L.stars.forEach((m, i) => { const a = f.yaw * .7 + i * 2 * PI / 3; put(m, f.x + .34 * cos(a), f.s + .34 * sin(a), y + f.K.top + .28, on && f.state === 'dizzy'); });

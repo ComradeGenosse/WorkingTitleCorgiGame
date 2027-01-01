@@ -12,7 +12,7 @@ The story ideas that are not agreed, and the questions that go with them, are in
 
 2. Name and exact mechanics of Nara's **Speed + Glide** (`Glide` + `Zoomies` on `RT`, Mario-style run/jump/glide unlocked at the end; implement last), and how it and **Static Spring** interact with the once-per-flight air-ability rule. *(Replaces Enhanced Spring and Sustained Glide, retired on 27 December 2026.)*
 3. How the fight with **The Hair Dryer** (3A) goes.
-4. What the creatures of the Nadir look like, where they first appear in `3A. Inside the House`, and how one beats something that has no power button.
+4. What the other creatures of the Nadir look like (the first is the mushroom, [combat.md](combat.md)), where they first appear in `3A. Inside the House`, and how one beats something that has no power button.
 5. How `3B. The Hill Before Time` (The Past) is physically reached from `3A. Inside the House`.
 6. Exact collectible numbers and bone gates — whether to lock in the trimmed proposals in [collectibles.md](collectibles.md) (30 Golden Bones, 3 Golden Collars, 8–12 Paw Prints, Treats as trails with no shop, Missing Socks cut, Lost Toys cut or trimmed to 3).
 7. Exact controller bindings for **Special**, **Attack**, and **Prev/Next dog switching** (see [controls-and-feel.md](controls-and-feel.md)).

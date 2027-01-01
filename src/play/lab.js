@@ -377,7 +377,8 @@ class LabControls {
     this.dog.selectedIndex = body.who;
     if (this.wasTrial !== room.isTrial) {
       this.wasTrial = room.isTrial;
-      this.spawn.innerHTML = (room.isTrial ? ['trainer'] : Object.keys(room.kinds).filter((kind) => kind !== 'trainer'))
+      this.spawn.innerHTML = (room.isTrial ? ['trainer'] : Object.keys(room.kinds).filter((kind) => kind !== 'trainer')
+        .flatMap((kind) => (kind === 'mushroom' ? ['mushroom:zenith', 'mushroom:nadir'] : kind)))
         .map((kind) => `<option>${kind}</option>`).join('');
       this.panel.classList.toggle('lab-trial', room.isTrial);
       this.trialRows.forEach((el) => { el.hidden = !room.isTrial; });

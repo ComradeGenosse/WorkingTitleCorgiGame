@@ -13,6 +13,7 @@ Only what the owner decided or wrote is here. Story ideas he has not agreed to a
 - The story joins two ideas: **the star that falls into the backyard** and **the great awakening** of an old magical world.
 - Something magical changes the dogs. That is where their powers come from.
 - An ancient prophecy expects three wolves. It gets Prana, Koba and Nara.
+- **Balance:** the Zenith's gold and the Nadir's dark are opposite extremes, and both disrupt. The goal is to restore balance, not to destroy darkness. See the mushroom in [combat.md](combat.md). (1 January 2027)
 - Household things woken by the magic are the first enemies; creatures of the Nadir come later. See [combat.md](combat.md).
 - The last region is [House & The Past](regions/3-house-and-the-past.md) (ending with The Hill Before Time and the Nadir). (27 December 2026)
 - **Statues and the past:** enormous statues of three guardians stand everywhere—one fast, one strong, one with a magnificent flowing coat. In the end the dogs travel into the past and become those legends themselves. Each statue also resonates with one pair of gifts to unlock a combined movement upgrade; see [characters.md](characters.md). (27 December 2026)

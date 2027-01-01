@@ -9,6 +9,7 @@
 ### 3A. Inside the House
 One connected night-time downward route—replacing the five separate rooms of the earlier Region 6 draft and the Basement sub-area. Enter through the attic (**Home Stretch**, using Glide + Air Dash) and work down through **Attic → Kitchen / Living Room → Laundry**. The Nadir has got in; appliances are hostile and ceiling fans act as hazards (absorbing fan/gust mechanics cut from Windmill Peak).
 
+- **Nadir mushrooms:** the creature met as a Zenith mushroom in 1A, taken by the opposite force. This is its first Nadir appearance. See [combat.md](../combat.md).
 - **Boss: the Hair Dryer.** Nara's greatest natural enemy—an enormous flying machine that threatens to blow all her fluff away. Exact fight mechanics are [open](../open-questions.md). **Reward:** Power Wag. *(Air Dash moved to the end of Region 2.)*
 - **Guardian statue:** unlocks **Static Spring** (`LT`, Koba ← Nara; requires Spring Tail + Static Cling; see [../characters.md](../characters.md)).
 
