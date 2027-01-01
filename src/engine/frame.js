@@ -12,15 +12,15 @@ const SLOTS = [
   'd0x', 'd0y', 'd0z', 'd1x', 'd1y', 'd1z', 'd2x', 'd2y', 'd2z', 'd3x', 'd3y', 'd3z', 'd4x', 'd4y', 'd4z', 'd5x', 'd5y', 'd5z', 'dInfo', 'fill', 'fillCol',  // the same for the fur shadow map of each dog, first seen from the sun, then from the open sky | size of a pixel (m) | the way to the open sky, its light
   'dog0', 'dog1', 'dog2',                                                  // where each dog stands, radius
   'star', 'starB', 'starC', 'shock', 'shockC', 'glow', 'disk', 'soil',               // the signature effect (src/fx/magic.js): middle and radius of the black star | turned by, how strongly light bends (1: as in nature), brightness of its ring, how dark it is around it | colour of the ring, how far its points stand out | shock wave: radius, thickness, strength, light on what it meets | where it started, brightness of the flash | light of the burst, its strength | axis of the disc of hairs, which way round | floor height, squash, direction, cover the dog
-  'fog', 'fogCol', 'grade', 'field', 'rnd', 'tune0', 'tune1', 'tune2', 'spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', ...Array.from({ length: 16 }, (_, i) => `wall_${i}`),
+  'fog', 'fogCol', 'grade', 'field', 'rnd', 'tune0', 'tune1', 'tune2', 'spare0', 'spare1', 'drain0', 'drain1', 'lamp', 'lampB', /* the title picture (src/title/): its one warm light falls in a pool, not on the whole world. poolA: middle x z, 1 / radius across, 1 / radius in depth (0: no pool, the sun shines everywhere) | poolB: where the rays start, how wide they are there | poolC: where they end, how wide there | poolD: their colour, what is left of the light outside the pool | poolE: colour of the haze over the valley, how much of it per metre */ 'poolA', 'poolB', 'poolC', 'poolD', 'poolE', /* and a tint for its grass (w: how much of it) */ 'poolF', ...Array.from({ length: 16 }, (_, i) => `wall_${i}`),
   'riftCore', 'riftWorld', 'riftLens', ...[0, 1, 2].flatMap((i) => ['A', 'B', 'C', 'D', 'E'].map((k) => 'fault' + k + i)), /* the yard breaking (src/scene/rupture.js): [how much the core has taken over, turned by, pull, seconds] | [seconds the tears are open or -1, radius of the last wave, wave on, how far it has come to her 0…1] | [the way from the core to her x z, edge pull, gentle] |
     for each of three tears: a b c its line on the screen, two points each, uv | d [how far apart, metres in front of the eye, how far the side cracks have run, light of its edge] | e [slip, difference in size, the other yard showing through, which] */
 ];
-export const FRAME_N = 136, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
+export const FRAME_N = 144, slot = Object.fromEntries(SLOTS.map((n, i) => [n, i]));
 if (SLOTS.length > FRAME_N) throw new Error('too many frame slots');
 export const F = Array.from({ length: FRAME_N }, () => new Vector4());
 for (const n of ['dog0', 'dog1', 'dog2']) F[slot[n]].set(0, -999, 0, 0); // until a dog is posed she shades nothing
-for (const n of SLOTS.filter((n) => /^(spare|drain|lamp|rift|fault)/.test(n))) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
+for (const n of SLOTS.filter((n) => /^(spare|drain|lamp|pool|rift|fault)/.test(n))) F[slot[n]].set(0, 0, 0, 0); // a new Vector4 has w = 1, and here that would mean: it is night (src/scene/opening.js)
 export const frameNode = uniformArray(F, 'vec4');
 export const FP = `ptr<uniform, array<vec4<f32>, ${FRAME_N}>>`;            // the type of `f` in every shader function
 export const set = (name, x, y = 0, z = 0, w = 0) => { F[slot[name]].set(x, y, z, w); };

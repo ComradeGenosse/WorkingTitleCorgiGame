@@ -6,7 +6,7 @@ const touch = () => matchMedia('(hover: none) and (pointer: coarse)').matches, e
 export class UI {
   constructor(root) {
     this.root = root; const T = touch(); root.innerHTML = `
-<section class="load" aria-live="polite"><div class="sun"><i></i></div><div class="line"><b></b></div><h1>Working title</h1><p class="who">Prana, Koba &amp; Nara</p><p class="step">Opening the gate</p><p class="detail"></p><ol class="phases" aria-hidden="true"></ol><button class="go" hidden>Start the game</button></section>
+<section class="load" aria-live="polite"><div class="sun"><i></i></div><div class="line"><b></b></div><h1>A Little Infinity</h1><p class="who">Prana, Koba &amp; Nara</p><p class="step">Opening the gate</p><p class="detail"></p><ol class="phases" aria-hidden="true"></ol><button class="go" hidden>Start the game</button></section>
 <div class="live" hidden>
   <output class="rate" hidden></output><p class="hint"></p><p class="toast" role="status"></p>
   <nav class="names" aria-label="Whom the camera follows"><button data-do="follow" data-who="0">Prana</button><button data-do="follow" data-who="1">Koba</button><button data-do="follow" data-who="2">Nara</button><button data-do="follow" data-who="-1">All three</button></nav>
