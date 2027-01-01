@@ -26,7 +26,7 @@ export class Menus {
     addEventListener('pointerdown', () => this.wake(), true);
     /* on the title the bone lies beside whatever is chosen, and the mouse chooses by pointing */
     const row = b.querySelector('.for-title'), bone = b.querySelector('.bone'), lay = (x) => { for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === x); if (!this.awake || !game.title) return; const c = b.querySelector('.card').getBoundingClientRect(), r = x.getBoundingClientRect(), k = c.width / 1344; if (!k) return; bone.style.left = `calc(${((r.right - c.left) / k + 7).toFixed(1)}*var(--k))`; bone.style.top = `calc(${((r.bottom - c.top) / k - 3).toFixed(1)}*var(--k))`; };
-    row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled) x.focus(); }); this.lay = () => { const x = document.activeElement; if (row.contains(x)) lay(x); };
+    row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled) x.focus(); }); this.lay = () => { const x = row.contains(document.activeElement) ? document.activeElement : this.start(); if (this.mode === 'title' && !this.sub && x) lay(x); }; /* a window without the focus sends no focus events */
     /* before anybody else hears a key: while a menu is up, the game gets none */
     addEventListener('keydown', (e) => this.key(e), true);
     /* the mouse was let go from outside (Escape does that without telling the page, so does switching away) */
@@ -46,7 +46,9 @@ export class Menus {
     requestAnimationFrame(() => this.lay()); document.body.classList.remove('no-mouse'); box.querySelector('[data-front=again]').disabled = !game.settings.last; if (!box.hidden && !box.contains(document.activeElement)) this.first();
   }
   /* where the choice stands when a page opens: on the title it is Continue, if there is something to go on with */
-  first() { const I = this.items(); (this.mode === 'title' && !this.sub ? I.find((e) => e.dataset.front === (this.from || 'again')) || I.find((e) => e.dataset.front === 'new') : I[0])?.focus(); }
+  /* where the main menu begins: what one came back from, else Continue, else New Game */
+  start() { const I = this.items(); return I.find((e) => e.dataset.front === (this.from || 'again')) || I.find((e) => e.dataset.front === 'new'); }
+  first() { (this.mode === 'title' && !this.sub ? this.start() : this.items()[0])?.focus(); }
   /* the first thing anybody presses on the title only wakes it, as the picture says */
   wake() { const t = this.game.title; if (t) { t.music.woken = true; t.music.wake(); } if (this.awake || this.mode !== 'title' || this.busy) return false; this.awake = true; this.show(); this.lay(); return true; }
   pause() { const g = this.game; if (this.mode || this.busy || g.busy || g.bench_ || !g.world) return; this.mode = 'pause'; this.sub = false; this.since = performance.now(); if (g.ui.open) g.ui.menu(false); if (document.pointerLockElement) document.exitPointerLock(); this.show(); }

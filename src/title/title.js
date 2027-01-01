@@ -1,6 +1,8 @@
 // The title picture while it is shown: where the eye is, the one warm light, the night around it. The menu over it is game/menus.js, the golden letters are wordmark.js.
 import { Vector3 } from 'three/webgpu'; import { F, set, get, slot } from '../engine/frame.js'; import { EYE, at, fit, lens } from './plate.js'; import { Wordmark } from './wordmark.js'; import { TitleMusic } from './music.js';
 const { sin, cos, tan } = Math;
+/* most pixels of the lettering for one of the window, by quality level; 3 where nothing is said */
+const SHARP = { test: 1, low: 1, medium: 1.25, high: 2 };
 /* everything that is tuned by looking at it */
 export const LIGHT = {
   az: 1.12, el: 0.70, warm: [8.6, 5.9, 3.0],                                    // the light from the infinity, as if it were a sun
@@ -15,7 +17,7 @@ export const LIGHT = {
 export class Title {
   constructor(game) { this.game = game; this.t = 0; this.seen = 0; this.want = 1; this.music = new TitleMusic(); this.light(); const c = document.createElement('canvas'); c.className = 'wordmark'; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'A Little Infinity'); try { this.mark = new Wordmark(c); document.getElementById('view').after(c); } catch (e) { console.warn(e); this.mark = null; } document.body.classList.toggle('plain-title', !this.mark); }
   /* the golden letters over it, as sharp as the window allows; `sharp`: most pixels of theirs for one of the window */
-  gold() { const m = this.mark, W = innerWidth, H = innerHeight; if (W !== this.W || H !== this.H) { this.W = W; this.H = H; const f = fit(W, H), s = document.documentElement.style; s.setProperty('--k', `${f.k}px`); s.setProperty('--px', `${f.x}px`); s.setProperty('--py', `${f.y}px`); } if (!m) return; const k = Math.min(devicePixelRatio || 1, this.game.capped ?? 3), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (w < 2 || h < 2) return; m.size(w, h); if (this.seen > 0.004 || this.drawn) { m.draw(this.t, this.seen); this.drawn = this.seen > 0.004; } }
+  gold() { const m = this.mark, W = innerWidth, H = innerHeight; if (W !== this.W || H !== this.H) { this.W = W; this.H = H; const f = fit(W, H), s = document.documentElement.style; s.setProperty('--k', `${f.k}px`); s.setProperty('--px', `${f.x}px`); s.setProperty('--py', `${f.y}px`); } if (!m) return; const k = Math.min(devicePixelRatio || 1, SHARP[this.game.settings.level] ?? 3), w = Math.round(innerWidth * k), h = Math.round(innerHeight * k); if (w < 2 || h < 2) return; m.size(w, h); if (this.seen > 0.004 || this.drawn) { m.draw(this.t, this.seen); this.drawn = this.seen > 0.004; } }
   light() {
     const w = this.game.world, L = LIGHT, s = new Vector3(cos(L.az) * cos(L.el), sin(L.el), sin(L.az) * cos(L.el)); w.stage.sun.copy(s); set('sun', s.x, s.y, s.z, F[slot.sun].w); get('sunCol').set(...L.warm, 1);
     for (let i = 0; i < 9; i++) set('sh' + i, 0, 0, 0, 0); set('sh0', ...L.sky); set('sh1', ...L.up); set('sh2', ...L.front); set('sh3', ...L.left.map((x) => -x));
