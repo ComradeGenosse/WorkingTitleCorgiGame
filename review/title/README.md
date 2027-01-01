@@ -29,7 +29,7 @@ Target: the concept painting, `design/concept/a-little-infinity.webp`.
 
 ## Music
 
-There is no track made for the menu yet. It plays "The Light She Follows", which the game already had.
+"All the Way Home V", the main title from `docs/music`, in a loop.
 
 ## Speed
 

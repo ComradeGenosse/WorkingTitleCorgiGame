@@ -1,5 +1,5 @@
-// The music behind the title. There is no piece of its own for it yet: until there is, the theme of Region 1A plays, softly (src/sounds). Put another name in FILE and it is changed.
-const FILE = 'region1a_the_light_she_follows', LEVEL = 0.55;
+// The music behind the title: All the Way Home V, the main title (docs/music, src/sounds). Put another name in FILE and it is changed.
+const FILE = 'title_all_the_way_home', LEVEL = 0.7;
 export class TitleMusic {
   constructor() { this.gone = false; this.ctx = null; const C = globalThis.AudioContext; if (!C) return; try { this.ctx = new C(); } catch { return; } this.out = this.ctx.createGain(); this.out.gain.value = 0; this.out.connect(this.ctx.destination); this.ready = this.load(); this.hide = () => this.hush(document.hidden); document.addEventListener('visibilitychange', this.hide); }
   async load() {
