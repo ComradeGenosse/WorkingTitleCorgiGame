@@ -139,8 +139,8 @@ export class Herd {
   }
   /* the picture of each coat from the sun */
   aim(sun) {
-    const up = new V3(0, 1, 0), side = new V3(-sun.x, 0, -sun.z).normalize(), open = new V3(side.x * 0.60, 0.80, side.z * 0.60), R = 0.56, deep = 4.2; set('fill', open.x, open.y, open.z, 0);
-    { const [x, y, z] = open.toArray(), S = Array.from({ length: 9 }, (_, k) => get('sh' + k)), k = [1, y, z, x, x * y, y * z, 3 * z * z - 1, x * z, x * x - y * y], at = (c) => Math.max(0, S.reduce((s, v, i) => s + v.getComponent(c) * k[i], 0)); set('fillCol', at(0) * 0.62, at(1) * 0.62, at(2) * 0.62, 0.62); }
+    const up = new V3(0, 1, 0), side = new V3(-sun.x, 0, -sun.z).normalize(), open = this.second ? new V3(...this.second.from).normalize() : new V3(side.x * 0.60, 0.80, side.z * 0.60), R = 0.56, deep = 4.2; set('fill', open.x, open.y, open.z, 0);
+    { const [x, y, z] = open.toArray(), S = Array.from({ length: 9 }, (_, k) => get('sh' + k)), k = [1, y, z, x, x * y, y * z, 3 * z * z - 1, x * z, x * x - y * y], at = (c) => Math.max(0, S.reduce((s, v, i) => s + v.getComponent(c) * k[i], 0)); set('fillCol', at(0) * 0.62, at(1) * 0.62, at(2) * 0.62, 0.62); } if (this.second) set('fillCol', ...this.second.col, 0.62); /* a second light of its own, for a picture that is lit by hand (title/title.js) */
     [sun.clone().normalize(), open].forEach((s, row) => { const right = new V3().crossVectors(up, s).normalize(), top = new V3().crossVectors(s, right); this.dogs.forEach((d, i) => { const c = d.place.position.clone().add(new V3(0, 0.20, 0)), line = (v, k, o) => [v.x * k, v.y * k, v.z * k, -v.dot(c) * k + o], o = slot.d0x + (row * 3 + i) * 3; F[o].set(...line(right, 1 / R, 0)); F[o + 1].set(...line(top, 1 / R, 0)); F[o + 2].set(...line(s, -1, deep - 0.7)); }); }); set('dInfo', (2 * R) / this.world.coatRes, deep, this.world.coatRes, 2 / this.world.coatRes);
   }
   moveKernels() { return [this.k.bend, this.k.smooth, this.k.swing, this.k.guides, this.k.shade]; }

@@ -204,9 +204,7 @@
   /* ---------------- Sculpted Guardian Statue (Smooth Chiseled Corgi-Wolf Hybrid) ---------------- */
   /* Closely echoes design/concept/guardian-statue.png: broad smooth V-layered stone chest mantle, stout paws,
      dignified wolf muzzle, sturdy triangular pointed corgi ears with weathered chip notch, cracks & moss! */
-  /* lying: a guardian that rests on its belly, for the title picture; brush: slimmer and smoother, a wolf's cheeks and ears, a full tail that stands up behind */
-  export function buildGuardianStatue(scale, headTurn, headPitch, seed, stoneCol, mossCol, crackAmount = 1, { lying = false, brush = false } = {}) {
-    const down = lying ? [0, -0.235, 0.215] : [0, 0, 0]; /* where the head and the ruff go when it lies */
+  function buildGuardianStatue(scale, headTurn, headPitch, seed, stoneCol, mossCol, crackAmount = 1) {
     const mb = new MeshBuilder();
     const rng = mulberry32(seed);
     const tone = (p, extra = 0) => {
@@ -224,11 +222,9 @@
     const hTf = (p) => {
       let q = vSub(p, [0, 0.68, 0.075]);
       q = rotX(q, headPitch); q = rotY(q, headTurn);
-      return S(vAdd(vAdd(q, [0, 0.68, 0.075]), down));
+      return S(vAdd(q, [0, 0.68, 0.075]));
     };
-    const rTf = (p) => S(vAdd(p, down));
 
-    if (!lying) {
     /* Grounded carved plinth collar base */
     mb.loft([
       { c:[0,0.00,-0.02], rx:0.275, rz:0.32, shape:(a)=>1+0.03*cos(a*4) },
@@ -245,13 +241,6 @@
       { c:[0,0.62,0.055], rx:0.215, rz:0.185 },
       { c:[0,0.68,0.065], rx:0.155, rz:0.145 },
     ], 26, 8, (p)=>tone(p, 0.25), true, true, S);
-    } else {
-      /* a long level back, the chest up, forelegs stretched out in front */
-      mb.loft([
-        { c:[0,0.130,-0.475], rx:0.105, rz:0.085 }, { c:[0,0.160,-0.43], rx:0.178, rz:0.150 }, { c:[0,0.180,-0.30], rx:0.212, rz:0.178 }, { c:[0,0.176,-0.12], rx:0.198, rz:0.166 },
-        { c:[0,0.200,0.06], rx:0.214, rz:0.190 }, { c:[0,0.268,0.19], rx:0.205, rz:0.190 }, { c:[0,0.372,0.265], rx:0.170, rz:0.160 }, { c:[0,0.450,0.285], rx:0.140, rz:0.135 },
-      ].map((s) => ({ ...s, up: [0, 1, 0] })), 26, 8, (p)=>tone(p, 0.5), true, true, S);
-    }
 
     /* Carved stone locks: pointed, ridged, overlapping rows, longest down the chest */
     const lock = (root, out, side, len, w, th, shade, tf = S) => {
@@ -270,29 +259,23 @@
         const a = lerp(-PI*arc, PI*arc, (i + 0.5 + (rng() - 0.5) * 0.3) / n);
         const fr = pow(max(0, cos(a)), 3);
         const out = vNorm([sin(a)/w, 0, cos(a)/d]), side = [out[2], 0, -out[0]];
-        lock([sin(a)*w*0.97, y - fr*0.035 + (rng()-0.5)*0.014, cz + cos(a)*d*0.97], out, side, len*(0.8 + 0.55*fr + 0.2*rng())*(lying && r > 1 ? 0.55 : 1), PI*2*arc*w/n*1.55, brush ? 0.006 : 0.015, 0.88 + 0.2*rng() - r*0.012, rTf);
+        lock([sin(a)*w*0.97, y - fr*0.035 + (rng()-0.5)*0.014, cz + cos(a)*d*0.97], out, side, len*(0.8 + 0.55*fr + 0.2*rng()), PI*2*arc*w/n*1.55, 0.015, 0.88 + 0.2*rng() - r*0.012);
       }
     });
     /* shoulder and haunch sweeps */
-    if (!lying) for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
+    for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) {
       const out = vNorm([sx, 0, -0.25]);
       lock([sx*(0.215 - i*0.004), 0.44 - i*0.055, -0.02 - i*0.045], out, [-out[2]*sx, 0, out[0]*sx], 0.105, 0.085, 0.016, 0.9);
       lock([sx*(0.232), 0.275 - (i%2)*0.03, -0.045 - i*0.038], out, [-out[2]*sx, 0, out[0]*sx], 0.080, 0.060, 0.012, 0.86);
     }
 
     /* Seated corgi hindquarters & haunches (grounded, chunky noble silhouette) */
-    if (!lying) for (const sx of [-1, 1]) {
+    for (const sx of [-1, 1]) {
       mb.blob(sx*0.148, 0.175, -0.105, 0.118, 0.138, 0.155, 14, 10, stoneCol, 8, (p)=>S(p), (d,p)=>tone(p, 0.45));
       mb.blob(sx*0.160, 0.068, 0.025, 0.058, 0.040, 0.086, 10, 6, stoneCol, 8, (p)=>S(p), (d,p)=>tone(p, 0.6));
     }
-    if (lying) for (const sx of [-1, 1]) {
-      mb.blob(sx*0.150, 0.135, -0.315, 0.108, 0.135, 0.165, 16, 11, stoneCol, 8, (p)=>S([p[0], max(0, p[1]), p[2]]), (d,p)=>tone(p, 0.5));
-      mb.blob(sx*0.205, 0.040, -0.175, 0.052, 0.040, 0.110, 12, 7, stoneCol, 8, (p)=>S([p[0], max(0, p[1]), p[2]]), (d,p)=>tone(p, 0.5));
-      mb.loft([{ c:[sx*0.140,0.165,0.155], rx:0.074, rz:0.084 }, { c:[sx*0.150,0.085,0.235], rx:0.064, rz:0.070 }, { c:[sx*0.142,0.056,0.375], rx:0.053, rz:0.050 }, { c:[sx*0.136,0.050,0.475], rx:0.052, rz:0.046 }].map((s) => ({ ...s, up: [0, 1, 0] })), 16, 8, (p)=>tone(p, 0.35), true, true, S);
-      mb.blob(sx*0.135, 0.046, 0.505, 0.062, 0.044, 0.076, 14, 8, stoneCol, 8, (p,d)=>S([p[0], max(0, p[1]), p[2]+(d[2]>0.3?sin(d[0]*15)*0.009:0)]), (d,p)=>tone(p, 0.45));
-    }
     /* Stout planted forelegs + rounded paws with subtle carved toe grooves */
-    if (!lying) for (const sx of [-1, 1]) {
+    for (const sx of [-1, 1]) {
       mb.loft([
         { c:[sx*0.105, 0.36, 0.105], rx:0.068, rz:0.072 },
         { c:[sx*0.105, 0.22, 0.135], rx:0.058, rz:0.062 },
@@ -309,7 +292,6 @@
       (d,p)=>tone(p, 0.30));
     /* Broad cheek fur sweeps angling downward */
     for (const sx of [-1, 1]) {
-      if (brush) mb.blob(sx*0.098, 0.690, 0.060, 0.066, 0.088, 0.078, 14, 10, stoneCol, 8, (p,d)=>hTf([p[0]+sx*(d[1]<0?0.022*-d[1]:0), p[1]-(d[1]<0?0.030*d[1]*d[1]:0), p[2]-0.02*max(0,-d[1])]), (d,p)=>tone(p, 0.25)); else
       mb.blob(sx*0.132, 0.692, 0.065, 0.074, 0.068, 0.068, 12, 8, stoneCol, 8,
         (p,d)=>hTf([p[0]+sx*(d[1]<0?0.025:0), p[1], p[2]]), (d,p)=>tone(p, 0.25));
     }
@@ -341,10 +323,6 @@
     for (const sx of [-1, 1]) {
       const chipped = (sx === 1 && rng() > 0.25) || (sx === -1 && seed % 2 === 0);
       const earH = chipped ? 0.155 : 0.178;
-      if (brush) mb.loft([
-        { c:[sx*0.082, 0.79, 0.050], rx:0.066, rz:0.052, up:[0,0,1] }, { c:[sx*0.096, 0.855, 0.052], rx:0.050, rz:0.038, up:[0,0,1] },
-        { c:[sx*0.106, 0.910, 0.054], rx:0.028, rz:0.022, up:[0,0,1] }, { c:[sx*0.110, 0.948, 0.055], rx:0.007, rz:0.006, up:[0,0,1] },
-      ], 14, 8, (p,u,v,a)=>{ const inner = sin(a) > 0.32 && v > 0.10 && v < 0.86, c = tone(p, inner ? 0.04 : 0.38); return inner ? c.map((x) => x*0.5) : c; }, true, true, hTf); else
       mb.loft([
         { c:[sx*0.088, 0.80, 0.068], rx:0.070, rz:0.038, up:[0,0,1] },
         { c:[sx*0.108, 0.80+earH*0.42, 0.072], rx:0.058, rz:0.026, up:[0,0,1] },
@@ -356,11 +334,6 @@
         return inner ? [c[0]*0.66, c[1]*0.64, c[2]*0.62] : c;
       }, true, true, hTf);
     }
-    if (brush) {
-      /* a full tail that stands up behind and hooks over at the tip */
-      const T = lying ? [[0,0.13,-0.44,0.06],[-0.03,0.19,-0.53,0.072],[-0.05,0.265,-0.55,0.070],[-0.05,0.325,-0.50,0.050],[-0.04,0.345,-0.45,0.018]] : [[0,0.10,-0.25,0.055],[-0.02,0.15,-0.36,0.076],[-0.03,0.25,-0.42,0.088],[-0.03,0.36,-0.415,0.074],[-0.03,0.44,-0.37,0.046],[-0.03,0.47,-0.33,0.014]];
-      mb.loft(T.map(([x, y, z, r]) => ({ c:[x,y,z], rx:r*0.82, rz:r, shape:(a)=>1+0.07*sin(a*5) })), 16, 8, (p)=>tone(p, 0.5), true, true, S);
-    } else
     /* Tucked curled stone tail at rear */
     mb.loft([
       { c:[0,0.095,-0.23], rx:0.070, rz:0.062 },

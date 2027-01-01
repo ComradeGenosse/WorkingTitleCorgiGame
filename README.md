@@ -1,8 +1,8 @@
-# Working title: the game with Prana, Koba and Nara
+# A Little Infinity: the game with Prana, Koba and Nara
 
-**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the title screen, under Jump to…. New ways of moving the legs, to compare there: [animation](review/animation/README.md). Bite, jump and dash in three strengths: [performances](review/animation/physicality/README.md).
+**Motion research build** · [Controller testing, measurements and reproduction](review/motion/README.md). Open Motion Lab or Combat Lab from the main menu, under Options, Jump to…. New ways of moving the legs, to compare there: [animation](review/animation/README.md). Bite, jump and dash in three strengths: [performances](review/animation/physicality/README.md).
 
-That is what the owner calls it until it has a name. Its first prototype, the meadow, was called "Golden Hour".
+The name is official since 31 December 2026; until then it was "Working title", and the repository still is. Its first prototype, the meadow, was called "Golden Hour". The main menu is the owner's concept painting, built in real time: `review/title/README.md`.
 
 Three places so far:
 

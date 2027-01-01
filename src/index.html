@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Working title</title>
-<meta name="claude:search" content="A real-time 3D platform game in the making: play the corgis Prana and Koba through a course of blocks above the mist. Run, jump, slide, dash through presses, bounce on robot vacuums, charge through walls, collect golden bones, and tune every number while playing. Also a wildflower meadow with all three dogs to walk a camera through. Drawn with three.js and WebGPU, every hair of fur simulated.">
+<title>A Little Infinity</title>
+<meta name="claude:search" content="A Little Infinity, a real-time 3D platform game in the making: play the corgis Prana and Koba through a course of blocks above the mist. Run, jump, slide, dash through presses, bounce on robot vacuums, charge through walls, collect golden bones, and tune every number while playing. Also a wildflower meadow with all three dogs to walk a camera through. Drawn with three.js and WebGPU, every hair of fur simulated.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=National+Park:wght@400;500;600&family=Belleza&display=swap">
@@ -173,18 +173,18 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--ink);outline-of
 #ui.held .review-line,#ui.with-menu .review-line,#ui.in-photo .review-line,#ui:has(.load:not(.gone):not([hidden])) .review-line{display:none}
 .wordmark{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 /* the main menu, laid out in the pixels of the painting: --k is one of them, --px --py where its corner is (src/title/title.js) */
-.titled .live>.names,.titled .live>.tools,.titled .live>.hint{display:none}
+.titled .live>.names,.titled .live>.tools,.titled .live>.hint,.titled .menu .meadow-only,.titled .menu #l,.titled .menu #l+.row{display:none}
 .titled .front{background:none;padding:0}.titled .front[data-mode=title]{display:block;overflow:hidden}
 .titled .front[data-mode=title] .card{position:absolute;left:var(--px);top:var(--py);width:calc(1344*var(--k));height:calc(756*var(--k))}
 .titled .front,.titled .front nav button{font-family:Belleza,Optima,Candara,"Gill Sans",sans-serif}
 .titled .front[data-mode=title] h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .plain-title .titled .front[data-mode=title] h1{width:100%;height:auto;max-width:none;clip-path:none;top:calc(120*var(--k));text-align:center;font:400 calc(96*var(--k))/1 Belleza,Optima,Candara,serif;color:#f4d793}
 .front .press,.front .bone,.front .for-options,.front .for-credits{display:none}
-.titled .front[data-mode=title] .press{display:block;position:absolute;left:0;width:100%;top:calc(659*var(--k));margin:0;transform:translateY(-50%);text-align:center;font-size:calc(25.5*var(--k));line-height:1;letter-spacing:.012em;color:rgba(178,178,172,.66);transition:opacity .6s;animation:press 3.6s ease-in-out infinite}
+.titled .front[data-mode=title] .press{display:block;position:absolute;left:0;width:100%;top:calc(659*var(--k));margin:0;transform:translateY(-50%);text-align:center;font-size:calc(24.2*var(--k));line-height:1;letter-spacing:.004em;color:rgba(178,178,172,.66);transition:opacity .6s;animation:press 3.6s ease-in-out infinite}
 @keyframes press{50%{opacity:.62}}.titled .awake .press{opacity:0!important;animation:none!important}
-.titled .front[data-mode=title] .for-title{position:absolute;left:0;width:100%;top:calc(710*var(--k));transform:translateY(-50%);flex-direction:row;justify-content:center;align-items:center;gap:calc(24*var(--k))}
-.titled .front[data-mode=title] .for-title button{background:none;border:0;border-radius:0;padding:calc(8*var(--k)) calc(2*var(--k));font-size:calc(25.5*var(--k));line-height:1;letter-spacing:.015em;text-transform:uppercase;color:#dcc596;outline:none;text-shadow:0 1px 3px rgba(0,0,0,.7);transition:color .25s,text-shadow .25s}
-.titled .front[data-mode=title] .for-title button:hover:not(:disabled),.titled .front[data-mode=title] .for-title button:focus{background:none;color:#fff3cf;text-shadow:0 0 calc(5*var(--k)) rgba(255,205,110,.75),0 0 calc(16*var(--k)) rgba(255,170,60,.55)}
+.titled .front[data-mode=title] .for-title{position:absolute;left:0;width:100%;top:calc(710*var(--k));transform:translateY(-50%);flex-direction:row;justify-content:center;align-items:center;gap:calc(23.6*var(--k))}
+.titled .front[data-mode=title] .for-title button{background:none;border:0;border-radius:0;padding:calc(8*var(--k)) calc(2*var(--k));font-size:calc(24*var(--k));line-height:1;letter-spacing:.008em;text-transform:uppercase;color:#dcc596;outline:none;text-shadow:0 1px 3px rgba(0,0,0,.7);transition:color .25s,text-shadow .25s}
+.titled .front[data-mode=title] .for-title button:hover:not(:disabled),.titled .front[data-mode=title] .for-title button.on{background:none;color:#fff3cf;text-shadow:0 0 calc(5*var(--k)) rgba(255,205,110,.75),0 0 calc(16*var(--k)) rgba(255,170,60,.55)}
 .titled .front[data-mode=title] .for-title button:disabled{opacity:.36}
 .titled .for-title i{width:calc(5*var(--k));height:calc(5*var(--k));border-radius:50%;background:#b9a477}
 .titled .front[data-mode=title] .bone{display:block;position:absolute;left:calc(764*var(--k));top:calc(675*var(--k));width:calc(25*var(--k));margin:calc(-12.5*var(--k));fill:#f2d9a4;filter:drop-shadow(0 0 calc(4*var(--k)) rgba(255,190,90,.55));transition:left .32s cubic-bezier(.3,1.3,.5,1),top .32s cubic-bezier(.3,1.3,.5,1)}

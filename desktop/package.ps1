@@ -22,13 +22,13 @@ if ((Get-FileHash -LiteralPath $RuntimeArchive -Algorithm SHA256).Hash -ne $sha2
 
 $bundle = Join-Path $staging 'bundle'
 Expand-Archive -LiteralPath $RuntimeArchive -DestinationPath $bundle
-Rename-Item -LiteralPath (Join-Path $bundle 'electron.exe') -NewName 'Working Title Corgi Game.exe'
+Rename-Item -LiteralPath (Join-Path $bundle 'electron.exe') -NewName 'A Little Infinity.exe'
 $app = Join-Path $bundle 'resources/app'
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'app') -Destination $app -Recurse
 Copy-Item -LiteralPath $game -Destination $app -Recurse
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Read Me.txt') -Destination $bundle
-$zip = Join-Path $staging 'Corgi-Desktop-Preview-0.2.zip'
+$zip = Join-Path $staging 'A-Little-Infinity-Desktop-Preview-0.3.zip'
 tar.exe -a -cf $zip -C $bundle .
 if ($LASTEXITCODE -ne 0) { throw 'Could not create the desktop ZIP.' }
-Move-Item -LiteralPath $zip -Destination (Join-Path $dist 'Corgi-Desktop-Preview-0.2.zip') -Force
+Move-Item -LiteralPath $zip -Destination (Join-Path $dist 'A-Little-Infinity-Desktop-Preview-0.3.zip') -Force
 Write-Output "Desktop ZIP built in $dist"

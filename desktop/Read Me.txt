@@ -1,4 +1,4 @@
-WORKING TITLE CORGI GAME
+A LITTLE INFINITY
 Windows x64 desktop preview 0.2.0  /  Motion and animation research build
 
 Choose Motion Lab or Combat Lab on the title screen. Open Motion (top
@@ -40,7 +40,7 @@ Use Practice again to reset a specific course. Escape opens Pause.
 Export JSON in the Motion panel includes current settings and the last
 replay. Saved game settings are separate for each extracted copy.
 
-Extract the entire ZIP to a writable folder and run Working Title Corgi Game.exe.
+Extract the entire ZIP to a writable folder and run A Little Infinity.exe.
 The executable uses the resources next to it and creates a desktop-profile folder
 for this build's local settings. It is an unsigned portable preview.
 

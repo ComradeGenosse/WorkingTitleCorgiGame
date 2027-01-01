@@ -1,6 +1,8 @@
-# Working title, the corgi game: start here
+# A Little Infinity: start here
 
 For whoever continues the game: Codex, Claude, any other AI, or a person.
+
+The official name is **A Little Infinity** since 31 December 2026. The repository, the folder and names inside the code keep their old words.
 
 A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), Koba (he) and Nara (she). three.js and WebGPU, everything made by code. It moved here on 27 December 2026 from the folder `game/`, branch `game`, of the [film project](https://github.com/ComradeGenosse/LovingFamilyVideos), with its history.
 
@@ -19,6 +21,7 @@ A 3D collectathon metroidvania with the owner's three real corgis, Prana (she), 
 | Prana's bite, jump and dash | performances in three strengths, `docs/performance.md`: on in the labs, off in the campaign. 31 December 2026, a draft he has not approved, on main since 31 December 2026 at the owner's request: `review/animation/physicality/README.md` |
 | Zoomies and bite, second pass | a dash one can see, dust and blur, slower drawn bites, a flowing combo, a charged bite; only in the labs. 31 December 2026, a draft he has not approved, on main since 31 December 2026 at the owner's request: `review/animation/physicality-pass-2/README.md` |
 | Nature pass, Region 1A | Quaternius CC0 models (Stylized Nature MegaKit) baked into the yard by `scripts/bake-nature.mjs`, `src/yard/nature.js`; `?nature=0` compares. Made in Codex, a draft he has not approved, on main since 31 December 2026 at the owner's request |
+| The main menu | place `title`, what the game starts with: the owner's concept painting built in real time. `src/title/` (scene, lettering, music), `src/game/menus.js` (what can be chosen), `?place=title` goes straight there. The painting is the approved target: `design/concept/a-little-infinity.webp`. Draft on branch `a-little-infinity-menu`, 31 December 2026, the owner has not seen it yet: `review/title/README.md` |
 | The opening | a scene of 72 seconds in the yard with its own soundtrack, `src/scene/opening.js`; five passes, he likes them. The ending from 46.2 s, second pass (the yard stretches and tears, the garage wakes, black, morning, then a first walkable yard, `?place=game&at=morning`) is **approved** (29 December 2026): `design/opening.md` |
 | The design | `design/README.md`, one file per topic. Ideas he has not agreed to are marked **Proposal** or stand in `design/proposed.md` |
 

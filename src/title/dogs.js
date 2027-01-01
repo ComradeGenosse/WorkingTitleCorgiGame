@@ -6,7 +6,7 @@ const { sin, max, min, PI } = Math, soft = (a, b, x) => { const t = min(1, max(0
 export const SPOTS = [[-0.37, -0.06, 0.92], [0.215, -0.045, -1.25], [-0.02, -0.46, 0.52]];
 /* lying with the head up. Paws: how far from where she stands on them (x y z, in the film's units), and how they are tilted; turn: each paw in her own frame [x y z] */
 export const POSE = {
-  prana: { bob: -0.24, pitch: -0.08, rear: 0, spineBend: 0, roll: 0, arch: 0, neck: 0, head: 0, jaw: 1.3, FL: [0.06, 0.004, 0.42, 0], FR: [-0.05, 0.004, 0.31, 0], HL: [0.10, 0, 0.32, 0], HR: [-0.15, 0, 0.36, 0], turn: { wrL: [0.80, 0.15, 0], wrR: [0.80, -0.12, 0], hkL: [0, 0.35, 0], hkR: [0, -0.35, 0] } },
+  prana: { bob: -0.24, pitch: -0.08, rear: 0, spineBend: 0, roll: 0, arch: 0, neck: 0, head: 0, jaw: 1.3, FL: [0.06, 0.022, 0.36, 0], FR: [-0.03, 0.022, 0.29, 0], HL: [0.10, 0, 0.32, 0], HR: [-0.15, 0, 0.36, 0], turn: { wrL: [0.80, 0.15, 0], wrR: [0.80, -0.12, 0], hkL: [0, 0.35, 0], hkR: [0, -0.35, 0] } },
   koba: { rear: -0.73, spineBend: -5.3, headYaw: 1.05, neck: 1.35, head: -1.35, headRoll: -0.86, tailYaw: -0.95, tailUp: 0.34, lift: -0.02, FL: [0, 0, 0, 0], FR: [0, 0, 0, 0] } };
 const paws = (turn) => (bones) => { for (const k in turn) { const j = bones[k], q = new Quaternion().setFromEuler(new Euler(...turn[k], 'YXZ')); for (let p = j.parent; p; p = p.parent) { q.premultiply(p.quaternion.clone().invert()); if (p === bones.hips) break; } j.quaternion.copy(q); } };
 /* a look that comes now and then and goes again: every `each` seconds, for `long` seconds */

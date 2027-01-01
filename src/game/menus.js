@@ -25,7 +25,7 @@ export class Menus {
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](x.dataset); });
     addEventListener('pointerdown', () => this.wake(), true);
     /* on the title the bone lies beside whatever is chosen, and the mouse chooses by pointing */
-    const row = b.querySelector('.for-title'), bone = b.querySelector('.bone'), lay = (x) => { if (!this.awake || !game.title) return; const c = b.querySelector('.card').getBoundingClientRect(), r = x.getBoundingClientRect(), k = c.width / 1344; if (!k) return; bone.style.left = `calc(${((r.right - c.left) / k + 7).toFixed(1)}*var(--k))`; bone.style.top = `calc(${((r.bottom - c.top) / k - 3).toFixed(1)}*var(--k))`; };
+    const row = b.querySelector('.for-title'), bone = b.querySelector('.bone'), lay = (x) => { for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === x); if (!this.awake || !game.title) return; const c = b.querySelector('.card').getBoundingClientRect(), r = x.getBoundingClientRect(), k = c.width / 1344; if (!k) return; bone.style.left = `calc(${((r.right - c.left) / k + 7).toFixed(1)}*var(--k))`; bone.style.top = `calc(${((r.bottom - c.top) / k - 3).toFixed(1)}*var(--k))`; };
     row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled) x.focus(); }); this.lay = () => { const x = document.activeElement; if (row.contains(x)) lay(x); };
     /* before anybody else hears a key: while a menu is up, the game gets none */
     addEventListener('keydown', (e) => this.key(e), true);
@@ -43,7 +43,7 @@ export class Menus {
     const button=box.querySelector('[data-front=motion]');
     button.hidden=!game.play || !!game.scene?.on;
     button.textContent='Motion · '+(game.play?.tune.motion || 'baseline');
-    document.body.classList.remove('no-mouse'); box.querySelector('[data-front=again]').disabled = !game.settings.last; if (!box.hidden && !box.contains(document.activeElement)) this.first();
+    requestAnimationFrame(() => this.lay()); document.body.classList.remove('no-mouse'); box.querySelector('[data-front=again]').disabled = !game.settings.last; if (!box.hidden && !box.contains(document.activeElement)) this.first();
   }
   /* where the choice stands when a page opens: on the title it is Continue, if there is something to go on with */
   first() { const I = this.items(); (this.mode === 'title' && !this.sub ? I.find((e) => e.dataset.front === (this.from || 'again')) || I.find((e) => e.dataset.front === 'new') : I[0])?.focus(); }

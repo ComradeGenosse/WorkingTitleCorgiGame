@@ -14,7 +14,7 @@ const BLUR = HEAD + 'in vec2 uv; uniform sampler2D a; uniform vec2 d; uniform fl
 /* mist low on the right and left, a breath of light where the infinity hangs */
 const VEIL = HEAD + `in vec2 uv; out vec4 o; void main(){ vec2 p=(vec2(uv.x,1.-uv.y)*uRes-uFit.yz)/uFit.x; float t=uT;
  float a=fb(p*vec2(.0052,.0095)+vec2(-t*.011,t*.004)+fb(p*.006+vec2(t*.008,3.))*1.3); float r=smoothstep(820.,1180.,p.x)*smoothstep(560.,700.,p.y); float l=smoothstep(110.,-20.,p.x)*smoothstep(400.,470.,p.y)*smoothstep(590.,520.,p.y);
- float m=(r*.62+l*.40)*smoothstep(.36,.74,a); vec3 c=vec3(.118,.158,.190)*m; float A=m;
+ float m=(r*.95+l*.55)*smoothstep(.34,.70,a); vec3 c=vec3(.118,.158,.190)*m; float A=m;
  float low=smoothstep(600.,756.,p.y)*.42; c*=1.-low*.4; A=A+(1.-A)*low; c+=vec3(.010,.018,.022)*low;
  vec2 q=p-vec2(672.,258.); float g=exp(-dot(q*vec2(.55,1.),q*vec2(.55,1.))/5200.); c+=(vec3(.50,.33,.115)*g*.50+vec3(.30,.19,.07)*exp(-length(q*vec2(.42,1.))/80.)*.34)*(.94+.06*sin(t*.9)); o=vec4(c,A)*uIn; }`;
 const TITLE_VS = HEAD + `uniform vec4 uSheet; out vec2 uv; out vec2 p; void main(){ uv=vec2(gl_VertexID&1,gl_VertexID>>1); p=uSheet.xy+uv*uSheet.zw; gl_Position=onto(p); }`;
@@ -25,7 +25,7 @@ void main(){ vec4 m=texture(one,uv),c2=texture(two,uv),s=texture(b1,uv),w=textur
  float mot=fb(p*.13+3.)*.55+fb(p*.55)*.45; float fine=n2(p*1.9)*.6+n2(p*3.7)*.4;
  /* letters: a bright thin rim, old mottled gold inside, lightest through the middle */
  float e=clamp((s.r-.5)*2.,0.,1.); float rim=1.-smoothstep(.30,.92,e); float y=p.y; float mid=smoothstep(128.,168.,y)*smoothstep(214.,178.,y); mid=max(mid,.55*smoothstep(226.,240.,y)*smoothstep(290.,262.,y)); float k=clamp(mid*.98+(mot-.5)*.85+(fine-.5)*.20+.17,0.,1.);
- vec3 g=mix(vec3(.665,.455,.235),vec3(.850,.665,.385),smoothstep(0.,.5,k)); g=mix(g,vec3(1.,.925,.610),smoothstep(.45,1.,k)); g*=.93+.14*fine; g+=bev*vec3(.55,.42,.22)*1.2; g=mix(g,vec3(1.,.950,.760),rim*.96); g+=shine*vec3(.30,.24,.13);
+ vec3 g=mix(vec3(.665,.455,.235),vec3(.850,.665,.385),smoothstep(0.,.5,k)); g=mix(g,vec3(1.,.925,.660),smoothstep(.45,1.,k)); g*=.93+.14*fine; g+=bev*vec3(.55,.42,.22)*1.2; g=mix(g,vec3(1.,.950,.760),rim*.96); g+=shine*vec3(.30,.24,.13);
  g=mix(g,vec3(.105,.060,.030),c2.r*.93); float L=m.r; vec3 C=g*br*L; float A=L;
  /* the infinity: two bright edges and glowing glass between, brightest where it crosses itself */
  float ei=clamp((s.b-.5)*2.,0.,1.); float ri=1.-smoothstep(.12,.72,ei); float str=.5+.5*sin((p.y-p.x*.15)*1.5+mot*9.); float hot=exp(-pow((q.y+q.x*.50)/16.,2.))*exp(-pow(q.x/80.,2.)); vec3 I=mix(vec3(.560,.405,.200)*(.50+.45*str),vec3(1.,.890,.600),ri*.85)*(.80+.35*near); I=mix(I,vec3(1.,.950,.680),hot*.92); float ia=m.b*mix(.10,.55,hot); ia*=1.-A; C+=I*ia; A+=ia;
@@ -46,10 +46,10 @@ const WAY = HEAD + `in vec4 v; in vec4 d; in vec2 p; out vec4 o; void main(){ fl
  if(k<2.5){ /* smoke */
   float w=fb(vec2(x*1.5+d.y*5.,s*.008-t*.022)); float st=fb(vec2((x+.35*sin(s*.012+d.y))*4.2+d.y*3.,s*.0055-t*.03)); float a=pow(max(0.,1.-x*x),1.3)*(smoothstep(.34,.66,st)*.80+.35*w)*sin(3.14159*u)*1.05; vec3 c=mix(vec3(.170,.185,.220),vec3(.380,.305,.215),smoothstep(.45,.75,st)*.8); float dark=smoothstep(.55,.30,st)*.35*pow(max(0.,1.-x*x),2.)*sin(3.14159*u); o=vec4(c*a,min(1.,a*.75+dark))*uIn; return; }
  /* gold, like a thread with light around it, and light running along it */
- float core=smoothstep(1.,.35,abs(x)); float halo=exp(-x*x*.11)*smoothstep(1.,.6,abs(v.w)); float run=.55+.45*n2(vec2(s*.035-t*.55,d.y*7.)); float a=(core*.80+halo*.14)*run*sin(3.14159*min(1.,max(0.,u)))*d.w; o=vec4(vec3(.960,.720,.370)*a,a*.20)*uIn; }`;
+ float core=smoothstep(1.,.35,abs(x)); float halo=exp(-x*x*.11)*smoothstep(1.,.6,abs(v.w)); float run=.55+.45*n2(vec2(s*.035-t*.55,d.y*7.)); float a=(core*.50+halo*.19)*run*sin(3.14159*min(1.,max(0.,u)))*d.w; o=vec4(vec3(.960,.720,.370)*a,a*.20)*uIn; }`;
 const DOT_VS = HEAD + `layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec4 w; /* a: place, reach x y; b: kind, number, brightness, how far it drifts */
 void main(){ vec2 c=vec2(gl_VertexID&1,gl_VertexID>>1)*2.-1.; float s=b.y*6.2832; vec2 m=vec2(sin(uT*.13+s*3.)+.6*sin(uT*.31+s*7.),cos(uT*.11+s*5.)+.5*sin(uT*.27+s*2.))*b.w; float tw=b.x>.5?1.+.05*sin(uT*1.3+s):1.; q=c; w=vec4(b.x,b.z*(b.x>.5?.94+.06*sin(uT*1.7+s):.55+.45*sin(uT*(.6+1.3*fract(b.y*7.))+s)),a.zw); gl_Position=onto(a.xy+m+c*a.zw*tw*(b.x>.5?1.7:3.4)); }`;
-const DOT = HEAD + `in vec2 q; in vec4 w; out vec4 o; void main(){ if(w.x<.5){ float r=length(q)*3.4; float a=(smoothstep(1.,.15,r)+.30*exp(-r*r*.42))*w.y*smoothstep(1.,.6,length(q)); o=vec4(mix(vec3(1.,.66,.26),vec3(1.,.92,.70),smoothstep(1.2,.2,r))*a,a*.4)*uIn; return; }
+const DOT = HEAD + `in vec2 q; in vec4 w; out vec4 o; void main(){ if(w.x<.5){ float r=length(q)*3.4; float a=(smoothstep(1.,.15,r)+.42*exp(-r*r*.36))*w.y*smoothstep(1.,.6,length(q)); o=vec4(mix(vec3(1.,.66,.26),vec3(1.,.92,.70),smoothstep(1.2,.2,r))*a,a*.4)*uIn; return; }
  vec2 x=abs(q)*1.7; float body=smoothstep(1.08,.92,pow(x.x/.66,.62)+pow(x.y/.66,.62)); float ray=exp(-x.y*x.y*w.w*w.w*1.1)*smoothstep(1.,.15,x.x)+exp(-x.x*x.x*w.z*w.z*1.1)*smoothstep(1.,.15,x.y); float g=exp(-dot(x,x)*3.4)*smoothstep(1.7,1.1,length(x)); float a=max(body,min(1.,ray*.85))*w.y; o=vec4((mix(vec3(1.,.90,.60),vec3(1.,.97,.84),body)*a+vec3(1.,.62,.20)*g*.50*w.y),a*.9)*uIn; }`;
 
 export class Wordmark {

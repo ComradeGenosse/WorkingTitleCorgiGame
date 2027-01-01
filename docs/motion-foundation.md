@@ -6,7 +6,7 @@ The starting point is public main `765d8cf062e55eeb4f52923f89fbc628aede57b2`, in
 
 ## Play a comparison
 
-Extract the entire Windows x64 ZIP to a writable folder. Run **Working Title Corgi Game.exe**. This portable preview is unsigned. It uses a local desktop-profile folder. Choose **Motion Lab** for the block room or **Combat Lab** for Prana's trial, both under Jump to…. In a web build, open `?place=room&motion=pivot` or `?place=combatlab&motion=baseline`.
+Extract the entire Windows x64 ZIP to a writable folder. Run **A Little Infinity.exe**. This portable preview is unsigned. It uses a local desktop-profile folder. Choose **Motion Lab** for the block room or **Combat Lab** for Prana's trial, both under Jump to…. In a web build, open `?place=room&motion=pivot` or `?place=combatlab&motion=baseline`.
 
 1. Open **Motion** at top right. Pick a course. **Practice** places you at its start. **Replay** feeds the recorded wishes through the same view, input edge, physics, animation and combat code. It returns control at the end. Reopen the panel to stop or restart. Backspace resets the regular room.
 2. Use **F6** or the **Motion** entry in Pause to cycle policies. Reselect the course after changing policy. Use a mouse to choose courses and export. The standard controller works for the title and pause menus and the play itself.

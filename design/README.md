@@ -1,6 +1,6 @@
-# Working title: game design
+# A Little Infinity: game design
 
-*Working title. A proper 3D collectathon metroidvania with a ridiculous story, surprisingly challenging platforming, and an interconnected world full of secrets.*
+*A proper 3D collectathon metroidvania with a ridiculous story, surprisingly challenging platforming, and an interconnected world full of secrets.*
 
 | File | What is in it |
 |---|---|

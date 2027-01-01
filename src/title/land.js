@@ -14,7 +14,7 @@ export function shape(x, z) {
 /* the way through the valley, as it is painted */
 const WAY = [[868, 624], [905, 611], [946, 600], [979, 588], [987, 578], [968, 570], [941, 564], [926, 559]];
 /* flat stones in the grass: place in the painting, half width and depth in metres */
-export const FLAGS = [[453, 620, 0.10, 0.07], [492, 645, 0.13, 0.085], [528, 660, 0.085, 0.055], [540, 683, 0.15, 0.085], [470, 690, 0.10, 0.06], [655, 637, 0.07, 0.05]];
+export const FLAGS = [[453, 620, 0.10, 0.07], [492, 645, 0.13, 0.085], [528, 660, 0.085, 0.055], [548, 684, 0.10, 0.06], [470, 690, 0.10, 0.06], [655, 637, 0.07, 0.05]];
 const g = (v) => (Object.is(v, -0) ? 0 : v).toFixed(4);
 export class TitleLand extends Land {
   constructor() { super(shape); this.way = WAY.map(([x, y]) => ground(this, x, y, 12)).filter(Boolean); this.flags = FLAGS.map(([x, y, a, b]) => { const p = ground(this, x, y); return [p[0], p[2], a, b]; }); }
@@ -28,7 +28,7 @@ fn over_edge(p: vec2<f32>) -> f32 { let back = -1.0 + 1.9 * exp(min(0.0, p.y + 0
 fn meadow(f: FP, p: vec2<f32>) -> vec4<f32> { let d = over_edge(p); let mid = noise2(p * 0.9 + 9.0); let small = noise2(p * 3.1 + 1.0); let tuft = smoothstep(0.52, 0.80, noise2(p * 5.3 + 17.0)); var way = 9.0; if (d > 5.0 && p.y < -8.0) { for (var i = 0; i < ${n - 1}; i++) { let a = WAY[i]; let b = WAY[i + 1] - a; let u = clamp(dot(p - a, b) / dot(b, b), 0.0, 1.0); way = min(way, length(p - a - b * u) / mix(0.55, 1.0, f32(i) / ${n - 1}.0)); } }
   let path = smoothstep(1.25, 0.55, way + (small - 0.5) * 0.5); var flag = 0.0; if (p.y > 0.0) { for (var i = 0; i < ${m}; i++) { let q = (p - FLAG[i].xy) / FLAG[i].zw; flag = max(flag, smoothstep(1.35, 0.85, length(q) + (small - 0.5) * 0.3)); } }
   let rest = smoothstep(1.35, 0.75, length((p - vec2<f32>(-0.08, 0.18)) * vec2<f32>(0.95, 1.35))); /* where the dogs lie it is short, and it stands up in tufts around them */
-  var h = mix(0.030, 0.052, mid) * mix(0.75, 1.25, small) + 0.034 * tuft; h = mix(h, 0.020 + 0.010 * small + 0.014 * tuft, rest); h *= mix(1.0, 0.72, smoothstep(0.9, 2.4, p.y)); h += 0.050 * smoothstep(-0.34, -0.06, d) * smoothstep(0.20, 0.0, d) * smoothstep(0.35, 0.7, small); h = mix(h, 0.11, smoothstep(3.0, 9.0, d)); h *= 1.0 - 0.8 * max(path, flag);
+  var h = mix(0.030, 0.052, mid) * mix(0.75, 1.25, small) + 0.034 * tuft; h = mix(h, 0.013 + 0.008 * small + 0.010 * tuft, rest); h *= mix(1.0, 0.72, smoothstep(0.9, 2.4, p.y)); h += 0.050 * smoothstep(-0.34, -0.06, d) * smoothstep(0.20, 0.0, d) * smoothstep(0.35, 0.7, small); h = mix(h, 0.11, smoothstep(3.0, 9.0, d)); h *= 1.0 - 0.8 * max(path, flag);
   let dry = sat(0.16 + 0.55 * (noise2(p * 0.6 + 3.0) - 0.45) + 0.20 * tuft + 0.34 * smoothstep(6.0, 16.0, d)); let rock = smoothstep(0.02, 0.16, d) * smoothstep(1.6, 0.7, d) * smoothstep(0.35, 0.60, noise2(p * 2.2 + 40.0)); let thick = (1.0 - 0.96 * max(path, flag)) * (1.0 - 0.85 * rock) * mix(0.80, 1.0, smoothstep(0.15, 0.40, mid)); return vec4<f32>(h, dry, thick, max(path, max(rock, flag) * 0.8)); }
 fn in_flower(p: vec2<f32>, k: f32) -> bool { return k > 1.0 - mix(0.0, 0.006, smoothstep(0.50, 0.75, noise2(p * 1.3 + 71.0))) * step(over_edge(p), 0.3) * step(p.y, 0.6); }
 `; }

@@ -2,12 +2,12 @@
 rem Double-click this file. It starts the game in your browser. The game itself is in the folder play
 rem It needs a small web server, because browsers do not let a page opened as a file load its data. If Node.js is not on this computer it is fetched once, into this folder. Nothing gets installed.
 setlocal EnableExtensions DisableDelayedExpansion
-title Working title
+title A Little Infinity
 cd /d "%~dp0"
 if not exist "play\game.js" goto zipped
 
 echo.
-echo   Working title
+echo   A Little Infinity
 echo   The game opens in your browser. It needs an up-to-date Chrome or Edge.
 echo   Leave this window open while you play. Close it to stop.
 echo.
