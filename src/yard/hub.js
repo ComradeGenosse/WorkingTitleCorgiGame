@@ -120,18 +120,20 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
     }
   }
   /* ---- stones, roots, shards ---- */
-  function outline(x, s, r, n = 14) {
-    return Array.from({ length: n }, (_, i) => { const a = i * 2 * PI / n + 0.18 * hash(floor(x * 5), i), d = r * (0.8 + 0.28 * hash(floor(x * 7) + i, floor(s * 7))); return [x + d * cos(a), s + d * sin(a)]; });
+  function outline(x, s, r, n = 16) {
+    return Array.from({ length: n }, (_, i) => { const a = i * 2 * PI / n + 0.28 * hash(floor(x * 5), i), d = r * (0.68 + 0.42 * hash(floor(x * 7) + i, floor(s * 7))); return [x + d * cos(a), s + d * sin(a)]; });
   }
   /* a rock one can stand on: top flat, sides rough. from: where its underside is */
   function stone(x, s, r, top, col = rock, from = at(x, s) - 0.4, kit = k) {
-    const O = outline(x, s, r), cap = O.map(([u, v]) => [u, top, -v]),
-      lip = O.map(([u, v], i) => [x + (u - x) * 0.92, top - 0.05 - 0.03 * hash(i, floor(s)), -s - (v - s) * 0.92]),
-      waist = O.map(([u, v], i) => [x + (u - x) * 1.08, top - (top - from) * (0.32 + 0.18 * hash(i, floor(x))), -s - (v - s) * 1.08]),
-      foot = O.map(([u, v], i) => [x + (u - x) * (0.7 + 0.28 * hash(floor(s), i)), from, -s - (v - s) * (0.7 + 0.28 * hash(i, floor(s)))]);
-    kit.flat(cap, 'paint', shade(col, 1.08));
-    for (const [a, b, t] of [[lip, cap, 0.96], [waist, lip, 0.84], [foot, waist, 0.62]]) for (let i = 0; i < O.length; i++) { const j = (i + 1) % O.length; kit.flat([a[i], a[j], b[j], b[i]], 'paint', shade(col, t * (0.85 + 0.3 * hash(i, floor(x + s))))); }
-    kit.flat([...foot].reverse(), 'paint', shade(col, 0.4));
+    const O = outline(x, s, r), cap = O.map(([u, v], i) => [u, top - 0.015 * hash(i, floor(x + s)), -v]),
+      lip = O.map(([u, v], i) => [x + (u - x) * 0.9, top - 0.07 - 0.04 * hash(i, floor(s)), -s - (v - s) * 0.9]),
+      shoulder = O.map(([u, v], i) => [x + (u - x) * (1.02 + 0.1 * hash(i, 3)), top - (top - from) * (0.22 + 0.1 * hash(i, floor(x))), -s - (v - s) * (1.02 + 0.1 * hash(i, 5))]),
+      waist = O.map(([u, v], i) => [x + (u - x) * 1.12, top - (top - from) * (0.48 + 0.16 * hash(i, floor(x))), -s - (v - s) * 1.12]),
+      foot = O.map(([u, v], i) => [x + (u - x) * (0.66 + 0.3 * hash(floor(s), i)), from, -s - (v - s) * (0.66 + 0.3 * hash(i, floor(s)))]);
+    kit.flat(cap, 'paint', shade(col, 1.1));
+    for (const [a, b, t] of [[lip, cap, 0.98], [shoulder, lip, 0.88], [waist, shoulder, 0.76], [foot, waist, 0.58]]) for (let i = 0; i < O.length; i++) { const j = (i + 1) % O.length; kit.flat([a[i], a[j], b[j], b[i]], 'paint', shade(col, t * (0.82 + 0.34 * hash(i, floor(x + s))))); }
+    kit.flat([...foot].reverse(), 'paint', shade(col, 0.38));
+    for (let i = 0; i < O.length; i += 3) { const [u, v] = O[i], crack = shade(col, 0.55); kit.flat([[u, top - 0.02, -v], [x + (u - x) * 0.82, top - (top - from) * 0.55, -s - (v - s) * 0.82], [x + (u - x) * 0.7, from + 0.08, -s - (v - s) * 0.7]], 'paint', crack); }
     return wall(x, s, r * 0.97, r * 0.97, from, top, true);
   }
   function boulder(x, s, r, h, col = rock) {
@@ -146,9 +148,30 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   /* a root or stem lying or climbing: pts [x, s, h of its upper side]. Walked along, jumped over, or passed under */
   /* a rounded end, so that a root does not look like a pipe */
   function knob(x, s, h, r, col, kit = k) { kit.lathe(x, -s, h, [[0, -r], [r * .75, -r * .7], [r * 1.04, 0], [r * .75, r * .7], [0, r]], 'dirt', col, 9); }
+  function tube(pts, radii, kind, col, n = 12, kit = k) {
+    const ids = []; let up = [0, 0, 1];
+    pts.forEach((p, i) => {
+      const d = [0, 0, 0], a = pts[max(0, i - 1)], b = pts[min(pts.length - 1, i + 1)];
+      d[0] = b[0] - a[0]; d[1] = b[1] - a[1]; d[2] = b[2] - a[2];
+      const l = hypot(...d) || 1; d[0] /= l; d[1] /= l; d[2] /= l;
+      if (abs(d[0] * up[0] + d[1] * up[1] + d[2] * up[2]) > 0.95) up = [1, 0, 0];
+      const u = [up[1] * d[2] - up[2] * d[1], up[2] * d[0] - up[0] * d[2], up[0] * d[1] - up[1] * d[0]], ul = hypot(...u) || 1;
+      u[0] /= ul; u[1] /= ul; u[2] /= ul;
+      const v = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]];
+      for (let k_ = 0; k_ <= n; k_++) { const ang = k_ / n * 2 * PI, q = [u[0] * cos(ang) + v[0] * sin(ang), u[1] * cos(ang) + v[1] * sin(ang), u[2] * cos(ang) + v[2] * sin(ang)]; ids.push(kit.corner([p[0] + q[0] * radii[i], p[1] + q[1] * radii[i], p[2] + q[2] * radii[i]], q, kind, col, 0, 0)); }
+    });
+    for (let i = 0; i < pts.length - 1; i++) for (let k_ = 0; k_ < n; k_++) { const a = ids[i * (n + 1) + k_], b = a + 1, c = a + n + 1, d = c + 1; kit.I.push(a, b, c, b, d, c); }
+  }
   function root(pts, r, col = wood, kit = k) {
-    kit.bar(pts.map(([x, s, h]) => [x, h - r, -s]), r, 'dirt', col, 10);
-    for (const [x, s, h] of [pts[0], pts.at(-1)]) knob(x, s, h - r, r, col, kit);
+    const dense = [];
+    for (let i = 1; i < pts.length; i++) {
+      const [a, b] = [pts[i - 1], pts[i]], n = max(3, ceil(hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / (r * 0.42)));
+      for (let j = i === 1 ? 0 : 1; j <= n; j++) { const t = j / n; dense.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]); }
+    }
+    const xyz = dense.map(([x, s, h]) => [x, h - r, -s]), radii = dense.map(([x, s], i) => r * (0.86 + 0.16 * hash(floor(x * 9 + i), floor(s * 9))));
+    tube(xyz, radii, 'dirt', col, 14, kit);
+    tube(dense.map(([x, s, h], i) => [x + 0.12 * r * sin(i * 1.1), h - r * 0.55, -s + 0.08 * r * cos(i * 0.9)]), radii.map((q) => q * 0.22), 'dirt', shade(col, 1.14), 7, kit);
+    for (const [x, s, h] of [pts[0], pts.at(-1)]) knob(x, s, h - r, r * 0.92, col, kit);
     for (let i = 1; i < pts.length; i++) {
       const [a, b] = [pts[i - 1], pts[i]], n = max(1, ceil(hypot(b[0] - a[0], b[1] - a[1]) / (r * 0.75)));
       for (let j = 0; j <= n; j++) { const t = j / n, x = a[0] + (b[0] - a[0]) * t, s = a[1] + (b[1] - a[1]) * t, h = a[2] + (b[2] - a[2]) * t; wall(x, s, r * 0.92, r * 0.92, h - 2 * r, h, true, true).soft = true; }
@@ -195,16 +218,21 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   }
   /* four dandelions grown past all reason: stems to pass, heads far overhead */
   for (const [x, s, h, lean] of [[-14.6, 90.5, 5.6, .9], [15.4, 82.5, 4.6, -.8], [-9.4, 102.4, 3.8, .5], [16.6, 100, 6.4, -.6]]) {
-    const y = at(x, s); k.bar([[x, y - .3, -s], [x + lean * .3, y + h * .55, -s], [x + lean, y + h, -s]], .14, 'leaf', shade(turf, 1.3), 8);
+    const y = at(x, s); k.lathe(x, -s, y - .28, [[.2, 0], [.16, h * .4], [.13, h * .75], [.11, h]], 'leaf', shade(turf, 1.2), 8);
+    k.bar([[x, y - .3, -s], [x + lean * .3, y + h * .55, -s], [x + lean, y + h, -s]], .11, 'leaf', shade(turf, 1.3), 8);
     wall(x, s, .15, .15, y - .3, y + 2, true, true);
-    k.lathe(x + lean, -s, y + h, [[0, -.22], [.42, -.08], [.92, .18], [1.08, .42], [.7, .68], [0, .78]], 'paint', [.93, .69, .02], 16);
-    for (let j = 0; j < 14; j++) { const a = j * 2 * PI / 14; k.bar([[x + lean, y + h + .2, -s], [x + lean + 1.15 * cos(a), y + h + .55, -s + 1.15 * sin(a)]], .018, 'leaf', [.95, .9, .55], 4); }
+    k.lathe(x + lean, -s, y + h, [[.18, -.08], [.72, .02], [1.02, .16], [.88, .28], [.4, .34], [0, .36]], 'paint', [.93, .69, .02], 18);
+    for (let j = 0; j < 18; j++) { const a = j * 2 * PI / 18, rr = 0.55 + 0.18 * (j % 3); petal(x + lean, -s, y + h + .08, a, rr, 0.16, j % 2 ? [.98, .78, .08] : [.9, .62, .02]); }
+    for (let j = 0; j < 16; j++) { const a = j * 2 * PI / 16; k.bar([[x + lean, y + h + .18, -s], [x + lean + 1.2 * cos(a), y + h + .42, -s + 1.2 * sin(a)]], .016, 'leaf', [.95, .9, .55], 4); }
     for (let j = 0; j < 9; j++) { const a = j * 2 * PI / 9; tuft(x + .5 * cos(a), s + .5 * sin(a), 1.1, y, 2, turf); }
   }
   /* a garden hose, run from the drive's foot to the mailbox */
   const hose = [[-2.5, 72], [-6, 70.8], [-10, 70.55], [-12.9, 68.4], [-13.6, 61.6], [-17.6, 58.2], [-19, 53.4], [-21.6, 50.4], [-24, 49.6], [-23.4, 47.4], [-21.4, 47.6], [-20.6, 45.4]];
-  k.bar(hose.map(([x, s]) => [x, at(x, s) + .11, -s]), .12, 'paint', green, 10);
-  k.lathe(-20.6, -45.4, at(-20.6, 45.4) + .08, [[.08, 0], [.11, .08], [.07, .22], [0, .24]], 'metal', shade(rock, 1.2), 8);
+  tube(hose.map(([x, s]) => [x, at(x, s) + .11, -s]), hose.map((_, i) => .11 + .025 * (i % 2)), 'paint', green, 12);
+  tube(hose.map(([x, s]) => [x, at(x, s) + .16, -s]), hose.map(() => .03), 'paint', shade(green, 1.25), 8);
+  for (let i = 1; i < hose.length - 1; i++) { const [x, s] = hose[i]; k.lathe(x, -s, at(x, s) + .11, [[.135, -.05], [.16, 0], [.135, .05]], 'paint', shade(green, .62), 8); }
+  k.lathe(-20.6, -45.4, at(-20.6, 45.4) + .08, [[.08, 0], [.12, .06], [.09, .16], [.05, .26], [0, .28]], 'metal', shade(rock, 1.2), 10);
+  k.lathe(-2.5, -72, at(-2.5, 72) + .08, [[.14, 0], [.16, .08], [.1, .12], [0, .12]], 'metal', shade(rock, 1.05), 8);
   /* a root that has crept out of the flower bed and across the drive */
   lying([[-7, 81.6, .08], [-10.6, 83.4, .26], [-14, 83, .34], [-17.4, 84.8, .42]], .24);
 
@@ -225,12 +253,13 @@ export function buildHub(k, route, ox, oy, oz, veg, prop) {
   for (const [a, b, c, d] of [[-52, 93, -46.5, 97.5], [-37.5, 83.4, -33.5, 87.2], [-52.4, 82.6, -47.2, 80.6], [-36.4, 101.4, -44.6, 102.6], [-34, 94.4, -38.6, 92.2]]) lying([[a, b, .12], [(a + c) / 2 + .5, (b + d) / 2 - .4, .46], [c, d, .1]], .25);
   for (const [x, s, h] of [[-35.4, 84.4, 7.4], [-49.6, 91.6, 9.8], [-51.9, 83.9, 6.8], [-48.4, 99.6, 11.4], [-38, 102.6, 9.2], [-32.2, 100.4, 6.6], [-33.6, 93.8, 8.2], [-55.2, 97.8, 8.6], [-22, 101.6, 6], [-21.7, 93.4, 7], [-47, 81.6, 7.8]]) {
     const y = at(x, s), bend = sin(x * 3) * .9;
-    k.bar([[x, y - .4, -s], [x + bend * .2, y + h * .5, -s - .3], [x + bend, y + h, -s]], .28, 'leaf', shade(turf, 1.2), 12);
+    k.lathe(x, -s, y - .35, [[.42, 0], [.34, h * .35], [.28, h * .7], [.22, h]], 'leaf', shade(turf, 1.15), 10);
+    k.bar([[x, y - .4, -s], [x + bend * .2, y + h * .5, -s - .3], [x + bend, y + h, -s]], .2, 'leaf', shade(turf, 1.25), 12);
     wall(x, s, .34, .34, y - .4, y + 3, true, true);
-    for (let j = 0; j < 9; j++) petal(x + bend, -s, y + h, j * PI * 2 / 9, 1.85, 0.58, j % 2 ? pink : [1, .5, .66]);
-    for (let j = 0; j < 6; j++) petal(x + bend, -s, y + h + 0.12, j * PI / 3 + 0.3, 1.05, 0.34, shade(pink, 1.08));
-    k.lathe(x + bend, -s, y + h, [[.72, -.06], [.5, .18], [0, .42]], 'paint', gold, 14);
-    for (let j = 0; j < 4; j++) { const a = j * PI / 2 + 0.4; petal(x, -s, y + 0.35, a, 1.15, 0.38, shade(leaf, 1.2)); }
+    for (let j = 0; j < 11; j++) petal(x + bend, -s, y + h, j * PI * 2 / 11, 2.05, 0.62, j % 2 ? pink : [1, .5, .66]);
+    for (let j = 0; j < 8; j++) petal(x + bend, -s, y + h + 0.14, j * PI / 4 + 0.2, 1.2, 0.38, shade(pink, 1.1));
+    k.lathe(x + bend, -s, y + h, [[.78, -.08], [.58, .16], [.28, .34], [0, .46]], 'paint', gold, 16);
+    for (let j = 0; j < 5; j++) { const a = j * PI * 2 / 5 + 0.3; petal(x, -s, y + 0.28, a, 1.35, 0.42, shade(leaf, 1.22)); k.bar([[x, y + .2, -s], [x + .7 * cos(a), y + 1.1, -s + .7 * sin(a)]], .05, 'leaf', shade(turf, 1.3), 6); }
     for (let j = 0; j < 5; j++) tuft(x + rand() * 2.4 - 1.2, s + rand() * 2.4 - 1.2, 1.3 + rand(), y, 4);
   }
   /* landscaping stones along the bed's ragged edge */

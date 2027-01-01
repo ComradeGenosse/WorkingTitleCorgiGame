@@ -108,6 +108,8 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
       const a = i / n + (j % 2 ? .5 / n : 0), b = min(1, a + 1 / n - .012 / l);
       if (j % 2 && i === 0) beam(x, s, x + (u - x) * .5 / n, s + (v - s) * .5 / n, .27, ground - .2 + j * h, ground - .2 + (j + 1) * h - .03, 'dirt', shade(col, .8 + .35 * rand()));
       beam(x + (u - x) * a, s + (v - s) * a, x + (u - x) * b, s + (v - s) * b, .27, ground - .2 + j * h, ground - .2 + (j + 1) * h - .03, 'dirt', shade(col, .8 + .35 * rand()));
+      const mx = x + (u - x) * (a + b) / 2, ms = s + (v - s) * (a + b) / 2, my = ground - .2 + (j + .5) * h;
+      k.bar([[mx - (u - x) * .18, my + .04, -ms + (v - s) * .18], [mx + (u - x) * .18, my - .03, -ms - (v - s) * .18]], .045, 'dirt', shade(col, 1.15), 5);
     }
     for (let i = 0; i <= n; i++) { const a = x + (u - x) * i / n, b = s + (v - s) * i / n; k.lathe(a, -b, ground - .2, [[.33, 0], [.33, top - ground + .24], [.2, top - ground + .36], [0, top - ground + .4]], 'dirt', shade(col, .62), 8); }
     body(x, s, u, v, .3, ground - 1, top);
@@ -254,6 +256,11 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     for (let i = 0; i < 6; i++) face([A[i], A[(i + 1) % 6], B[(i + 1) % 6], B[i]], mid, 'paint', shade(body_, [.6, 1, 1.15, 1.35, 1.15, 1][i]));
     face(A, mid, 'paint', shade(body_, .8)); face(B, mid, 'paint', dark);
     for (let x = x0 + 1.4; x < x1 - .4; x += 1.1) for (const s of [s0 - .1, s1 + .1]) k.box(x - .08, x + .08, y + .2, top - .6, -s - .06, -s + .06, 'paint', shade(body_, 1.3));
+    k.box(x0 + .35, x1 - .15, top - .12, top + .08, -s1 - .08, -s0 + .08, 'paint', shade(body_, 1.25));
+    k.box(x0 + .55, x1 - .35, top + .08, top + .16, -s1 + .15, -s0 - .15, 'metal', shade(rock, 1.1));
+    k.bar([[(x0 + x1) / 2 - .28, top + .18, -(s0 + s1) / 2], [(x0 + x1) / 2 + .28, top + .18, -(s0 + s1) / 2]], .035, 'metal', shade(rock, 1.15), 8);
+    k.box(x0 + .2, x0 + .55, top - .02, top + .1, -s1 - .1, -s1 + .02, 'metal', shade(rock, .85));
+    for (const s of [s0 + .2, s1 - .2]) k.bar([[x0 + .2, y + .35, -s], [x1 - .2, y + .35, -s]], .04, 'metal', shade(rock, .9), 6);
     for (const s of [s0 + .25, s1 - .25]) { k.bar([[x0 - .1, .72, -s], [x0 + .55, .72, -s]], .72, 'paint', dark, 16); k.bar([[x0 - .16, .72, -s], [x0 - .08, .72, -s]], .24, 'metal', shade(rock, 1.2), 10); }
     beam(x1 + .2, s0 - .1, x1 + .5, s1 + .1, .09, y + .1, top + 1.15, 'paint', shade(body_, 1.2)); wall(x1 + .35, (s0 + s1) / 2, .2, (s1 - s0) / 2 + .1, y - 1, top + 1.1);
     wall((x0 + x1) / 2, (s0 + s1) / 2, (x1 - x0) / 2, (s1 - s0) / 2, y - 1, top);
@@ -277,7 +284,12 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
 
   /* broken paving heaved up in a ridge from the bin to the edge of the yard */
   { const { slot: [a, b], s, half, top } = RIDGE, gap = at((a + b) / 2, s) + .355;
-    const slab = (x, z, u, v, up) => { beam(x, z, u, v, .5, at(x, z) - .4, up, 'paint', shade(concrete, .72 + .3 * rand())); };
+    const slab = (x, z, u, v, up) => {
+      const m = (x + u) / 2, w = (z + v) / 2, y0 = at(x, z) - .4, c = shade(concrete, .72 + .3 * rand()), chip = .12 + .18 * rand();
+      beam(x, z, u, v, .5, y0, up, 'paint', c);
+      face([[x - .08, y0, -(z - .58)], [u + .06, y0 + .04, -(v - .55)], [u, up - .08, -(v - .62)], [m, up + chip, -(w - .7)], [x + .04, up - .04, -(z - .6)]], [m, (y0 + up) / 2, -(w + .8)], 'paint', shade(c, 1.08));
+      face([[x, y0 + .02, -(z - .6)], [u, y0, -(v - .58)], [u - .08, y0 + .28, -(v - .66)], [x + .06, y0 + .24, -(z - .64)]], [m, up, -(w + .8)], 'dirt', shade(clay, .7));
+    };
     const run = [[2.4, 88.2], [4.0, 87.6], [5.6, 87.4], [7.2, 87.8], [8.9, 87.7], [11.3, 87.7], [13.0, 88.3], [14.8, 88.8], [16.8, 88.4], [19.2, 88.5]];
     for (let i = 1; i < run.length; i++) {
       const [x, z] = run[i - 1], [u, v] = run[i]; if (i === 5) continue;
@@ -293,7 +305,13 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   }
   /* a stack of pavers in the western way through, so that the drive is not crossed in a straight line */
   { const { x0, x1, s0, s1, top } = PAVERS; wall((x0 + x1) / 2, (s0 + s1) / 2, (x1 - x0) / 2, (s1 - s0) / 2, -1, top);
-    for (let j = 0; j < 4; j++) for (let x = x0; x < x1 - .1; x += 1.33) beam(x + .04 + .1 * (rand() - .5), (s0 + s1) / 2 + .14 * (rand() - .5), x + 1.29, (s0 + s1) / 2 + .14 * (rand() - .5), (s1 - s0) / 2, -.2 + j * .43, -.2 + j * .43 + .4, 'paint', shade(j % 2 ? concrete : clay, .8 + .25 * rand()));
+    for (let j = 0; j < 4; j++) for (let x = x0; x < x1 - .1; x += 1.33) {
+      const a = x + .04 + .1 * (rand() - .5), b = x + 1.29, cs = (s0 + s1) / 2 + .14 * (rand() - .5), y0 = -.2 + j * .43, y1 = y0 + .4, c = shade(j % 2 ? concrete : clay, .8 + .25 * rand()), m = (a + b) / 2;
+      beam(a, cs, b, cs, (s1 - s0) / 2, y0, y1, 'paint', c);
+      face([[a + .04, y0 + .02, -s1 - .04], [b - .05, y0, -s1 - .03], [b - .08, y1 - .05, -s1 - .06], [m, y1 + .04, -s1 - .08], [a + .06, y1 - .03, -s1 - .05]], [m, (y0 + y1) / 2, -s0], 'paint', shade(c, 1.08));
+      face([[a + .05, y0 + .02, -s0 + .04], [b - .04, y0, -s0 + .03], [b - .07, y1 - .04, -s0 + .06], [m, y1 + .05, -s0 + .08], [a + .06, y1 - .03, -s0 + .05]], [m, (y0 + y1) / 2, -s1], 'paint', shade(c, 1.1));
+      k.flat([[a + .02, y1 + .002, -s1 - .02], [b - .02, y1 + .002, -s1 - .02], [b - .02, y1 + .002, -s0 + .02], [a + .02, y1 + .002, -s0 + .02]], 'paint', shade(c, .62));
+    }
   }
   /* a great flower pot upside down beside the way off the hill */
   { const x = -10, s = 79, y = at(x, s); k.lathe(x, -s, y - .15, [[1.45, 0], [1.45, .28], [1.26, .34], [1.0, 1.75], [.8, 1.88], [0, 1.9]], 'paint', shade(terra, .85), 16); k.lathe(x, -s, y + 1.75, [[.2, 0], [0, .02]], 'paint', dark, 8); wall(x, s, 1.25, 1.25, y - 1, y + 1.75, true); }
@@ -402,36 +420,57 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   mouth(-43.62, 99.6, -43.62, 100.2, .41, 2);
 
   /* ---- the cave at the foot of the hill ---- */
-  { const { x0, x1, s0, s1, roof, top, slot: [a, b] } = HOLLOW, mid = (x0 + x1) / 2, ms = (s0 + s1) / 2, gap = .355, stoneC = shade(concrete, .72);
+  { const { x0, x1, s0, s1, roof, top, slot: [a, b] } = HOLLOW, mid = (x0 + x1) / 2, ms = (s0 + s1) / 2, gap = .355, stoneC = shade(concrete, .92);
     /* the face toward the landing: heaved slabs either side of the slot, with a crack up high on the west one, through which something glints */
     for (const [p, q] of [[x0, a], [b, x1]]) { wall((p + q) / 2, s1 - .15, (q - p) / 2, .15, -.6, top, false, false); } /* not thin: inside, the camera comes in with her */
     wall((a + b) / 2, s1 - .15, (b - a) / 2, .15, gap, top, false, false);
-    const slabs = (p, q, y0, y1, c) => {
-      beam(p, s1 - .15, q, s1 - .15, .16, y0, y1, 'paint', c);
-      const m = (p + q) / 2, chip = .08 + .1 * rand();
-      face([[p + .04, y1 - .08, -s1 - .18], [m, y1 + chip, -s1 - .22], [q - .04, y1 - .05, -s1 - .17], [m, y1 - .16, -s1 - .2]], [m, y0, -s1 + .4], 'paint', shade(c, 1.08));
-      face([[p + .08, y0 + .06, -s1 - .2], [q - .06, y0 + .04, -s1 - .19], [q - .1, y0 + .28, -s1 - .23], [p + .12, y0 + .3, -s1 - .24]], [m, y1, -s1 + .4], 'dirt', shade(clay, .7));
+    const paving = (p, q, y0, y1, c, lean = 0) => {
+      const m = (p + q) / 2, chip = .1 + .14 * rand(), front = s1 + .46 + lean, back = s1 - .18;
+      const F = [[p - .02, y0 - .02, -front], [m, y0 + .03, -front + .02], [q + .03, y0, -front - .01], [q - .02, y0 + (y1 - y0) * .38, -front - .04], [q + .02, y1 - .14, -front - .02], [m + .12, y1 + chip, -front - .06], [m - .16, y1 + chip * .35, -front - .05], [p + .03, y1 - .1, -front - .03], [p - .03, y0 + (y1 - y0) * .55, -front - .02]];
+      const B = F.map(([x, y]) => [x + lean * .12, y, -back]);
+      face(F, [m, (y0 + y1) / 2, -back], 'drive', shade(c, 1.04));
+      face([...B].reverse(), [m, (y0 + y1) / 2, -front - .5], 'slab', shade(c, .64));
+      for (let i = 0; i < F.length; i++) { const j = (i + 1) % F.length; face([F[i], F[j], B[j], B[i]], [m, (y0 + y1) / 2, -(front + back) / 2], 'slab', shade(c, i % 2 ? .76 : .9)); }
+      face([[p + .04, y0 - .02, -front - .02], [q - .04, y0, -front - .01], [q - .08, y0 + .28, -front - .05], [p + .06, y0 + .24, -front - .04]], [m, y1, -back], 'dirt', shade(clay, .68));
     };
-    slabs(x0 - .1, -10.55, -.4, 2.0, stoneC); slabs(-10.55, -9.85, -.4, .62, shade(stoneC, .9)); slabs(-10.55, -9.85, .98, 1.85, shade(stoneC, 1.08)); slabs(-9.85, a, -.4, 1.72, shade(stoneC, .95));
-    slabs(a, b, gap, 1.55, shade(stoneC, 1.12)); slabs(b, -7.0, -.4, 1.95, shade(stoneC, .9)); slabs(-7.0, x1 + .1, -.4, 1.6, stoneC);
-    /* Continuous breaks across the face make the separate chunks read as the same sheet of paving. */
-    for (const [p, q, h, lean] of [[x0, -10.58, .94, .18], [-9.82, a, 1.23, -.16], [b, -7.05, .81, .28], [-6.95, x1, 1.09, -.24]]) {
-      const front = -s1 - .018, m = (p + q) / 2;
-      k.flat([[p, h, front], [m, h + lean, front - .02], [q, h - lean * .35, front], [m, h + lean - .12, front - .04]], 'paint', shade(stoneC, .56));
-    }
+    paving(x0 - .18, -9.95, -.44, 1.92, stoneC, .04);
+    paving(-10.55, -9.72, -.42, .7, shade(stoneC, .94), -.03);
+    paving(-10.58, -9.7, .98, 1.82, shade(stoneC, 1.06), .05);
+    paving(-9.92, a + .1, -.42, 1.7, shade(stoneC, .98), -.03);
+    paving(a - .08, b + .08, gap - .02, 1.52, shade(stoneC, 1.1), .02);
+    paving(b - .1, -6.95, -.42, 1.88, shade(stoneC, .95), .035);
+    paving(-7.05, x1 + .18, -.42, 1.58, stoneC, -.025);
+    face([[-10.62, .68, -s1 - .36], [-10.28, .78, -s1 - .38], [-9.78, .7, -s1 - .35], [-10.02, .9, -s1 - .39], [-10.46, .96, -s1 - .37]], [-10.2, .82, -s1 + .3], 'dirt', shade(clay, .5));
+    k.flat([[-10.28, .82, -s1 - .4], [-10.16, .84, -s1 - .4], [-10.2, .92, -s1 - .4]], 'paint', [1, .86, .42]);
+    const chunk = (x, s, w, d, h, c) => {
+      const y = at(x, s), top = [[x - w, y + h, -s + d * .3], [x + w * .85, y + h * .92, -s + d * .5], [x + w * .7, y + h * .8, -s - d], [x - w * .75, y + h * .88, -s - d * .7]];
+      const foot = top.map(([u, hh, z], i) => [u + (i % 2 ? .03 : -.02), y - .02, z + (i < 2 ? .04 : -.03)]);
+      face(top, [x, y - .3, -s], 'stone', c);
+      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face([top[i], top[j], foot[j], foot[i]], [x, y + h * .4, -s], 'stone', shade(c, i % 2 ? .74 : .86)); }
+    };
+    for (const [x, s, w, d, h] of [[-11.55, 69.85, .28, .18, .16], [-10.95, 69.95, .2, .14, .12], [-10.25, 69.8, .22, .15, .13], [-7.35, 69.88, .24, .16, .14], [-6.55, 69.75, .3, .2, .18], [-8.85, 69.98, .16, .12, .1], [-11.75, 69.7, .18, .12, .11], [-6.15, 69.9, .2, .13, .12]]) chunk(x, s, w, d, h, shade(concrete, .7 + .2 * rand()));
     k.bar([[x1 - .12, .10, -s1 + .04], [x1 - .04, .58, -s1 + .10], [x1 + .08, 1.46, -s1 + .46], [x1 -.16, 2.66, -s0 + .18]], .09, 'dirt', shade(wood, 1.25), 7);
     mouth(a + .05, s1 + .04, b - .05, s1 + .04, gap, 5); prints([[-8.45, 70.6], [-8.55, 70.1], [-8.5, 69.65], [-8.5, 68.7], [-8.7, 68.0]]);
-    /* east and west: fallen stone */
-    wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .18, -.5, 1.9, 'paint', shade(clay, .85));
-    wall(x0 + .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x0 + .15, s0, x0 + .15, s1, .18, -.5, 1.95, 'paint', shade(clay, .9));
+    /* east and west: packed earth held by broken paving */
+    wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .2, -.5, 1.9, 'dirt', shade(clay, .88));
+    wall(x0 + .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x0 + .15, s0, x0 + .15, s1, .2, -.5, 1.95, 'dirt', shade(clay, .92));
     /* the back is the hill itself, with a footing of stone */
-    wall(mid, s0 - .1, (x1 - x0) / 2, .2, -.6, top, false, false); beam(x0, s0 - .05, x1, s0 - .05, .16, -.5, .7, 'paint', shade(rock, .8));
+    wall(mid, s0 - .1, (x1 - x0) / 2, .2, -.6, top, false, false); beam(x0, s0 - .05, x1, s0 - .05, .18, -.5, .72, 'stone', shade(rock, .85));
     /* the roof: a great slab of drive that slid down the hill and came to rest tilted; two cracks let the day in */
     wall(mid, ms - .15, (x1 - x0) / 2, (s1 - s0) / 2 + .15, roof, top, false, false); wall(mid, s0 - .4, (x1 - x0) / 2, .55, 1.5, 2.7);
-    const sheet = (p, q, lo, hi, c) => { face([[p, hi, -(s0 - 1.0)], [q, hi, -(s0 - 1.0)], [q, lo, -(s1 + .25)], [p, lo, -(s1 + .25)]], [mid, -3, -ms], 'paint', c); face([[p, hi - .22, -(s0 - .8)], [q, hi - .22, -(s0 - .8)], [q, roof + .02, -(s1 + .05)], [p, roof + .02, -(s1 + .05)]], [mid, 9, -ms], 'paint', shade(c, .55)); face([[p, roof + .02, -(s1 + .05)], [q, roof + .02, -(s1 + .05)], [q, lo, -(s1 + .25)], [p, lo, -(s1 + .25)]], [mid, 1.8, -ms], 'paint', shade(c, .8)); };
-    sheet(x0 - .25, -9.75, 2.05, 2.95, shade(concrete, .8)); sheet(-9.55, -7.55, 2.18, 3.15, shade(concrete, .72)); sheet(-7.35, x1 + .2, 1.95, 2.8, shade(concrete, .86));
-    for (const x of [-9.65, -7.45]) k.flat([[x - .09, roof - .01, -67.9], [x + .09, roof - .01, -67.9], [x + .06, roof - .01, -66.2], [x - .06, roof - .01, -66.2]], 'paint', [1, .9, .62]);
-    for (const [x, s, r] of [[-11.7, 69.9, .34], [-6.0, 69.8, .42], [-10.8, 69.95, .2]]) stone(x, s, r, at(x, s) + r * .8, shade(concrete, .66), at(x, s) - .2);
+    const sheet = (p, q, lo, hi, c) => {
+      const m = (p + q) / 2, chip = .08 + .1 * rand(), lip = .16;
+      face([[p, hi, -(s0 - 1.0)], [q, hi, -(s0 - 1.0)], [q - .06, lo - .04, -(s1 + .28)], [m, lo + chip, -(s1 + .34)], [p + .05, lo, -(s1 + .26)]], [mid, -3, -ms], 'drive', c);
+      face([[p, hi - lip, -(s0 - .85)], [q, hi - lip, -(s0 - .85)], [q, roof + .02, -(s1 + .05)], [p, roof + .02, -(s1 + .05)]], [mid, 9, -ms], 'slab', shade(c, .58));
+      face([[p, roof + .02, -(s1 + .05)], [q, roof + .02, -(s1 + .05)], [q - .04, lo, -(s1 + .28)], [m, lo + chip - .04, -(s1 + .32)], [p + .04, lo - .02, -(s1 + .26)]], [mid, 1.8, -ms], 'slab', shade(c, .82));
+      face([[p, hi, -(s0 - 1.0)], [p, hi - lip, -(s0 - .85)], [p + .04, lo - .02, -(s1 + .26)], [p + .05, lo, -(s1 + .26)]], [q, hi, -ms], 'slab', shade(c, .74));
+      face([[q, hi, -(s0 - 1.0)], [q - .06, lo - .04, -(s1 + .28)], [q - .02, lo, -(s1 + .22)], [q, hi - lip, -(s0 - .85)]], [p, hi, -ms], 'slab', shade(c, .7));
+    };
+    sheet(x0 - .28, -9.72, 2.02, 2.98, shade(concrete, .86)); sheet(-9.58, -7.52, 2.16, 3.18, shade(concrete, .78)); sheet(-7.38, x1 + .22, 1.92, 2.84, shade(concrete, .9));
+    for (const x of [-9.65, -7.45]) k.flat([[x - .07, roof + .01, -67.9], [x + .07, roof + .01, -67.9], [x + .05, roof + .01, -66.2], [x - .05, roof + .01, -66.2]], 'paint', [1, .9, .62]);
+    for (const [x, s, w, d, h] of [[-11.7, 69.95, .26, .16, .14], [-6.0, 69.85, .32, .2, .18], [-10.8, 70.0, .16, .12, .1]]) chunk(x, s, w, d, h, shade(concrete, .74));
+    bank([[x0 - .55, s1 + .22], [a - .15, s1 + .18]], { half: .42, rise: .38, col: shade(clay, .88), crest: shade(clay, 1.05) });
+    bank([[b + .15, s1 + .18], [x1 + .55, s1 + .22]], { half: .42, rise: .34, col: shade(clay, .9), crest: shade(clay, 1.02) });
     /* what is kept in there: somebody's den. A blanket, an old ball, a rope toy, a bowl */
     k.flat([[-7.6, .025, -67.6], [-6.45, .03, -67.3], [-6.5, .035, -65.9], [-7.9, .025, -66.3]], 'paint', shade(red, .65)); k.flat([[-7.4, .04, -67.2], [-6.7, .045, -67.0], [-6.75, .05, -66.4], [-7.5, .04, -66.6]], 'paint', shade(cream, .9));
     ball(-10.2, 68.5, .02, .17); k.bar([[-7.0, .06, -68.6], [-7.35, .1, -68.3], [-7.2, .06, -67.95]], .05, 'dirt', shade(cream, .75), 6); for (const [x, s] of [[-7.0, 68.6], [-7.2, 67.95]]) k.lathe(x, -s, .06, [[0, -.08], [.09, 0], [0, .08]], 'dirt', shade(cream, .75), 6);
@@ -453,8 +492,10 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
   /* ---- a way over the drive: a step, the paver stack, a downspout up to the lid of the bin ---- */
   { const { from: [ax, as, ah], to: [bx, bs, bh], step: [px, ps, ph] } = SPOUT, y = at(px, ps), n = 16;
     wall(px, ps, .55, .55, y - .5, ph); beam(px - .55, ps, px + .55, ps, .55, y - .2, ph, 'paint', shade(card, .9)); beam(px - .12, ps, px + .12, ps, .57, ph - .001, ph + .012, 'paint', cream);
-    k.bar([[ax - .4, ah - .1, -as], [(ax + bx) / 2, (ah + bh) / 2 - .1, -(as + bs) / 2], [bx + .1, bh - .1, -bs]], .2, 'metal', shade(cream, .8), 8);
-    for (let i = 0; i <= 5; i++) { const t = i / 5; k.bar([[ax + (bx - ax) * t - .05, ah + (bh - ah) * t - .1, -(as + (bs - as) * t)], [ax + (bx - ax) * t + .05, ah + (bh - ah) * t - .1, -(as + (bs - as) * t)]], .235, 'metal', shade(rock, .75), 10); }
+    k.bar([[ax - .4, ah - .1, -as], [(ax + bx) / 2, (ah + bh) / 2 - .1, -(as + bs) / 2], [bx + .1, bh - .1, -bs]], .2, 'metal', shade(cream, .8), 12);
+    k.lathe(ax - .4, -as, ah - .1, [[.22, -.08], [.26, 0], [.2, .1], [0, .12]], 'metal', shade(cream, .95), 10);
+    k.lathe(bx + .1, -bs, bh - .1, [[.24, -.1], [.28, 0], [.18, .12], [0, .14]], 'metal', shade(rock, 1.05), 10);
+    for (let i = 0; i <= 5; i++) { const t = i / 5; k.bar([[ax + (bx - ax) * t - .05, ah + (bh - ah) * t - .1, -(as + (bs - as) * t)], [ax + (bx - ax) * t + .05, ah + (bh - ah) * t - .1, -(as + (bs - as) * t)]], .235, 'metal', shade(rock, .75), 10); k.box(ax + (bx - ax) * t - .04, ax + (bx - ax) * t + .04, ah + (bh - ah) * t - .42, ah + (bh - ah) * t - .12, -(as + (bs - as) * t) - .04, -(as + (bs - as) * t) + .04, 'metal', shade(rock, .7)); }
     for (let i = 0; i < n; i++) { const t = (i + .5) / n, h = ah + (bh - ah) * t + .08; wall(ax + (bx - ax) * t, as + (bs - as) * t, .21, .24, h - .42, h, false, true).soft = true; }
     prints([[-13.2, 89.6, 1.5], [-11.2, 89.6, 1.5]]); }
 
