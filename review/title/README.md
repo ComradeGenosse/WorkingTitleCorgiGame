@@ -10,6 +10,7 @@ Target: the concept painting, `design/concept/a-little-infinity.webp`.
 
 ## How it is made
 
+- The dogs' heads and eyes follow the cursor a little (`src/title/gaze.js`); Koba half opens his eyes.
 - The scene is live 3D: the three dogs as they are in the game, grass, trees, rocks, flowers, and a painted night sky and valley that move.
 - The guardians are new sculptures, made by code after the painting (`src/title/guardian.js`). The ones in Region 1A are untouched.
 - The title is drawn by code from traced shapes, as sharp as the window, and moves on its own: gold for Zenith, black for Nadir.

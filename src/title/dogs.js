@@ -23,7 +23,7 @@ export class TitleDogs extends Brains {
     n.want = { sit: 1, happy: 0.10, smile: 0.5, turn: 0.10 - 0.50 * toPrana, nod: -0.16 + 0.22 * toPrana, neck: -0.05, wag: 0.05, brow: 0.45, tailUp: 0.05, tailCurl: 0.3 };
     k.want = { happy: 0, wag: 0, tailUp: 0.1 };
   }
-  step(dt, cam) { this.mind(this.time); const s = super.step(dt, cam); s.forEach((a, i) => this.settle(this.dogs[i], a)); return s; }
+  step(dt, cam) { this.mind(this.time); const s = super.step(dt, cam); s.forEach((a, i) => this.settle(this.dogs[i], a)); this.gazing?.(dt, s); return s; }
   settle(d, s) {
     if (d.i === 1) { rest(d, s, this.time); const K = this.tune.koba; Object.assign(s, { rear: K.rear, spineBend: K.spineBend, headYaw: K.headYaw, neckPitch: K.neck, headPitch: K.head, headRoll: K.headRoll, tailYaw: K.tailYaw, tailUp: K.tailUp }); s.bob += K.lift; for (const k of ['FL', 'FR']) K[k].forEach((x, i) => { s.feet[k][i] += x; }); return; }
     if (d.i) return; const P = this.tune.prana; s.bob = P.bob + 0.0025 * s.breath; s.pitch = P.pitch; s.rear += P.rear; s.spineBend = P.spineBend; s.roll = P.roll; s.arch = P.arch; s.shift = 0; s.hipSway = 0; s.neckPitch += P.neck; s.headPitch += P.head; s.jaw *= P.jaw; for (const k of ['FL', 'FR', 'HL', 'HR']) s.feet[k] = [...P[k]]; s.settlePaws = paws(P.turn);
