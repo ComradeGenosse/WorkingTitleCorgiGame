@@ -9,13 +9,13 @@ const STEAM = { a: 0x1, b: 0x2, down: 0x400, right: 0x800, left: 0x1000, up: 0x2
 
 export class Menus {
   constructor(game) {
-    this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0;
+    this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0; this.handheld = false; /* a controller or the keys are choosing, not the mouse */
     const b = (this.box = document.createElement('div')); b.className = 'front'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
     b.innerHTML = `<div class="card"><h1></h1>
 <p class="press" aria-hidden="true">Press Any Button</p>
-<nav class="for-title" aria-label="Main menu"><button data-front="new">New Game</button><i></i><button data-front="again">Continue</button><i></i><button data-front="options">Options</button><i></i><button data-front="credits">Credits</button></nav>
+<nav class="for-title" aria-label="Main menu"><button data-front="new">New Game</button><i></i><button data-front="again">Continue</button><i></i><button data-front="options">Options</button><i></i><button data-front="credits">Credits</button><i></i><button data-front="exit">Exit Game</button></nav>
 <svg class="bone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 3.1a2.700 2.700 0 0 1 2.900 3.500l8.300 8.300a2.700 2.700 0 1 1 2.500 4.400 2.700 2.700 0 1 1-4.500-2.500L7.100 8.500a2.700 2.700 0 1 1-3.900-3.200 2.700 2.700 0 0 1 3-2.200z"/></svg>
-<nav class="for-options"><button data-front="settings">Settings<small>Picture, light, keys</small></button><button data-front="jump">Jump to…<small>Pick a chapter or a test area</small></button><button data-front="exit">Exit Game</button><button data-front="back">Back</button></nav>
+<nav class="for-options"><button data-front="settings">Settings<small>Picture, light, keys</small></button><button data-front="jump">Jump to…<small>Pick a chapter or a test area</small></button><button data-front="back">Back</button></nav>
 <nav class="for-credits"><dl><dt>Starring</dt><dd>Prana, Koba and Nara, as themselves</dd><dt>Made by</dt><dd>Their family, with Claude and Codex</dd><dt>Plants in the yard</dt><dd>Stylized Nature MegaKit by Quaternius, CC0</dd><dt>Music</dt><dd>All the Way Home V</dd><dt>Drawn with</dt><dd>three.js and WebGPU</dd></dl><button data-front="back">Back</button></nav>
 <nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="motion">Motion</button><button data-front="jump">Jump to…</button><button data-front="settings">Settings</button><button data-front="title">Main menu</button><button data-front="exit">Exit Game</button></nav>
 <nav class="for-jump"><h2>Story</h2><button data-front="watch">Watch the opening<small>The cutscene, where the star comes</small></button><button data-front="travel" data-to="game" data-at="garage">Garage<small>The garage part of the first day</small></button><button data-front="travel" data-to="game" data-at="morning">Morning<small>The first walkable yard, after the ending</small></button><button data-front="travel" data-to="region1a">Region 1A<small>Awakening: the current yard</small></button>
@@ -23,16 +23,23 @@ export class Menus {
 <p class="for-gone">You can close this window now.</p></div>`;
     game.ui.root.append(b);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](x.dataset); });
-    addEventListener('pointerdown', () => this.wake(), true);
+    addEventListener('pointerdown', () => { this.mouse(); this.wake(); }, true);
+    /* only a mouse that really moved: a page that is laid out anew under a resting one reports a move too */
+    addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.mouse(); }, true);
     /* on the title the bone lies beside whatever is chosen, and the mouse chooses by pointing */
     const row = b.querySelector('.for-title'), bone = b.querySelector('.bone'), lay = (x) => { for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === x); if (!this.awake || !game.title) return; const c = b.querySelector('.card').getBoundingClientRect(), r = x.getBoundingClientRect(), k = c.width / 1344; if (!k) return; bone.style.left = `calc(${((r.right - c.left) / k + 7).toFixed(1)}*var(--k))`; bone.style.top = `calc(${((r.bottom - c.top) / k - 3).toFixed(1)}*var(--k))`; };
-    row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled) x.focus(); }); this.lay = () => { const x = row.contains(document.activeElement) ? document.activeElement : this.start(); if (this.mode === 'title' && !this.sub && x) lay(x); }; /* a window without the focus sends no focus events */
+    row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled && !this.handheld) x.focus(); }); this.lay = () => { const x = row.contains(document.activeElement) ? document.activeElement : this.start(); if (this.mode === 'title' && !this.sub && x) lay(x); }; /* a window without the focus sends no focus events */
     /* before anybody else hears a key: while a menu is up, the game gets none */
     addEventListener('keydown', (e) => this.key(e), true);
     /* the mouse was let go from outside (Escape does that without telling the page, so does switching away) */
     let locked = false; document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (was && !locked && !this.mode && !game.frozen && !game.ui.open && !game.play?.panel.open) this.pause(); });
     const poll = () => { this.pad(); requestAnimationFrame(poll); }; requestAnimationFrame(poll);
   }
+  mouse() { if (!this.handheld) return; this.handheld = false; document.body.classList.remove('no-mouse'); }
+  /* a controller was touched: the cursor goes until the mouse moves again */
+  hands() { this.handheld = true; globalThis.document?.body.classList.add('no-mouse'); }
+  /* the middle of the chosen word on the main menu, for the dogs to look at; nothing while the mouse is choosing */
+  chosen() { const e = document.activeElement; if (!this.handheld || this.mode !== 'title' || this.sub || !this.awake || this.settingsOpen || !e?.matches?.('.for-title button')) return null; const r = e.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
   get settingsOpen() { return this.game.ui.open; }
   /* between start() and the first picture there is nothing to lay a menu over */
   loading(on) { this.busy = on; if (!on) { if (this.game.title) { this.mode = 'title'; this.sub = false; } this.dirty = 8; this.fresh = this.mode === 'title'; /* the place behind the launch screen has not been played */ } this.show(); }
@@ -43,7 +50,7 @@ export class Menus {
     const button=box.querySelector('[data-front=motion]');
     button.hidden=!game.play || !!game.scene?.on;
     button.textContent='Motion · '+(game.play?.tune.motion || 'baseline');
-    requestAnimationFrame(() => this.lay()); document.body.classList.remove('no-mouse'); box.querySelector('[data-front=again]').disabled = !game.settings.last; if (!box.hidden && !box.contains(document.activeElement)) this.first();
+    requestAnimationFrame(() => this.lay()); document.body.classList.toggle('no-mouse', !!this.handheld); box.querySelector('[data-front=again]').disabled = !game.settings.last; if (!box.hidden && !box.contains(document.activeElement)) this.first();
   }
   /* where the choice stands when a page opens: on the title it is Continue, if there is something to go on with */
   /* where the main menu begins: what one came back from, else Continue, else New Game */
@@ -108,6 +115,7 @@ export class Menus {
     e.stopImmediatePropagation();
     if (e.code === 'Tab' || this.busy) return;
     e.preventDefault();
+    if (/^Arrow/.test(e.code)) this.handheld = true; /* chosen by keys: the dogs look at the choice too */
     if (!e.repeat && this.wake()) return;
     if (e.code === 'Escape') { if (!e.repeat) this.escape(); } else if (e.code === 'ArrowUp') this.move(-1); else if (e.code === 'ArrowDown') this.move(1); else if (e.code === 'ArrowLeft') this.side(-1); else if (e.code === 'ArrowRight') this.side(1); else if ((e.code === 'Enter' || e.code === 'Space') && !e.repeat) { if (this.items().includes(document.activeElement)) document.activeElement.click(); }
   }
@@ -122,6 +130,8 @@ export class Menus {
       if (abs(x) > 0.6) now[x < 0 ? 'left' : 'right'] = true;
     }
     const hit = (k) => now[k] && !this.was[k];
+    /* any button or stick, not only the ones the menu listens to */
+    if (Object.keys(now).length || pads.some((p) => p?.connected && (p.buttons.some((q) => q.pressed) || p.axes.some((a) => abs(a) > 0.35))) || (S?.on && (S.b || Math.hypot(...S.stick) > 0.35))) this.hands();
     if (!this.busy) {
       if (this.mode === 'title' && Object.keys(now).some(hit) && this.wake()) { this.was = now; return; }
       if (hit('start')) this.escape();
