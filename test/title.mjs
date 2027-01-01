@@ -11,4 +11,10 @@ for (const p of all) assert(smooth(p).every((q) => q.every(Number.isFinite) && q
 /* the menu: what each button calls is there, and the saved games keep their place */
 const menu = readFileSync(new URL('../src/game/menus.js', import.meta.url), 'utf8'), main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); for (const [, n] of menu.matchAll(/data-front="(\w+)"/g)) assert(new RegExp(`\\n  ${n}\\(`).test(menu), 'the menu can ' + n);
 assert(main.includes("place === 'title' ? this.settings.last : place"), 'the main menu is never saved as the place to go on from'); assert(/'golden-hour'/.test(main), 'saved settings keep their name');
+/* the cursor: gone with a controller, back with the mouse, and a controller that merely rests somewhere does not take it again */
+{ const held = new Set(), kept = { document: globalThis.document, nav: Object.getOwnPropertyDescriptor(globalThis, 'navigator') }; globalThis.document = { body: { classList: { add: (k) => held.add(k), remove: (k) => held.delete(k) } } }; let axes = [0, 0, -1, -1], down = false; Object.defineProperty(globalThis, 'navigator', { configurable: true, value: { getGamepads: () => [{ connected: true, mapping: '', axes, buttons: [{ pressed: down }] }] } });
+  const { Menus } = await import('../src/game/menus.js'), m = Object.assign(Object.create(Menus.prototype), { busy: true, was: {}, touched: new Set(), game: { touch() {} }, mode: 'pause' });
+  m.pad(); m.mouse(); assert(!held.has('no-mouse'), 'the mouse brings the cursor back'); for (let i = 0; i < 5; i++) m.pad(); assert(!held.has('no-mouse'), 'a trigger that rests at -1 leaves it alone'); down = true; m.pad(); assert(held.has('no-mouse'), 'a button hides it'); m.pad(); m.mouse(); m.pad(); assert(!held.has('no-mouse'), 'the mouse wins even while the button is still down');
+  held.add('no-mouse'); m.handheld = false; m.mouse(); assert(!held.has('no-mouse'), 'also when it was not a controller that hid it');
+  globalThis.document = kept.document; if (kept.nav) Object.defineProperty(globalThis, 'navigator', kept.nav); }
 console.log(`title: ${verts} corners, ${heap.index.length / 3} triangles, lettering whole`);

@@ -16,6 +16,13 @@ Target: the concept painting, `design/concept/a-little-infinity.webp`.
 - The title is drawn by code from traced shapes, as sharp as the window, and moves on its own: gold for Zenith, black for Nadir.
 - Everything that is tuned by eye stands in `LIGHT` in `src/title/title.js`.
 
+## Second look, 31 December 2026 (draft)
+
+- Prana lies at her real height, with folded thighs and elbows; Koba's neck and legs fold with his curled body (`POSE` in `src/title/dogs.js`).
+- The cursor comes back whenever the mouse moves, whoever hid it: the idle clock, a scene or a controller.
+- Options, Jump to…, Credits, Pause and Settings have the gold writing of the title. Over the title they stand on the right, beside the dogs. Tuning and Motion stand apart under Test tools.
+- The desktop launch picture is rendered anew.
+
 ## Different from the painting
 
 - The dogs keep their own faces, coats and proportions, so they do not match the painted dogs exactly. The biggest difference: Koba's markings, and Nara's longer coat.

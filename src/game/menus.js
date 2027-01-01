@@ -5,11 +5,13 @@ import {modes,defaults} from '../play/motion.js';
 const { abs } = Math;
 /* developer and measuring addresses go straight in, as before */
 const DIRECT = ['place', 'at', 'opening', 'shot', 'bench', 'diag', 'w'];
+/* every button of the Steam Controller, without what only feels a finger */
+const PRESSES = 0x8ceffef;
 const STEAM = { a: 0x1, b: 0x2, down: 0x400, right: 0x800, left: 0x1000, up: 0x2000, start: STEAM_START_BUTTON }, STANDARD = { a: 0, b: 1, start: 9, up: 12, down: 13, left: 14, right: 15 };
 
 export class Menus {
   constructor(game) {
-    this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.since = 0; this.dirty = 0; this.handheld = false; /* a controller or the keys are choosing, not the mouse */
+    this.game = game; this.steam = desktopSteam(); const q = new URLSearchParams(location.search); this.mode = DIRECT.some((k) => q.has(k)) ? null : 'title'; this.fresh = true; this.busy = true; this.was = {}; this.touched = new Set(); /* what of the controllers is pressed or tilted */ this.hideAt = 0; this.since = 0; this.dirty = 0; this.handheld = false; /* a controller or the keys are choosing, not the mouse */
     const b = (this.box = document.createElement('div')); b.className = 'front'; b.hidden = true; b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true');
     b.innerHTML = `<div class="card"><h1></h1>
 <p class="press" aria-hidden="true">Press Any Button</p>
@@ -17,25 +19,28 @@ export class Menus {
 <svg class="bone" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 3.1a2.700 2.700 0 0 1 2.900 3.500l8.300 8.300a2.700 2.700 0 1 1 2.500 4.400 2.700 2.700 0 1 1-4.500-2.500L7.100 8.500a2.700 2.700 0 1 1-3.900-3.200 2.700 2.700 0 0 1 3-2.200z"/></svg>
 <nav class="for-options"><button data-front="settings">Settings<small>Picture, light, keys</small></button><button data-front="jump">Jump to…<small>Pick a chapter or a test area</small></button><button data-front="back">Back</button></nav>
 <nav class="for-credits"><dl><dt>Starring</dt><dd>Prana, Koba and Nara, as themselves</dd><dt>Made by</dt><dd>Their family, with Claude and Codex</dd><dt>Plants in the yard</dt><dd>Stylized Nature MegaKit by Quaternius, CC0</dd><dt>Music</dt><dd>All the Way Home V</dd><dt>Drawn with</dt><dd>three.js and WebGPU</dd></dl><button data-front="back">Back</button></nav>
-<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="tuning">Tuning</button><button data-front="motion">Motion</button><button data-front="jump">Jump to…</button><button data-front="settings">Settings</button><button data-front="title">Main menu</button><button data-front="exit">Exit Game</button></nav>
-<nav class="for-jump"><h2>Story</h2><button data-front="watch">Watch the opening<small>The cutscene, where the star comes</small></button><button data-front="travel" data-to="game" data-at="garage">Garage<small>The garage part of the first day</small></button><button data-front="travel" data-to="game" data-at="morning">Morning<small>The first walkable yard, after the ending</small></button><button data-front="travel" data-to="region1a">Region 1A<small>Awakening: the current yard</small></button>
-<h2>Test areas</h2><button data-front="travel" data-to="room">Motion Lab<small>Block room, for movement</small></button><button data-front="travel" data-to="combatlab">Combat Lab<small>Fighting and parries</small></button><button data-front="travel" data-to="meadow">Meadow<small>All three dogs, to look at</small></button><button data-front="travel" data-to="yard">Opening yard<small>The house and yard, to walk the camera around</small></button><button data-front="back">Back</button></nav>
+<nav class="for-pause"><button data-front="resume">Resume</button><button data-front="skip">Skip scene</button><button data-front="settings">Settings</button><button data-front="jump">Jump to…</button><button data-front="title">Main menu</button><button data-front="exit">Exit Game</button><h2 class="tools-head">Test tools</h2><button class="small" data-front="tuning">Tuning</button><button class="small" data-front="motion">Motion</button></nav>
+<nav class="for-jump"><div><h2>Story</h2><button data-front="watch">Watch the opening<small>The cutscene, where the star comes</small></button><button data-front="travel" data-to="game" data-at="garage">Garage<small>The garage part of the first day</small></button><button data-front="travel" data-to="game" data-at="morning">Morning<small>The first walkable yard, after the ending</small></button><button data-front="travel" data-to="region1a">Region 1A<small>Awakening: the current yard</small></button></div>
+<div><h2>Test areas</h2><button data-front="travel" data-to="room">Motion Lab<small>Block room, for movement</small></button><button data-front="travel" data-to="combatlab">Combat Lab<small>Fighting and parries</small></button><button data-front="travel" data-to="meadow">Meadow<small>All three dogs, to look at</small></button><button data-front="travel" data-to="yard">Opening yard<small>The house and yard, to walk the camera around</small></button></div><button data-front="back">Back</button></nav>
 <p class="for-gone">You can close this window now.</p></div>`;
     game.ui.root.append(b);
     b.addEventListener('click', (e) => { const x = e.target.closest('[data-front]'); if (x) this[x.dataset.front](x.dataset); });
     addEventListener('pointerdown', () => { this.mouse(); this.wake(); }, true);
     /* only a mouse that really moved: a page that is laid out anew under a resting one reports a move too */
-    addEventListener('pointermove', (e) => { if (e.movementX || e.movementY) this.mouse(); }, true);
+    let spot = null; addEventListener('pointermove', (e) => { const now = e.screenX + ' ' + e.screenY, moved = spot !== null && now !== spot; spot = now; if (moved || e.movementX || e.movementY) this.mouse(); }, true);
     /* on the title the bone lies beside whatever is chosen, and the mouse chooses by pointing */
     const row = b.querySelector('.for-title'), bone = b.querySelector('.bone'), lay = (x) => { for (const q of row.querySelectorAll('button')) q.classList.toggle('on', q === x); if (!this.awake || !game.title) return; const c = b.querySelector('.card').getBoundingClientRect(), r = x.getBoundingClientRect(), k = c.width / 1344; if (!k) return; bone.style.left = `calc(${((r.right - c.left) / k + 7).toFixed(1)}*var(--k))`; bone.style.top = `calc(${((r.bottom - c.top) / k - 3).toFixed(1)}*var(--k))`; };
     row.addEventListener('focusin', (e) => e.target.matches('button') && lay(e.target)); row.addEventListener('pointerover', (e) => { const x = e.target.closest('button'); if (x && !x.disabled && !this.handheld) x.focus(); }); this.lay = () => { const x = row.contains(document.activeElement) ? document.activeElement : this.start(); if (this.mode === 'title' && !this.sub && x) lay(x); }; /* a window without the focus sends no focus events */
+    /* on the other pages too: one choice is lit, the one pointed at */
+    b.addEventListener('pointermove', (e) => { const x = e.target.closest('nav button'); if (x && !x.disabled && !this.handheld && x !== document.activeElement) x.focus({ preventScroll: true }); });
     /* before anybody else hears a key: while a menu is up, the game gets none */
     addEventListener('keydown', (e) => this.key(e), true);
     /* the mouse was let go from outside (Escape does that without telling the page, so does switching away) */
     let locked = false; document.addEventListener('pointerlockchange', () => { const was = locked; locked = !!document.pointerLockElement; if (was && !locked && !this.mode && !game.frozen && !game.ui.open && !game.play?.panel.open) this.pause(); });
-    const poll = () => { this.pad(); requestAnimationFrame(poll); }; requestAnimationFrame(poll);
+    const poll = () => { this.pad(); /* over a scene the cursor goes again by itself */ if (this.hideAt && performance.now() > this.hideAt) { this.hideAt = 0; if (!this.mode && !game.ui.open && game.scene?.on) document.body.classList.add('no-mouse'); } requestAnimationFrame(poll); }; requestAnimationFrame(poll);
   }
-  mouse() { if (!this.handheld) return; this.handheld = false; document.body.classList.remove('no-mouse'); }
+  /* the mouse moved or clicked: the cursor is back, whoever hid it: a controller, a scene or the clock that hides it when nobody does anything (main.js, touch) */
+  mouse() { if (document.pointerLockElement) return; this.handheld = false; this.game.touch?.(); document.body.classList.remove('no-mouse'); this.hideAt = !this.mode && this.game.scene?.on ? performance.now() + 2500 : 0; }
   /* a controller was touched: the cursor goes until the mouse moves again */
   hands() { this.handheld = true; globalThis.document?.body.classList.add('no-mouse'); }
   /* the middle of the chosen word on the main menu, for the dogs to look at; nothing while the mouse is choosing */
@@ -46,7 +51,7 @@ export class Menus {
   show() {
     const { game, box } = this, up = !!this.mode && !this.busy; box.hidden = !up || this.settingsOpen; box.dataset.mode = this.sub || this.mode || ''; game.ui.root.classList.toggle('titled', !!game.title); box.classList.toggle('awake', !!this.awake); if (game.title) game.title.want = this.sub || this.settingsOpen || this.mode === 'gone' ? 0 : 1; game.ui.root.classList.toggle('held', up); if (!up) return;
     box.querySelector('h1').textContent = this.sub ? { jump: 'Jump to…', options: 'Options', credits: 'Credits' }[this.sub] : this.mode === 'title' ? 'A Little Infinity' : this.mode === 'pause' ? 'Paused' : 'Goodbye';
-    box.querySelector('[data-front=skip]').hidden = !game.scene?.on; box.querySelector('[data-front=tuning]').hidden = !game.play || !!game.scene?.on;
+    box.querySelector('[data-front=skip]').hidden = !game.scene?.on; box.querySelector('[data-front=tuning]').hidden = box.querySelector('.tools-head').hidden = !game.play || !!game.scene?.on;
     const button=box.querySelector('[data-front=motion]');
     button.hidden=!game.play || !!game.scene?.on;
     button.textContent='Motion · '+(game.play?.tune.motion || 'baseline');
@@ -94,7 +99,9 @@ export class Menus {
   items() { const root = this.settingsOpen ? this.game.ui.$('.menu') : this.box; return [...root.querySelectorAll('button, input')].filter((e) => !e.disabled && e.offsetParent !== null); }
   move(by) { const I = this.items(); if (!I.length) return; const at = I.indexOf(document.activeElement), e = I[at < 0 ? 0 : (at + by + I.length) % I.length]; e.focus(); e.scrollIntoView({ block: 'nearest' }); }
   /* left and right: a slider slides, otherwise the next one */
-  side(by) { const e = document.activeElement; if (e?.type === 'range') { if (by > 0) e.stepUp(); else e.stepDown(); e.dispatchEvent(new Event('input', { bubbles: true })); } else this.move(by); }
+  side(by) { const e = document.activeElement; if (e?.type === 'range') { if (by > 0) e.stepUp(); else e.stepDown(); e.dispatchEvent(new Event('input', { bubbles: true })); } else if (this.sub === 'jump' && !this.settingsOpen) this.across(by); else this.move(by); }
+  /* the two columns of Jump to…: to the choice beside this one */
+  across(by) { const e = document.activeElement, r = e?.getBoundingClientRect(); if (!r) return; const beside = this.items().map((x) => [x, x.getBoundingClientRect()]).filter(([, q]) => by > 0 ? q.left > r.left + 40 : q.left < r.left - 40).sort((a, b) => abs(a[1].top - r.top) - abs(b[1].top - r.top)); beside[0]?.[0].focus(); }
   escape() {
     const g = this.game;
     if (this.busy) return;
@@ -131,9 +138,12 @@ export class Menus {
     }
     const hit = (k) => now[k] && !this.was[k];
     /* any button or stick, not only the ones the menu listens to */
-    if (Object.keys(now).length || pads.some((p) => p?.connected && (p.buttons.some((q) => q.pressed) || p.axes.some((a) => abs(a) > 0.35))) || (S?.on && (S.b || Math.hypot(...S.stick) > 0.35))) this.hands();
+    /* any button or stick, not only the ones the menu listens to. Only what is new counts: a trigger or stick that rests a little off its middle, or a hand lying on a touch sensor, must not take the cursor from the mouse again and again */
+    const touched = new Set(); pads.forEach((p, n) => { if (!p?.connected) return; p.buttons.forEach((q, i) => { if (q.pressed) touched.add(`b${n}.${i}`); }); p.axes.forEach((a, i) => { if (abs(a) > 0.35) touched.add(`a${n}.${i}${a < 0 ? '-' : '+'}`); }); });
+    if (S?.on) { for (let i = 0; i < 28; i++) if (S.b & PRESSES & (1 << i)) touched.add(`bS.${i}`); if (Math.hypot(...S.stick) > 0.35) touched.add('aS'); }
+    const fresh = [...touched].filter((k) => !this.touched.has(k)), pressed = fresh.some((k) => k[0] === 'b'); this.touched = touched; if (fresh.length) this.hands();
     if (!this.busy) {
-      if (this.mode === 'title' && Object.keys(now).some(hit) && this.wake()) { this.was = now; return; }
+      if (this.mode === 'title' && (pressed || Object.keys(now).some(hit)) && this.wake()) { this.was = now; return; }
       if (hit('start')) this.escape();
       else if (this.mode) { if (hit('up')) this.move(-1); if (hit('down')) this.move(1); if (hit('left')) this.side(-1); if (hit('right')) this.side(1); if (hit('b')) this.back(); else if (hit('a') && this.items().includes(document.activeElement)) document.activeElement.click(); }
     }
