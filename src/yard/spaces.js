@@ -424,53 +424,62 @@ export function buildSpaces({ k, at, wall, stone, veg, C }) {
     /* the face toward the landing: heaved slabs either side of the slot, with a crack up high on the west one, through which something glints */
     for (const [p, q] of [[x0, a], [b, x1]]) { wall((p + q) / 2, s1 - .15, (q - p) / 2, .15, -.6, top, false, false); } /* not thin: inside, the camera comes in with her */
     wall((a + b) / 2, s1 - .15, (b - a) / 2, .15, gap, top, false, false);
-    const paving = (p, q, y0, y1, c, lean = 0) => {
-      const m = (p + q) / 2, chip = .1 + .14 * rand(), front = s1 + .46 + lean, back = s1 - .18;
-      const F = [[p - .02, y0 - .02, -front], [m, y0 + .03, -front + .02], [q + .03, y0, -front - .01], [q - .02, y0 + (y1 - y0) * .38, -front - .04], [q + .02, y1 - .14, -front - .02], [m + .12, y1 + chip, -front - .06], [m - .16, y1 + chip * .35, -front - .05], [p + .03, y1 - .1, -front - .03], [p - .03, y0 + (y1 - y0) * .55, -front - .02]];
-      const B = F.map(([x, y]) => [x + lean * .12, y, -back]);
-      face(F, [m, (y0 + y1) / 2, -back], 'drive', shade(c, 1.04));
-      face([...B].reverse(), [m, (y0 + y1) / 2, -front - .5], 'slab', shade(c, .64));
-      for (let i = 0; i < F.length; i++) { const j = (i + 1) % F.length; face([F[i], F[j], B[j], B[i]], [m, (y0 + y1) / 2, -(front + back) / 2], 'slab', shade(c, i % 2 ? .76 : .9)); }
-      face([[p + .04, y0 - .02, -front - .02], [q - .04, y0, -front - .01], [q - .08, y0 + .28, -front - .05], [p + .06, y0 + .24, -front - .04]], [m, y1, -back], 'dirt', shade(clay, .68));
+    const mound = (x, s, rx, rs, h, col) => {
+      const n = 11, ring = (y, sc) => Array.from({ length: n }, (_, i) => { const t = i * 2 * PI / n, j = .78 + .34 * rand(); return [x + rx * sc * j * cos(t), y + .04 * rand(), -(s + rs * sc * j * sin(t))]; });
+      const top = ring(at(x, s) + h, .42), midr = ring(at(x, s) + h * .48, .82), foot = ring(at(x, s) - .04, 1.12);
+      face(top, [x, at(x, s) - .3, -s], 'dirt', shade(col, 1.08));
+      for (let i = 0; i < n; i++) { const j = (i + 1) % n; face([top[i], top[j], midr[j], midr[i]], [x, at(x, s), -s], 'dirt', shade(col, .86 + .2 * rand())); face([midr[i], midr[j], foot[j], foot[i]], [x, at(x, s), -s], 'dirt', shade(col, .7 + .18 * rand())); }
     };
-    paving(x0 - .18, -9.95, -.44, 1.92, stoneC, .04);
-    paving(-10.55, -9.72, -.42, .7, shade(stoneC, .94), -.03);
-    paving(-10.58, -9.7, .98, 1.82, shade(stoneC, 1.06), .05);
-    paving(-9.92, a + .1, -.42, 1.7, shade(stoneC, .98), -.03);
-    paving(a - .08, b + .08, gap - .02, 1.52, shade(stoneC, 1.1), .02);
-    paving(b - .1, -6.95, -.42, 1.88, shade(stoneC, .95), .035);
-    paving(-7.05, x1 + .18, -.42, 1.58, stoneC, -.025);
-    face([[-10.62, .68, -s1 - .36], [-10.28, .78, -s1 - .38], [-9.78, .7, -s1 - .35], [-10.02, .9, -s1 - .39], [-10.46, .96, -s1 - .37]], [-10.2, .82, -s1 + .3], 'dirt', shade(clay, .5));
-    k.flat([[-10.28, .82, -s1 - .4], [-10.16, .84, -s1 - .4], [-10.2, .92, -s1 - .4]], 'paint', [1, .86, .42]);
+    const slab = (pts, thick, c, kind = 'drive') => {
+      const cx = pts.reduce((n, p) => n + p[0], 0) / pts.length, cy = pts.reduce((n, p) => n + p[1], 0) / pts.length, cz = pts.reduce((n, p) => n + p[2], 0) / pts.length;
+      const back = pts.map(([x, y, z]) => [x, y - thick * .12, z + thick * 1.35]);
+      face(pts, [cx, cy - thick, cz + thick], kind, c);
+      face([...back].reverse(), [cx, cy, cz - thick], 'slab', shade(c, .62));
+      for (let i = 0; i < pts.length; i++) { const j = (i + 1) % pts.length; face([pts[i], pts[j], back[j], back[i]], [cx, cy, cz], 'slab', shade(c, i % 2 ? .74 : .88)); }
+    };
     const chunk = (x, s, w, d, h, c) => {
-      const y = at(x, s), top = [[x - w, y + h, -s + d * .3], [x + w * .85, y + h * .92, -s + d * .5], [x + w * .7, y + h * .8, -s - d], [x - w * .75, y + h * .88, -s - d * .7]];
-      const foot = top.map(([u, hh, z], i) => [u + (i % 2 ? .03 : -.02), y - .02, z + (i < 2 ? .04 : -.03)]);
-      face(top, [x, y - .3, -s], 'stone', c);
-      for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; face([top[i], top[j], foot[j], foot[i]], [x, y + h * .4, -s], 'stone', shade(c, i % 2 ? .74 : .86)); }
+      const y = at(x, s), top = [[x - w, y + h, -s + d * .25], [x + w * .9, y + h * .86, -s + d * .55], [x + w * .62, y + h * .72, -s - d], [x - w * .7, y + h * .8, -s - d * .65], [x - w * .95, y + h * .55, -s + d * .1]];
+      const foot = top.map(([u, hh, z], i) => [u + (i % 2 ? .04 : -.03), y - .03, z + (i < 2 ? .05 : -.04)]);
+      face(top, [x, y - .3, -s], 'drive', c);
+      for (let i = 0; i < top.length; i++) { const j = (i + 1) % top.length; face([top[i], top[j], foot[j], foot[i]], [x, y + h * .35, -s], 'slab', shade(c, i % 2 ? .72 : .86)); }
     };
-    for (const [x, s, w, d, h] of [[-11.55, 69.85, .28, .18, .16], [-10.95, 69.95, .2, .14, .12], [-10.25, 69.8, .22, .15, .13], [-7.35, 69.88, .24, .16, .14], [-6.55, 69.75, .3, .2, .18], [-8.85, 69.98, .16, .12, .1], [-11.75, 69.7, .18, .12, .11], [-6.15, 69.9, .2, .13, .12]]) chunk(x, s, w, d, h, shade(concrete, .7 + .2 * rand()));
+    /* earth of the hill, packed around the fallen drive, kept outside the den */
+    mound(x0 - .7, s1 - .05, 1.15, .7, .42, shade(clay, .9));
+    mound(x1 + .65, s1 - .1, 1.1, .65, .38, shade(clay, .86));
+    mound(x0 - .85, ms, 1.0, 1.05, .55, shade(clay, .82));
+    mound(x1 + .8, ms, .95, 1.0, .5, shade(clay, .84));
+    /* broken paving cheeks, leaning in toward the crawl */
+    face([[x0 - .55, -.18, -s1 - .58], [-10.6, -.08, -s1 - .7], [-9.7, -.14, -s1 - .64], [a - .12, -.1, -s1 - .6], [a - .28, .7, -s1 - .48], [a - .18, 1.35, -s1 - .4], [-9.9, 1.72, -s1 - .34], [-10.8, 1.55, -s1 - .3], [x0 - .35, 1.78, -s1 - .26]], [mid, .8, -s0], 'dirt', shade(clay, .84));
+    face([[b + .12, -.12, -s1 - .6], [-7.2, -.06, -s1 - .68], [x1 + .5, -.16, -s1 - .5], [x1 + .32, .85, -s1 - .32], [x1 + .22, 1.62, -s1 - .24], [-7.05, 1.48, -s1 - .3], [b + .2, 1.28, -s1 - .36]], [mid, .8, -s0], 'dirt', shade(clay, .8));
+    slab([[x0 - .7, .05, -s1 - .78], [-10.55, -.02, -s1 - .88], [-10.35, .55, -s1 - .74], [x0 - .48, .62, -s1 - .64]], .2, shade(stoneC, .92));
+    slab([[-10.85, 1.15, -s1 - .66], [-9.7, 1.02, -s1 - .78], [-9.55, 1.52, -s1 - .64], [x0 - .28, 1.62, -s1 - .52]], .18, shade(stoneC, 1.0));
+    slab([[b - .05, .22, -s1 - .76], [-6.95, .12, -s1 - .7], [-6.82, .78, -s1 - .58], [b + .12, .85, -s1 - .62]], .18, shade(stoneC, .96));
+    slab([[a - .34, gap - .02, -s1 - .62], [b + .32, gap, -s1 - .64], [b + .14, 1.08, -s1 - .44], [(a + b) / 2, 1.28, -s1 - .4], [a - .16, 1.02, -s1 - .46]], .18, shade(stoneC, 1.08));
+    /* the west crack, a split in the cheek with a glint behind it */
+    face([[-10.42, .78, -s1 - .62], [-10.18, .9, -s1 - .64], [-10.02, .76, -s1 - .61], [-10.16, 1.08, -s1 - .65], [-10.38, 1.0, -s1 - .63]], [-10.22, .9, -s1 + .2], 'dirt', shade(dark, 2.2));
+    k.flat([[-10.28, .9, -s1 - .66], [-10.18, .92, -s1 - .66], [-10.21, 1.0, -s1 - .66]], 'paint', [1, .86, .42]);
+    /* dark throat of the cave, so the mouth reads as a hole */
+    face([[a + .02, .0, -s1 + .12], [b - .02, .0, -s1 + .12], [b - .06, gap - .01, -s1 + .04], [(a + b) / 2, gap + .04, -s1 + .02], [a + .06, gap - .02, -s1 + .04]], [mid, .5, -s1 - .5], 'dirt', shade(dark, 1.15));
+    face([[x0 + .15, -.02, -s1 + .08], [a - .02, .0, -s1 + .08], [a - .06, 1.15, -s1 - .04], [x0 + .2, 1.22, -s1 - .04]], [mid, .7, -s0], 'dirt', shade(clay, .38));
+    face([[b + .02, .0, -s1 + .08], [x1 - .15, -.02, -s1 + .08], [x1 - .2, 1.18, -s1 - .04], [b + .06, 1.12, -s1 - .04]], [mid, .7, -s0], 'dirt', shade(clay, .36));
+    for (const [x, s, w, d, h] of [[-11.85, 70.05, .34, .22, .15], [-11.2, 70.18, .22, .15, .11], [-10.45, 70.12, .26, .16, .12], [-7.15, 70.14, .28, .18, .13], [-6.25, 70.02, .36, .22, .16], [-8.55, 70.22, .18, .12, .09], [-12.15, 69.72, .2, .14, .1], [-5.85, 69.82, .24, .16, .12]]) chunk(x, s, w, d, h, shade(concrete, .68 + .22 * rand()));
     k.bar([[x1 - .12, .10, -s1 + .04], [x1 - .04, .58, -s1 + .10], [x1 + .08, 1.46, -s1 + .46], [x1 -.16, 2.66, -s0 + .18]], .09, 'dirt', shade(wood, 1.25), 7);
     mouth(a + .05, s1 + .04, b - .05, s1 + .04, gap, 5); prints([[-8.45, 70.6], [-8.55, 70.1], [-8.5, 69.65], [-8.5, 68.7], [-8.7, 68.0]]);
     /* east and west: packed earth held by broken paving */
-    wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .2, -.5, 1.9, 'dirt', shade(clay, .88));
-    wall(x0 + .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x0 + .15, s0, x0 + .15, s1, .2, -.5, 1.95, 'dirt', shade(clay, .92));
+    wall(x1 - .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x1 - .15, s0, x1 - .15, s1, .22, -.5, 1.9, 'dirt', shade(clay, .82));
+    wall(x0 + .15, ms, .15, (s1 - s0) / 2, -.6, top, false, false); beam(x0 + .15, s0, x0 + .15, s1, .22, -.5, 1.95, 'dirt', shade(clay, .86));
     /* the back is the hill itself, with a footing of stone */
-    wall(mid, s0 - .1, (x1 - x0) / 2, .2, -.6, top, false, false); beam(x0, s0 - .05, x1, s0 - .05, .18, -.5, .72, 'stone', shade(rock, .85));
+    wall(mid, s0 - .1, (x1 - x0) / 2, .2, -.6, top, false, false); beam(x0, s0 - .05, x1, s0 - .05, .2, -.5, .78, 'stone', shade(rock, .82));
     /* the roof: a great slab of drive that slid down the hill and came to rest tilted; two cracks let the day in */
     wall(mid, ms - .15, (x1 - x0) / 2, (s1 - s0) / 2 + .15, roof, top, false, false); wall(mid, s0 - .4, (x1 - x0) / 2, .55, 1.5, 2.7);
-    const sheet = (p, q, lo, hi, c) => {
-      const m = (p + q) / 2, chip = .08 + .1 * rand(), lip = .16;
-      face([[p, hi, -(s0 - 1.0)], [q, hi, -(s0 - 1.0)], [q - .06, lo - .04, -(s1 + .28)], [m, lo + chip, -(s1 + .34)], [p + .05, lo, -(s1 + .26)]], [mid, -3, -ms], 'drive', c);
-      face([[p, hi - lip, -(s0 - .85)], [q, hi - lip, -(s0 - .85)], [q, roof + .02, -(s1 + .05)], [p, roof + .02, -(s1 + .05)]], [mid, 9, -ms], 'slab', shade(c, .58));
-      face([[p, roof + .02, -(s1 + .05)], [q, roof + .02, -(s1 + .05)], [q - .04, lo, -(s1 + .28)], [m, lo + chip - .04, -(s1 + .32)], [p + .04, lo - .02, -(s1 + .26)]], [mid, 1.8, -ms], 'slab', shade(c, .82));
-      face([[p, hi, -(s0 - 1.0)], [p, hi - lip, -(s0 - .85)], [p + .04, lo - .02, -(s1 + .26)], [p + .05, lo, -(s1 + .26)]], [q, hi, -ms], 'slab', shade(c, .74));
-      face([[q, hi, -(s0 - 1.0)], [q - .06, lo - .04, -(s1 + .28)], [q - .02, lo, -(s1 + .22)], [q, hi - lip, -(s0 - .85)]], [p, hi, -ms], 'slab', shade(c, .7));
-    };
-    sheet(x0 - .28, -9.72, 2.02, 2.98, shade(concrete, .86)); sheet(-9.58, -7.52, 2.16, 3.18, shade(concrete, .78)); sheet(-7.38, x1 + .22, 1.92, 2.84, shade(concrete, .9));
-    for (const x of [-9.65, -7.45]) k.flat([[x - .07, roof + .01, -67.9], [x + .07, roof + .01, -67.9], [x + .05, roof + .01, -66.2], [x - .05, roof + .01, -66.2]], 'paint', [1, .9, .62]);
-    for (const [x, s, w, d, h] of [[-11.7, 69.95, .26, .16, .14], [-6.0, 69.85, .32, .2, .18], [-10.8, 70.0, .16, .12, .1]]) chunk(x, s, w, d, h, shade(concrete, .74));
-    bank([[x0 - .55, s1 + .22], [a - .15, s1 + .18]], { half: .42, rise: .38, col: shade(clay, .88), crest: shade(clay, 1.05) });
-    bank([[b + .15, s1 + .18], [x1 + .55, s1 + .22]], { half: .42, rise: .34, col: shade(clay, .9), crest: shade(clay, 1.02) });
+    const roofTop = [[x0 - .7, 2.55, -(s0 - 1.25)], [mid - .6, 2.95, -(s0 - 1.35)], [mid + .5, 2.7, -(s0 - 1.15)], [x1 + .35, 2.35, -(s0 - 1.0)], [x1 + .55, 1.85, -(ms)], [x1 + .15, 1.38, -(s1 + .7)], [mid + .2, 1.55, -(s1 + .85)], [mid - .7, 1.22, -(s1 + .62)], [x0 - .45, 1.4, -(s1 + .52)]];
+    const roofBot = roofTop.map(([x, y, z]) => [x + .04, y - .3, z + .1]);
+    face(roofTop, [mid, -3, -ms], 'drive', shade(concrete, .8));
+    face([...roofBot].reverse(), [mid, 9, -ms], 'slab', shade(concrete, .48));
+    for (let i = 0; i < roofTop.length; i++) { const j = (i + 1) % roofTop.length; face([roofTop[i], roofTop[j], roofBot[j], roofBot[i]], [mid, 2.1, -ms], 'slab', shade(concrete, i % 2 ? .68 : .82)); }
+    slab([[x0 - .7, 2.15, -(s0 - .7)], [-9.9, 2.35, -(s0 - .85)], [-9.7, 1.85, -(s1 + .2)], [x0 - .5, 1.72, -(s1 + .15)]], .18, shade(concrete, .74));
+    for (const x of [-9.65, -7.45]) k.flat([[x - .08, roof + .02, -67.95], [x + .08, roof + .02, -67.95], [x + .05, roof + .02, -66.15], [x - .05, roof + .02, -66.15]], 'paint', [1, .9, .62]);
+    if (veg) for (const [x, s] of [[-11.6, 69.55], [-6.0, 69.5], [-10.8, 69.45], [-6.7, 69.48]]) for (let j = 0; j < 5; j++) { const a0 = j * 1.2; k.flat([[x, at(x, s), -s], [x + .08 * cos(a0), at(x, s) + .22, -s - .06], [x + .04 * sin(a0), at(x, s) + .08, -s + .04]], 'leaf', shade(turf, 1.05 + .1 * j)); }
     /* what is kept in there: somebody's den. A blanket, an old ball, a rope toy, a bowl */
     k.flat([[-7.6, .025, -67.6], [-6.45, .03, -67.3], [-6.5, .035, -65.9], [-7.9, .025, -66.3]], 'paint', shade(red, .65)); k.flat([[-7.4, .04, -67.2], [-6.7, .045, -67.0], [-6.75, .05, -66.4], [-7.5, .04, -66.6]], 'paint', shade(cream, .9));
     ball(-10.2, 68.5, .02, .17); k.bar([[-7.0, .06, -68.6], [-7.35, .1, -68.3], [-7.2, .06, -67.95]], .05, 'dirt', shade(cream, .75), 6); for (const [x, s] of [[-7.0, 68.6], [-7.2, 67.95]]) k.lathe(x, -s, .06, [[0, -.08], [.09, 0], [0, .08]], 'dirt', shade(cream, .75), 6);
